@@ -88,7 +88,6 @@ export function TowTruckDriverOperations({
   const reviewRemoval = () => {
     if (
       !order.driverId ||
-      order.statusCode !== 2 ||
       stale ||
       operations.locked ||
       removalConflict ||
@@ -169,15 +168,11 @@ export function TowTruckDriverOperations({
         <div>
           <h4>{t("towTruck.opsOrderAction")}</h4>
           <p className="tow-hint">{t("towTruck.opsRemoveOnly")}</p>
-          {order.assignment === "assigned" && order.statusCode !== 2 && (
-            <p role="status">{t("towTruck.r2RemovalReadyOnly")}</p>
-          )}
           {order.assignment === "assigned" ? (
             <Button
               variant="outline"
               disabled={
                 stale ||
-                order.statusCode !== 2 ||
                 operations.locked ||
                 removalConflict ||
                 !operations.authorized("remove")
@@ -351,7 +346,6 @@ export function TowTruckDriverOperations({
                   disabled ||
                   stale ||
                   order.assignment !== "assigned" ||
-                  order.statusCode !== 2 ||
                   !operations.authorized("remove")
                 }
                 onClick={reviewRemoval}
