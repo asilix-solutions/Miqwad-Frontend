@@ -116,6 +116,16 @@ async function reconcile(d: AssignmentDependencies, operation?: AssignmentRecord
   }
 }
 
+export function dismissAssignmentLock(d: AssignmentDependencies): void {
+  if (d.get().phase === "busy") return;
+  try {
+    d.clear();
+  } catch {
+    /* ignore storage errors when clearing */
+  }
+  d.set({ phase: "idle" });
+}
+
 export async function checkAssignmentOutcome(d: AssignmentDependencies): Promise<void> {
   const previous = d.get();
   if (previous.phase === "busy") return;

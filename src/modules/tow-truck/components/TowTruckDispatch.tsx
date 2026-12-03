@@ -240,9 +240,18 @@ export function TowTruckDispatch({
               </p>
             )}
           {["uncertain", "accepted"].includes(assignment.state.phase) && (
-            <Button variant="outline" disabled={!canPrepare} onClick={() => void checkOutcome()}>
-              {t("towTruck.checkOutcome")}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" disabled={!canPrepare} onClick={() => void checkOutcome()}>
+                {t("towTruck.checkOutcome")}
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={!canPrepare}
+                onClick={() => assignment.dismiss()}
+              >
+                {t("towTruck.dismissLock")}
+              </Button>
+            </div>
           )}
         </div>
       )}

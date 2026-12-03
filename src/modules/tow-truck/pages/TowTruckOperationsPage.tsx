@@ -18,7 +18,8 @@ import { TowTruckQueueSearchFilter } from "../components/TowTruckQueueSearchFilt
 import { resolveTowTruckWorkspace, workspaceToServiceType } from "../lib/towTruckWorkspace";
 import { formatTowTruckSyncTime } from "../lib/towTruckDate";
 import { readFailureMessage } from "../lib/assignmentFeedback";
-import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOperationGuards";
+import { driverOperationKey, readDriverJournal } from "../lib/driverOperationGuards";
+import { operationLocked, type DriverOperationState } from "../lib/driverOperations";
 import { cancellationBlocks } from "../lib/cancellationJournal";
 import type { TowTruckOrder } from "../lib/towTruckModel";
 import { readQueueReturn, safeQueueUrl, restoreQueuePosition } from "../lib/queueContinuity";
@@ -259,9 +260,30 @@ export function TowTruckOperationsPage() {
     subscribe,
     () => {
       if (!actor) return "";
-      const sessionHeld = driverOperationBlocks(qc, actor) || initialOperationBlocks(qc, actor);
+      const driverState =
+        qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ?? readDriverJournal(actor);
+      const driverLockedOrderId = operationLocked(driverState)
+        ? driverState.operation?.orderId
+        : undefined;
       return rawItems
-        .filter((order) => sessionHeld || cancellationBlocks(qc, actor, order.id))
+        .filter((order) => {
+          if (cancellationBlocks(qc, actor, order.id)) return true;
+          if (driverLockedOrderId === order.id) return true;
+          const assignState = qc.getQueryData<{ phase: string }>([
+            "tow-truck-assignment-outcome",
+            actor,
+            order.id,
+          ]);
+          if (assignState && ["busy", "uncertain", "accepted"].includes(assignState.phase))
+            return true;
+          try {
+            return (
+              sessionStorage.getItem(`miqwad:initial-assignment:${actor}:${order.id}`) !== null
+            );
+          } catch {
+            return true;
+          }
+        })
         .map((order) => order.id)
         .join(",");
     },

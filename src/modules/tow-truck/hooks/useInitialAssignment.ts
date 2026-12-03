@@ -14,6 +14,7 @@ import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOper
 import { adaptTowTruck } from "../lib/towTruckModel";
 import {
   checkAssignmentOutcome,
+  dismissAssignmentLock,
   submitInitialAssignment,
   type AssignmentDependencies,
   type AssignmentRequest,
@@ -178,6 +179,7 @@ export function useInitialAssignment(orderId: string) {
     state,
     submit: submit.mutateAsync,
     check: check.mutateAsync,
+    dismiss: () => dismissAssignmentLock(dependencies),
     block: (order: ReturnType<typeof adaptTowTruck>) =>
       !readAuthorized()
         ? "assignmentForbidden"
