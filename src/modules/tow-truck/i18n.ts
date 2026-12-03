@@ -1164,6 +1164,7 @@ export const towTruckEn: typeof towTruckAr = {
     "The attempt safety marker could not be saved in this session. Allow session storage, then check the request before submitting.",
   assignmentStay: "Submission or verification is in progress. Wait before leaving this request.",
   checkOutcome: "Check request outcome",
+  dismissLock: "Clear lock & continue",
   assignmentBusyPrevious:
     "The server rejected the driver in the previous attempt as busy. Review the quote with the newly selected driver before sending.",
   assignmentRejectedTitle: "Unable to assign tow truck driver",
