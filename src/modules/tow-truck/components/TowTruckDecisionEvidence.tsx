@@ -12,6 +12,26 @@ interface Props {
   order: TowTruckOrder;
 }
 
+/** Compact, keyboard/touch-accessible location-quality disclosure. */
+function LocationQuality({ quality }: { quality: TripLocation["quality"] }) {
+  const { t } = useTranslation();
+  if (quality === "unverified") return null;
+  const key = {
+    missing: "locationMissing",
+    invalid: "locationInvalid",
+    suspect: "locationSuspect",
+  }[quality];
+  const message = t(`towTruck.${key}`);
+  return (
+    <details className="tow-p4r-quality-disclosure">
+      <summary aria-label={message} title={message}>
+        <AlertTriangle size={14} aria-hidden="true" />
+      </summary>
+      <p>{message}</p>
+    </details>
+  );
+}
+
 function RecordedPlace({
   label,
   point,
@@ -23,21 +43,11 @@ function RecordedPlace({
   return (
     <div className="tow-p4r-evidence-item">
       <dt>{label}</dt>
-      <dd>{point.title ?? point.description ?? t("towTruck.missing")}</dd>
+      <dd>{point.title ?? point.description ?? <span aria-label={t("towTruck.missing")}>—</span>}</dd>
       {point.title && point.description && point.description !== point.title && (
         <p className="tow-p4r-evidence-detail">{point.description}</p>
       )}
-      {point.quality !== "unverified" && (
-        <p className="tow-p4r-evidence-caution">
-          <AlertTriangle size={13} aria-hidden="true" />
-          {t(`towTruck.${{
-            missing: "locationMissing",
-            invalid: "locationInvalid",
-            suspect: "locationSuspect",
-            unverified: "locationUnverified",
-          }[point.quality]}`)}
-        </p>
-      )}
+      <LocationQuality quality={point.quality} />
     </div>
   );
 }
@@ -54,34 +64,22 @@ function CorridorPoint({
   point: TripLocation;
 }) {
   const { t } = useTranslation();
-  const recordedAddress = point.title ?? point.description ?? t("towTruck.missing");
+  const recordedAddress = point.title ?? point.description;
   return (
     <div className="tow-p4r-evidence-item">
       <dt>{label}</dt>
-      <dd>{cityName ?? t("towTruck.cityMissing")}</dd>
-      <p className="tow-p4r-evidence-detail">
-        <span>{recordedLabel}:</span> {recordedAddress}
-      </p>
+      <dd>
+        {cityName ?? <span className="tow-p4r-missing-city" title={t("towTruck.cityMissing")} aria-label={t("towTruck.cityMissing")}>—</span>}
+      </dd>
+      {recordedAddress && (
+        <p className="tow-p4r-evidence-detail">
+          <span>{recordedLabel}:</span> {recordedAddress}
+        </p>
+      )}
       {point.title && point.description && point.title !== point.description && (
         <p className="tow-p4r-evidence-detail">{point.description}</p>
       )}
-      {!cityName && (
-        <p className="tow-p4r-evidence-caution">
-          <AlertTriangle size={13} aria-hidden="true" />
-          {t("towTruck.p4rCityNotVerified")}
-        </p>
-      )}
-      {point.quality !== "unverified" && (
-        <p className="tow-p4r-evidence-caution">
-          <AlertTriangle size={13} aria-hidden="true" />
-          {t(`towTruck.${{
-            missing: "locationMissing",
-            invalid: "locationInvalid",
-            suspect: "locationSuspect",
-            unverified: "locationUnverified",
-          }[point.quality]}`)}
-        </p>
-      )}
+      <LocationQuality quality={point.quality} />
     </div>
   );
 }
@@ -105,7 +103,6 @@ export function TowTruckDecisionEvidence({ order }: Props) {
         <span className="tow-p4r-card-icon"><MapPin size={18} aria-hidden="true" /></span>
         <div>
           <h2 id="tow-p4r-evidence-heading">{t("towTruck.p4rDecisionEvidence")}</h2>
-          <p>{t("towTruck.p4rEvidenceQualification")}</p>
         </div>
       </div>
 
@@ -172,7 +169,6 @@ export function TowTruckDecisionEvidence({ order }: Props) {
           </span>
         </div>
       </div>
-      <p className="tow-p4r-evidence-footer">{t("towTruck.p4rNotAuthorization")}</p>
     </section>
   );
 }

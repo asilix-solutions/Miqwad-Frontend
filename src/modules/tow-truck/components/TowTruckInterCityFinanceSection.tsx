@@ -1,16 +1,13 @@
 /**
- * @file TowTruckInterCityFinanceSection.tsx
- * @description Dedicated Financial Record Section for InterCity Tow Truck Workspace.
- * Accurately displays recorded order amounts (subtotal, discount, total), payment status,
- * verified payment method, and separately displays current reference road tariff
- * without client-side recalculation or false claims of immutability.
+ * Read-only order financial record. Values stay authoritative from the API;
+ * never derive or substitute a cost, discount, payment status or duration.
+ * The InterCity reference road tariff is displayed in the corridor section only.
  */
 import { useTranslation } from "react-i18next";
-import { Clock, CreditCard, DollarSign, Route } from "lucide-react";
+import { CreditCard, DollarSign, Clock } from "lucide-react";
 import type { TowTruckOrder } from "../lib/towTruckModel";
 import { TowTruckPaymentStatusBadge } from "./TowTruckStatusBadge";
 import { paymentMethodToI18nKey } from "@modules/orders/lib/orderEnums";
-import { useRoadDetailQuery } from "@modules/admin/hooks/useRoadsQueries";
 
 interface Props {
   order: TowTruckOrder;
@@ -18,138 +15,54 @@ interface Props {
 
 export function TowTruckInterCityFinanceSection({ order }: Props) {
   const { t, i18n } = useTranslation();
-
-  const roadIdNum = order.intercityDetails.roadId ? Number(order.intercityDetails.roadId) : 0;
-  const roadDetailQuery = useRoadDetailQuery(roadIdNum);
-  const referenceTariff =
-    roadDetailQuery.data && typeof roadDetailQuery.data.cost === "number"
-      ? roadDetailQuery.data.cost
-      : null;
-
-  const formatAmount = (val: number | null | undefined) => {
-    if (val === null || val === undefined) return t("towTruck.missing");
-    return `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(val)} ${t("towTruck.currencySar")}`;
-  };
-
-  const paymentExplanation =
-    order.paymentStatus === "Paid"
-      ? t("towTruck.paymentPaidHint")
-      : order.paymentStatus === "Failed"
-        ? t("towTruck.paymentFailedHint")
-        : order.paymentStatus === "Refunded"
-          ? t("towTruck.paymentRefundedHint")
-          : order.paymentPending
-            ? t("towTruck.pendingCustomerHint")
-            : t("towTruck.paymentHint");
+  const formatAmount = (value: number | null | undefined) =>
+    value === null || value === undefined
+      ? t("towTruck.missing")
+      : `${new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(value)} ${t("towTruck.currencySar")}`;
 
   return (
-    <section className="rounded-2xl border border-ink-200 bg-white p-5 lg:p-6 shadow-xs space-y-4">
-      {/* Header */}
-      <div>
-        <h3 className="text-sm font-bold text-ink-900 uppercase tracking-wider flex items-center gap-2">
-          <DollarSign size={17} className="text-success-600" aria-hidden="true" />
-          <span>{t("towTruck.intercityFinanceTitle")}</span>
-        </h3>
-        <p className="text-xs text-ink-500 mt-0.5">
-          {t("towTruck.intercityFinanceSubtitle")}
-        </p>
-      </div>
-
-      {/* Recorded Financial Amounts Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border border-ink-200 bg-ink-50/40 p-3.5 space-y-1">
-          <span className="text-xs text-ink-500 font-medium block">
-            {t("towTruck.recordedSubtotal")}
-          </span>
-          <span className="text-base font-bold text-ink-900 block">
-            {formatAmount(order.subtotal)}
-          </span>
+    <section className="rounded-2xl border border-ink-200 bg-white p-4 lg:p-5 shadow-xs space-y-3">
+      <h3 className="text-sm font-bold text-ink-900 flex items-center gap-2">
+        <DollarSign size={17} className="text-success-600" aria-hidden="true" />
+        {t("towTruck.intercityFinanceTitle")}
+      </h3>
+      {/* A single compact row: preserve subtotal, even a zero discount, and total. */}
+      <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-2 rounded-xl border border-ink-200 p-3">
+        <div className="min-w-0 flex flex-wrap items-baseline justify-between sm:block gap-2">
+          <dt className="text-[11px] text-ink-500">{t("towTruck.recordedSubtotal")}</dt>
+          <dd className="text-sm font-semibold text-ink-900">{formatAmount(order.subtotal)}</dd>
         </div>
-
-        <div className="rounded-xl border border-ink-200 bg-ink-50/40 p-3.5 space-y-1">
-          <span className="text-xs text-ink-500 font-medium block">
-            {t("towTruck.recordedDiscount")}
-          </span>
-          <span className="text-base font-bold text-ink-900 block">
-            {formatAmount(order.discount)}
-          </span>
+        <div className="min-w-0 flex flex-wrap items-baseline justify-between sm:block gap-2">
+          <dt className="text-[11px] text-ink-500">{t("towTruck.recordedDiscount")}</dt>
+          <dd className="text-sm font-semibold text-ink-900">{formatAmount(order.discount)}</dd>
         </div>
-
-        <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-3.5 space-y-1 shadow-2xs">
-          <span className="text-xs text-brand-blue font-semibold block">
-            {t("towTruck.recordedTotal")}
-          </span>
-          <span className="text-lg font-bold text-brand-blue block">
-            {formatAmount(order.total)}
-          </span>
+        <div className="min-w-0 flex flex-wrap items-baseline justify-between sm:block gap-2">
+          <dt className="text-[11px] font-medium text-brand-blue">{t("towTruck.recordedTotal")}</dt>
+          <dd className="text-sm font-bold text-brand-blue">{formatAmount(order.total)}</dd>
         </div>
-      </div>
-
-      {/* Reference Road Tariff (Presented Separately) */}
-      {referenceTariff !== null && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-1.5 text-xs text-blue-900">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="font-semibold flex items-center gap-1.5 text-brand-blue">
-              <Route size={14} className="text-brand-blue" aria-hidden="true" />
-              <span>{t("towTruck.referenceTariffCardTitle")}</span>
-            </span>
-            <span className="font-bold text-brand-blue bg-white px-2.5 py-0.5 rounded border border-blue-200">
-              {formatAmount(referenceTariff)}
-            </span>
-          </div>
-          <p className="text-[11px] text-ink-500 leading-relaxed">
-            {t("towTruck.referenceTariffNotice")}
-          </p>
-        </div>
-      )}
-
-      {/* Payment Status & Details */}
-      <div className="rounded-xl border border-ink-200 bg-white p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <CreditCard size={15} className="text-ink-500" aria-hidden="true" />
-            <span className="text-xs font-bold text-ink-900">
-              {t("towTruck.payment")}
-            </span>
-          </div>
+      </dl>
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-ink-100 pt-3">
+        <div className="flex items-center gap-2 flex-wrap">
+          <CreditCard size={15} className="text-ink-500" aria-hidden="true" />
+          <span className="text-xs text-ink-500">{t("towTruck.payment")}</span>
           <TowTruckPaymentStatusBadge paymentStatus={order.paymentStatus} />
         </div>
-
-        <p className="text-xs text-ink-600 leading-relaxed bg-ink-50 p-3 rounded-lg border border-ink-100">
-          {paymentExplanation}
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-ink-100">
-          <div className="space-y-1">
-            <span className="text-[11px] text-ink-500 block">
-              {t("towTruck.paymentMethod")}
-            </span>
-            <span className="text-xs font-semibold text-ink-800">
-              {order.paymentMethod
-                ? t(paymentMethodToI18nKey(order.paymentMethod))
-                : t("towTruck.methodUnknown")}
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-[11px] text-ink-500 block flex items-center gap-1">
-              <Clock size={12} aria-hidden="true" />
-              <span>{t("towTruck.duration")}</span>
-            </span>
-            <span className="text-xs font-semibold text-ink-800">
-              {order.duration ?? t("towTruck.missing")}
-            </span>
-            <small className="block text-[10px] text-ink-400">
-              {t("towTruck.durationHint")}
-            </small>
-          </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-ink-500">{t("towTruck.paymentMethod")}</span>
+          <span className="text-xs font-semibold text-ink-800">
+            {order.paymentMethod
+              ? t(paymentMethodToI18nKey(order.paymentMethod))
+              : t("towTruck.methodUnknown")}
+          </span>
         </div>
+        {order.duration && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Clock size={13} className="text-ink-500" aria-hidden="true" />
+            <span className="text-xs text-ink-500">{t("towTruck.duration")}</span>
+            <bdi className="text-xs font-semibold text-ink-800">{/^\d+(?:[.,]\d+)?$/.test(order.duration.trim()) ? `${order.duration} (${t("towTruck.durationUnitUnknown")})` : order.duration}</bdi>
+          </div>
+        )}
       </div>
-
-      {/* Integrity Disclaimer */}
-      <p className="text-[11px] text-ink-400 leading-relaxed">
-        {t("towTruck.financialRecordNotice")}
-      </p>
     </section>
   );
 }

@@ -50,7 +50,7 @@ export function TowTruckSupportingInformationSheet({ order }: Props) {
       >
         <SheetHeader className="pe-10">
           <SheetTitle>{t("towTruck.attachments")}</SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="sr-only">
             {t("towTruck.p4SupportingInformation")}
           </SheetDescription>
         </SheetHeader>

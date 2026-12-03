@@ -12,7 +12,6 @@ import {
   ExternalLink,
   Network,
   Route,
-  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { TowTruckOrder, TripLocation } from "../lib/towTruckModel";
@@ -52,7 +51,7 @@ function LocationPointCard({
     : null;
 
   return (
-    <div className="rounded-xl border border-ink-200 bg-white p-4.5 space-y-3 shadow-2xs flex-1 min-w-0">
+    <div className="rounded-xl border border-ink-200 bg-white p-3 space-y-2 flex-1 min-w-0">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
@@ -101,7 +100,7 @@ function LocationPointCard({
         <p className="font-bold text-ink-900 text-sm">
           {point.title ?? t("towTruck.missing")}
         </p>
-        {point.description && (
+        {point.description && point.description !== point.title && (
           <p className="text-xs text-ink-600 leading-relaxed">
             {point.description}
           </p>
@@ -109,21 +108,24 @@ function LocationPointCard({
       </div>
 
       {/* Quality & Coordinates Footer */}
-      <div className="pt-2 border-t border-ink-100 flex items-center justify-between gap-2 text-xs flex-wrap">
-        <span className="text-[11px] text-ink-500">
-          {t("towTruck.locationQuality")}:{" "}
-          <strong className="text-ink-700 font-medium">
-            {t(`towTruck.${qualityKey}`)}
-          </strong>
-        </span>
-
-        {hasValidCoords && (
-          <span className="text-[11px] font-mono text-ink-500 bg-ink-50 px-2 py-0.5 rounded border border-ink-200">
-            <bdi dir="ltr">
+      {/* The customer-provided coordinates remain available without dominating the card. */}
+      <div className="border-t border-ink-100 pt-2 text-xs">
+        {point.quality !== "unverified" ? (
+          <span className="inline-flex items-center gap-1 text-amber-700" role="status">
+            <AlertTriangle size={13} aria-hidden="true" />
+            {t("towTruck.locationQuality")}: {t(`towTruck.${qualityKey}`)}
+          </span>
+        ) : hasValidCoords ? (
+          <details className="text-ink-600">
+            <summary className="cursor-pointer text-[11px] text-brand-blue" title={t("towTruck.locationUnverified")}>
+              {t(`towTruck.${isDestination ? "destinationCoordinates" : "pickupCoordinates"}`)}
+              <span className="text-ink-500"> · {t("towTruck.locationUnverified")}</span>
+            </summary>
+            <bdi dir="ltr" className="block mt-1 text-[11px] font-mono break-all">
               {point.latitude}, {point.longitude}
             </bdi>
-          </span>
-        )}
+          </details>
+        ) : null}
       </div>
     </div>
   );
@@ -165,7 +167,7 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
   const comparisonMatches = hasComparison && Math.abs(referenceTariff - recordedTotal) < 0.01;
 
   return (
-    <section className="rounded-2xl border border-ink-200 bg-white p-5 lg:p-6 shadow-xs space-y-5">
+    <section className="rounded-2xl border border-ink-200 bg-white p-4 lg:p-5 shadow-xs space-y-3">
       {/* Section Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -173,9 +175,6 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
             <Route size={17} className="text-brand-orange" aria-hidden="true" />
             <span>{t("towTruck.corridorSectionTitle")}</span>
           </h3>
-          <p className="text-xs text-ink-500 mt-0.5">
-            {t("towTruck.corridorSectionSubtitle")}
-          </p>
         </div>
 
         <div className="flex items-center gap-2 ms-auto flex-wrap">
@@ -207,7 +206,7 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
       </div>
 
       {/* Configured Road & Reference Tariff Card */}
-      <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
+      <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-3 space-y-2">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-brand-blue uppercase tracking-wider">
@@ -224,7 +223,7 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
             )}
           </div>
 
-          {roadDetailQuery.isPending && (
+          {Boolean(order.intercityDetails.roadId) && roadDetailQuery.isPending && (
             <span className="text-xs text-ink-500 animate-pulse">
               {t("towTruck.referenceTariffLoading")}
             </span>
@@ -243,34 +242,20 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
         </div>
 
         {/* Verified Comparison between Reference Tariff and Recorded Total */}
-        {hasComparison && (
+        {hasComparison && !comparisonMatches && (
           <div
-            className={`p-3 rounded-lg border text-xs flex items-center gap-2.5 ${
-              comparisonMatches
-                ? "border-success-200 bg-success-50 text-success-900"
-                : "border-amber-200 bg-amber-50 text-amber-900"
-            }`}
+            className="p-2.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-xs flex items-center gap-2"
           >
-            {comparisonMatches ? (
-              <ShieldCheck size={16} className="text-success-600 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertTriangle size={16} className="text-amber-600 shrink-0" aria-hidden="true" />
-            )}
+            <AlertTriangle size={16} className="text-amber-600 shrink-0" aria-hidden="true" />
             <p className="font-medium leading-relaxed">
-              {comparisonMatches
-                ? t("towTruck.referenceTariffComparisonMatch", { cost: referenceTariff })
-                : t("towTruck.referenceTariffComparisonDiff", {
-                    recorded: recordedTotal,
-                    reference: referenceTariff,
-                  })}
+              {t("towTruck.referenceTariffComparisonDiff", {
+                recorded: recordedTotal,
+                reference: referenceTariff,
+              })}
             </p>
           </div>
         )}
 
-        {/* Clarifying Disclaimer */}
-        <p className="text-[11px] text-ink-500 leading-relaxed border-t border-brand-100 pt-2.5">
-          {t("towTruck.referenceTariffNotice")}
-        </p>
       </div>
 
       {/* Warnings: Identical or Suspicious Points */}
@@ -279,13 +264,12 @@ export function TowTruckInterCityCorridorSection({ order, onOpenNetworkModal }: 
           <AlertTriangle size={16} className="shrink-0 mt-0.5 text-warning-600" aria-hidden="true" />
           <div className="space-y-0.5">
             <strong className="font-bold">{t("towTruck.sameLocations")}</strong>
-            <p className="text-warning-700">{t("towTruck.originHint")}</p>
           </div>
         </div>
       )}
 
       {/* Origin & Destination Detailed Location Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <LocationPointCard
           point={origin}
           cityName={order.intercityDetails.originCityName}

@@ -14,7 +14,6 @@ import type { TowTruckOrder } from "../lib/towTruckModel";
 import type { DriverOperations } from "../hooks/useDriverOperations";
 import type { TowTruckCancellation } from "../hooks/useTowTruckCancellation";
 import { TowTruckWorkspaceHeader } from "./TowTruckWorkspaceHeader";
-import { TowTruckOperationalSummary } from "./TowTruckOperationalSummary";
 import { TowTruckInterCityCorridorSection } from "./TowTruckInterCityCorridorSection";
 import { TowTruckInterCityPartiesSection } from "./TowTruckInterCityPartiesSection";
 import { TowTruckInterCityVehicleSection } from "./TowTruckInterCityVehicleSection";
@@ -80,13 +79,6 @@ export function TowTruckInterCityWorkspace({
         dataUpdatedAt={dataUpdatedAt}
       />
 
-      {/* 2. Operational Stage & Next Action Summary */}
-      <TowTruckOperationalSummary
-        order={order}
-        removalHistory={operations.removalHistory}
-        stale={stale}
-      />
-
       {/* The first screen contains actionable evidence and exactly one real action owner.
           Full details remain accessible below without dominating initial scanning. */}
       <div className="tow-p4r-priority">
@@ -124,7 +116,6 @@ export function TowTruckInterCityWorkspace({
       <details className="tow-p4r-full-record" id="tow-order-record">
         <summary>
           <span>{t("towTruck.p4rFullRecord")}</span>
-          <small>{t("towTruck.p4rFullRecordHint")}</small>
         </summary>
         <div className="tow-p4r-record-sections">
           <TowTruckInterCityCorridorSection

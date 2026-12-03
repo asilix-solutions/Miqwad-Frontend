@@ -126,9 +126,6 @@ export function TowTruckWorkspaceHeader({
                   className="font-medium text-ink-700 cursor-default"
                 >
                   <span className="text-ink-900 font-semibold">{dateInfo.absolute}</span>
-                  {dateInfo.relative && (
-                    <span className="text-ink-500 ms-1.5 font-normal">({dateInfo.relative})</span>
-                  )}
                 </time>
               ) : (
                 <span className="italic text-ink-400">{t("towTruck.missing")}</span>

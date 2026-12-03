@@ -5,7 +5,7 @@ export const towTruckAr = {
   p4rRestrictionsTitle: "قيود ومعلومات تستلزم الانتباه",
   p4rNotAuthorization:
     "هذه معلومات للمراجعة فقط؛ لا تمنح صلاحية ولا تثبت أهلية تنفيذ إجراء. تحقق من النموذج التشغيلي قبل التأكيد.",
-  p4rDecisionEvidence: "البيانات الأساسية لاتخاذ القرار",
+  p4rDecisionEvidence: "بيانات الطلب",
   p4rEvidenceQualification:
     "قيم الطلب المسجلة للقراءة؛ العناوين والإحداثيات ليست إثباتاً لموقع استلام موثّق.",
   p4rCurrentDriver: "السائق المسجّل",
@@ -17,10 +17,10 @@ export const towTruckAr = {
   p4rPaidIntercityWarning:
     "الطلب بين المدن مدفوع وغير مسند. حالة الدفع لا تثبت أهلية الإسناد؛ يظل حارس العملية هو المرجع.",
   p4rActionWorkspace: "مراجعة الإجراء التشغيلي",
-  p4rFullRecord: "عرض السجل التفصيلي للطلب",
+  p4rFullRecord: "التفاصيل الإضافية",
   p4rFullRecordHint: "المواقع والأطراف والمركبة والبيانات المالية المرجعية",
-  f2OriginAddress: "عنوان الانطلاق المسجّل (ليس اسم المدينة)",
-  f2DestinationAddress: "عنوان الوصول المسجّل (ليس اسم المدينة)",
+  f2OriginAddress: "عنوان الانطلاق",
+  f2DestinationAddress: "عنوان الوصول",
   f1OriginCity: "مدينة الانطلاق",
   f1DestinationCity: "مدينة الوصول",
   f1Pickup: "موقع الانطلاق المسجّل",
@@ -334,6 +334,9 @@ export const towTruckAr = {
   openAttachment: "فتح المرفق في نافذة جديدة",
   missing: "غير متوفر",
   identity: "المعرّف",
+  partyIdentity: "معرّف العميل",
+  senderContact: "رقم تواصل المرسل",
+  durationUnitUnknown: "الوحدة غير محددة",
   created: "وقت إنشاء الطلب",
   contactMissing: "رقم التواصل غير متوفر",
   originShort: "الانطلاق",
@@ -384,7 +387,7 @@ export const towTruckAr = {
   initialNeedsUnassigned:
     "يوجد سائق معيّن. الاستبدال يبدأ بإزالة مستقلة مؤكدة، ثم تحقق من أهلية إسناد جديد.",
   initialNeedsWaiting:
-    "حالة الطلب الحالية لا تسمح بتعيين سائق لأول مرة. التعيين متاح فقط للطلبات بانتظار المعالجة.",
+    "لا يمكن إسناد سائق في حالة الطلب الحالية.",
   initialPaymentBlocked:
     "بيانات الدفع لهذا الطلب لا تسمح بتأكيد أهليته لعرض أولي. لم يتم تغيير أي مبلغ.",
   confirmInitial: "تأكيد السائق وعرض السعر",
@@ -726,7 +729,7 @@ export const towTruckEn: typeof towTruckAr = {
   p4rRestrictionsTitle: "Restrictions and points requiring attention",
   p4rNotAuthorization:
     "This is review information only. It grants no permission or eligibility. Check the operational form before confirming.",
-  p4rDecisionEvidence: "Essential decision evidence",
+  p4rDecisionEvidence: "Order details",
   p4rEvidenceQualification:
     "Recorded order values; addresses and coordinates do not establish verified pickup locations.",
   p4rCurrentDriver: "Recorded driver",
@@ -738,10 +741,10 @@ export const towTruckEn: typeof towTruckAr = {
   p4rPaidIntercityWarning:
     "This unassigned InterCity order is paid. Payment does not establish dispatch eligibility; the operational guard remains authoritative.",
   p4rActionWorkspace: "Operational action review",
-  p4rFullRecord: "Show full order record",
+  p4rFullRecord: "Additional details",
   p4rFullRecordHint: "Locations, parties, vehicle and recorded financial details",
-  f2OriginAddress: "Recorded origin address (not a city name)",
-  f2DestinationAddress: "Recorded destination address (not a city name)",
+  f2OriginAddress: "Origin address",
+  f2DestinationAddress: "Destination address",
   f1OriginCity: "Origin city",
   f1DestinationCity: "Destination city",
   f1Pickup: "Recorded origin location",
@@ -1075,6 +1078,9 @@ export const towTruckEn: typeof towTruckAr = {
   openAttachment: "Open attachment in a new window",
   missing: "Not provided",
   identity: "ID",
+  partyIdentity: "Customer ID",
+  senderContact: "Sender contact",
+  durationUnitUnknown: "unit not specified",
   created: "Request created",
   contactMissing: "Contact number not provided",
   originShort: "Origin",
@@ -1130,7 +1136,7 @@ export const towTruckEn: typeof towTruckAr = {
   initialNeedsUnassigned:
     "A driver is assigned. Replacement starts with a separately confirmed removal, followed by eligibility verification for a new assignment.",
   initialNeedsWaiting:
-    "This order’s current status does not permit initial assignment. Only waiting requests are eligible.",
+    "Driver assignment is unavailable in the current order status.",
   initialPaymentBlocked:
     "This payment state cannot be confirmed as eligible for an initial quotation. No amount has been changed.",
   confirmInitial: "Confirm driver & quotation",

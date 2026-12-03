@@ -30,15 +30,15 @@ export function TowTruckCustomerVehicleSection({ order }: Props) {
   const receiverCallable = receiverPhone && /^\+?\d{5,15}$/.test(receiverPhone);
 
   return (
-    <section className="rounded-2xl border border-ink-200 bg-white p-5 lg:p-6 shadow-xs space-y-4">
+    <section className="rounded-2xl border border-ink-200 bg-white p-4 lg:p-5 shadow-xs space-y-3">
       <h3 className="text-sm font-bold text-ink-900 uppercase tracking-wider flex items-center gap-2">
         <User size={16} className="text-brand-blue" aria-hidden="true" />
         <span>{t("towTruck.customerAndVehicle")}</span>
       </h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {/* Customer Card */}
-        <div className="rounded-xl border border-ink-200 bg-ink-50/30 p-4 space-y-3">
+        <div className="rounded-xl border border-ink-200 bg-ink-50/30 p-3 space-y-2">
           <div className="flex items-center gap-2 text-ink-600 font-bold text-xs uppercase tracking-wider">
             <User size={14} className="text-ink-500" aria-hidden="true" />
             <span>{t("towTruck.customer")}</span>
@@ -79,7 +79,7 @@ export function TowTruckCustomerVehicleSection({ order }: Props) {
         </div>
 
         {/* Vehicle Card */}
-        <div className="rounded-xl border border-ink-200 bg-ink-50/30 p-4 space-y-3">
+        <div className="rounded-xl border border-ink-200 bg-ink-50/30 p-3 space-y-2">
           <div className="flex items-center gap-2 text-ink-600 font-bold text-xs uppercase tracking-wider">
             <Car size={14} className="text-ink-500" aria-hidden="true" />
             <span>{t("towTruck.vehicle")}</span>
@@ -102,7 +102,7 @@ export function TowTruckCustomerVehicleSection({ order }: Props) {
 
         {/* Receiver Card (InterCity) */}
         {order.isInterCity && (
-          <div className="rounded-xl border border-brand-200 bg-brand-50/20 p-4 space-y-3 md:col-span-2">
+          <div className="rounded-xl border border-brand-200 bg-brand-50/20 p-3 space-y-2 md:col-span-2">
             <div className="flex items-center gap-2 text-brand-blue font-bold text-xs uppercase tracking-wider">
               <UserCheck size={14} className="text-brand-orange" aria-hidden="true" />
               <span>{t("towTruck.receiver")}</span>

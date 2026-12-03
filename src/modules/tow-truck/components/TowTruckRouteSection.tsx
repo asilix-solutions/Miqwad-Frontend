@@ -42,14 +42,15 @@ function LocationCard({
   const hasValidCoords =
     point.quality === "unverified" &&
     point.latitude !== null &&
-    point.longitude !== null;
+    point.longitude !== null &&
+    !(point.latitude === 0 && point.longitude === 0);
 
   const mapsUrl = hasValidCoords
     ? `https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}`
     : null;
 
   return (
-    <div className="rounded-xl border border-ink-200 bg-white p-4.5 space-y-3 shadow-2xs flex-1 min-w-0">
+    <div className="rounded-xl border border-ink-200 bg-white p-3 space-y-2 flex-1 min-w-0">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           {isDestination ? (
@@ -80,28 +81,31 @@ function LocationCard({
         <p className="font-bold text-ink-900 text-sm">
           {point.title ?? t("towTruck.missing")}
         </p>
-        {point.description && (
+        {point.description && point.description !== point.title && (
           <p className="text-xs text-ink-600 leading-relaxed">
             {point.description}
           </p>
         )}
       </div>
 
-      <div className="pt-2 border-t border-ink-100 flex items-center justify-between gap-2 text-xs flex-wrap">
-        <span className="text-[11px] text-ink-500">
-          {t("towTruck.locationQuality")}:{" "}
-          <strong className="text-ink-700 font-medium">
-            {t(`towTruck.${qualityKey}`)}
-          </strong>
-        </span>
-
-        {hasValidCoords && (
-          <span className="text-[11px] font-mono text-ink-500 bg-ink-50 px-2 py-0.5 rounded border border-ink-200">
-            <bdi dir="ltr">
+      {/* The customer-provided coordinates remain available without dominating the card. */}
+      <div className="border-t border-ink-100 pt-2 text-xs">
+        {point.quality !== "unverified" ? (
+          <span className="inline-flex items-center gap-1 text-amber-700" role="status">
+            <AlertTriangle size={13} aria-hidden="true" />
+            {t("towTruck.locationQuality")}: {t(`towTruck.${qualityKey}`)}
+          </span>
+        ) : hasValidCoords ? (
+          <details className="text-ink-600">
+            <summary className="cursor-pointer text-[11px] text-brand-blue" title={t("towTruck.locationUnverified")}>
+              {t(`towTruck.${isDestination ? "destinationCoordinates" : "pickupCoordinates"}`)}
+              <span className="text-ink-500"> · {t("towTruck.locationUnverified")}</span>
+            </summary>
+            <bdi dir="ltr" className="block mt-1 text-[11px] font-mono break-all">
               {point.latitude}, {point.longitude}
             </bdi>
-          </span>
-        )}
+          </details>
+        ) : null}
       </div>
     </div>
   );
@@ -123,14 +127,16 @@ export function TowTruckRouteSection({
     origin.longitude !== null &&
     destination.quality === "unverified" &&
     destination.latitude !== null &&
-    destination.longitude !== null;
+    destination.longitude !== null &&
+    !(origin.latitude === 0 && origin.longitude === 0) &&
+    !(destination.latitude === 0 && destination.longitude === 0);
 
   const directionsUrl = bothHaveCoords
     ? `https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}`
     : null;
 
   return (
-    <section className="rounded-2xl border border-ink-200 bg-white p-5 lg:p-6 shadow-xs space-y-4">
+    <section className="rounded-2xl border border-ink-200 bg-white p-4 lg:p-5 shadow-xs space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3 className="text-sm font-bold text-ink-900 uppercase tracking-wider flex items-center gap-2">
           <MapPin size={16} className="text-brand-orange" aria-hidden="true" />
@@ -194,13 +200,12 @@ export function TowTruckRouteSection({
           <AlertTriangle size={16} className="shrink-0 mt-0.5 text-warning-600" aria-hidden="true" />
           <div className="space-y-0.5">
             <strong className="font-bold">{t("towTruck.sameLocations")}</strong>
-            <p className="text-warning-700">{t("towTruck.originHint")}</p>
           </div>
         </div>
       )}
 
       {/* Origin & Destination Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <LocationCard point={origin} />
         <LocationCard point={destination} isDestination />
       </div>

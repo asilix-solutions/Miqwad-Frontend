@@ -176,16 +176,13 @@ export function TowTruckDispatch({
         <ClipboardList size={18} aria-hidden="true" />
         {t("towTruck.dispatchTitle")}
       </h3>
-      <div className="tow-action-notice" id="tow-dispatch-blocked" role="status">
-        <LockKeyhole size={18} aria-hidden="true" />
-        <div>
-          <strong>{t(replacement ? "towTruck.r2ReplacementTitle" : "towTruck.initialOnly")}</strong>
-          <p>
-            {t(`towTruck.${initialBlock ?? (replacement ? "r2ReplacementReady" : "initialReady")}`)}
-          </p>
-          {replacement && !initialBlock && <p>{t("towTruck.r2SameDriver")}</p>}
+      {initialBlock && (
+        <div className="tow-action-notice" id="tow-dispatch-blocked" role="status">
+          <LockKeyhole size={18} aria-hidden="true" />
+          <p>{t(`towTruck.${initialBlock}`)}</p>
         </div>
-      </div>
+      )}
+      {stale && <p className="tow-warning" role="status">{t("towTruck.p4rStaleWarning")}</p>}
       {assignment.state.message && (!review || busy || !canEdit) && (
         <div
           ref={feedback}
@@ -250,9 +247,6 @@ export function TowTruckDispatch({
         <p className="tow-hint">{t("towTruck.preparePermission")}</p>
       ) : !canEdit && !busy ? null : !editing ? (
         <div className="tow-prepare-intro">
-          <p className="tow-description">
-            {t(order.isInterCity ? "towTruck.r2DriverOnlyHint" : "towTruck.prepareHint")}
-          </p>
           <Button
             variant="outline"
             disabled={stale || !!initialBlock || busy}
@@ -335,9 +329,6 @@ export function TowTruckDispatch({
           className="tow-dispatch-form"
           noValidate
         >
-          <p className="tow-hint">
-            {t("towTruck.localOnly")} {t("towTruck.reviewRequired")}
-          </p>
           <fieldset
             ref={driverSection}
             tabIndex={-1}
@@ -352,7 +343,7 @@ export function TowTruckDispatch({
             >
               {t("towTruck.refresh")}
             </Button>
-            <p className="tow-hint" id="tow-driver-help">
+            <p className="sr-only" id="tow-driver-help">
               {t("towTruck.driverChoiceHint")}
             </p>
             {selected && (
@@ -548,9 +539,6 @@ export function TowTruckDispatch({
               <strong className="text-ink-900 block text-xs font-bold">
                 {t("towTruck.reassignDriver")}
               </strong>
-              <p className="text-ink-600 text-xs leading-relaxed">
-                {t("towTruck.reassignWorkflowNotice")}
-              </p>
             </div>
           </div>
           <Button

@@ -88,7 +88,6 @@ export function TowTruckDriverOperations({
   const reviewRemoval = () => {
     if (
       !order.driverId ||
-      order.statusCode !== 2 ||
       stale ||
       operations.locked ||
       removalConflict ||
@@ -168,16 +167,11 @@ export function TowTruckDriverOperations({
       <div className="tow-driver-management-grid">
         <div>
           <h4>{t("towTruck.opsOrderAction")}</h4>
-          <p className="tow-hint">{t("towTruck.opsRemoveOnly")}</p>
-          {order.assignment === "assigned" && order.statusCode !== 2 && (
-            <p role="status">{t("towTruck.r2RemovalReadyOnly")}</p>
-          )}
           {order.assignment === "assigned" ? (
             <Button
               variant="outline"
               disabled={
                 stale ||
-                order.statusCode !== 2 ||
                 operations.locked ||
                 removalConflict ||
                 !operations.authorized("remove")
@@ -190,13 +184,7 @@ export function TowTruckDriverOperations({
             >
               {t("towTruck.unassignDriver")}
             </Button>
-          ) : (
-            <p className="tow-hint">
-              {t(
-                `towTruck.${order.assignment === "unassigned" ? "unassigned" : "driverStateUnknown"}`,
-              )}
-            </p>
-          )}
+          ) : null}
           {removalConflict && <p className="tow-warning">{t("towTruck.opsMutationConflict")}</p>}
           {!operations.authorized("remove") && (
             <p className="tow-hint">{t("towTruck.opsOrderPermission")}</p>
@@ -204,7 +192,6 @@ export function TowTruckDriverOperations({
         </div>
         <div>
           <h4>{t("towTruck.opsAccountTitle")}</h4>
-          <p className="tow-hint">{t("towTruck.opsAccountScope")}</p>
           <Button
             variant="outline"
             disabled={!can("users.view") || operations.busy}
@@ -351,7 +338,6 @@ export function TowTruckDriverOperations({
                   disabled ||
                   stale ||
                   order.assignment !== "assigned" ||
-                  order.statusCode !== 2 ||
                   !operations.authorized("remove")
                 }
                 onClick={reviewRemoval}

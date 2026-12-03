@@ -201,7 +201,6 @@ export async function submitDriverOperation(
       if (
         order.id !== proposal.orderId ||
         order.assignment !== "assigned" ||
-        order.statusCode !== 2 ||
         order.driverId !== proposal.driverId ||
         order.operationSnapshot !== proposal.snapshot
       ) {

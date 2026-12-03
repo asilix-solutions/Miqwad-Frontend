@@ -39,39 +39,13 @@ export function TowTruckDriverDispatchSection({
           <span>{t("towTruck.driverAndDispatch")}</span>
         </h3>
 
-        <TowTruckAssignmentBadge
-          assignment={order.assignment}
-          driverName={order.driverName}
-        />
-      </div>
-
-      {/* Assigned Driver Details Card */}
-      <div className="rounded-xl border border-ink-200 bg-ink-50/40 p-4 space-y-2">
-        <div className="flex items-start justify-between gap-2 flex-wrap">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-500 block">
-              {t("towTruck.driver")}
-            </span>
-            <p className="font-bold text-ink-900 text-sm mt-0.5">
-              {order.assignment === "assigned"
-                ? (order.driverName ?? t("towTruck.driverMissing"))
-                : t(`towTruck.${order.assignment}`)}
-            </p>
-            {order.driverId && (
-              <span className="text-xs text-ink-500">
-                {t("towTruck.identity")}: <bdi>#{order.driverId}</bdi>
-              </span>
-            )}
-          </div>
-
-          <span className="text-[11px] text-ink-500 bg-white px-2.5 py-1 rounded-md border border-ink-200">
-            {t("towTruck.availability")}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <TowTruckAssignmentBadge
+            assignment={order.assignment}
+            driverName={order.driverName}
+          />
+          {order.driverId && <bdi className="text-xs text-ink-500">#{order.driverId}</bdi>}
         </div>
-
-        <p className="text-[11px] text-ink-500 border-t border-ink-200/60 pt-2">
-          {t("towTruck.driverHint")}
-        </p>
       </div>
 
       {/* Driver Operations (Removal & Account Management) */}
