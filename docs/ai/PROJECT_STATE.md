@@ -3,7 +3,32 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Chat voice recording / attachment picker, 2026-10-07
+## Current snapshot — 2026-12-08 (Claude Code onboarding)
+
+- Repository `asilix-solutions/Miqwad-Frontend`; integration baseline `origin/main`
+  `934d1d7` (2026-12-03). `Develop`/`Test`/`Stage` are stale environment branches.
+- Tooling change: work moves from ChatGPT (architect) + Codex/Astra/Antigravity
+  (executor, patch files applied by hand on Windows `D:\maqwad-frontend-project`)
+  to Claude Code: one task = one branch = one PR; the product owner reviews and merges.
+- Since the 2026-10-07 entry below, main gained (no PROJECT_STATE entries were written):
+  - Tow Truck Operations Center: PR #81, #82, `8040ddf` (ops restructure + admin
+    reference data: cities, InterCity roads, brands/models, Google Places city
+    picker), R1 cancellation, F1/F2 conflicts, R2 reassignment (PR #83),
+    P4-R decision-first UX (PR #84), and direct-to-main fixes on 2026-12-02/03
+    (IntraCity first assignment re-enabled, removal in all assigned statuses,
+    scoped queue hold + clear stale lock).
+  - Provider dashboards resilience (Scrap/Workshop hero uses live identity, no fake
+    zeros) and redesigned add-part / add-product dialogs with
+    `ProviderCurrencyInput` (official SAR symbol) and `ProviderQuantityInput` (`8040ddf`).
+  - Workshop profile image management (PR #86); admin brand image upload fix (PR #85).
+- Note: `8040ddf` (129 files) and the December tow fixes were committed directly to
+  `main` without PR review. Future work goes through PRs.
+- Validation at `934d1d7` (2026-12-08, cloud): `npm ci` OK, `npm run typecheck` PASS.
+  Tow regression scripts: 8 PASS, 6 FAIL — see `TOW_TRUCK_KNOWN_ISSUES.md` T-1.
+  Lint/format baselines unchanged (not re-measured).
+- Open priorities: `ROADMAP.md`. Tow truck problems: `TOW_TRUCK_KNOWN_ISSUES.md`.
+
+## Historical work — Chat voice recording / attachment picker, 2026-10-07
 
 - Existing checkout and branch `feat/conversations-multimedia`; starting HEAD
   `0c3b813971a9c05f3f15d94f8e427cbc6c02d022` contains the completed responsive refinement.
