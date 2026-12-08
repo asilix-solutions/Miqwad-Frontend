@@ -3,7 +3,43 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current snapshot — 2026-12-08 (Claude Code onboarding)
+## Current work — Dealer Finance & Payouts, 2026-12-08
+
+- Branch `feat/dealer-finance-payouts` from `origin/main` `dce0cd6`.
+- Diagnosis: `/provider/dealer/dues` called `GET /dealer/dues`, a DEV-only mock
+  bridge that does not exist on the real backend, so the page always showed the
+  generic error. Backend now ships Dealer Finance & Payouts (integration guide,
+  Dec 2026, ADR-0074/0075): `/api/dealer-finance/*` and `/api/dealer-payouts`.
+- New module `src/modules/dealer-finance/` (types, zod-validated adapter, query
+  hooks, payout mutations, presentation built from `provider-ui`, i18n `dealerFinance`).
+- Dealer: the existing dues page and route are kept and rewired (overview /
+  sales / payouts / monthly statement tabs, CSV export via authenticated blob).
+  Dealer dashboard "monthly sales" and "dues" KPIs now read the live API; the
+  frontend `getDues`/`useDealerDuesQuery` path to the mock was removed (the MSW
+  handler itself is untouched).
+- Admin (owner decision 2026-12-08): calculated balances live inside the existing
+  "أرصدة التجار" page `/admin/transactions` as the default view; the manual
+  `/transaction` records moved to a second view (`?view=manual`), unchanged.
+  New `/admin/transactions/dealers/:dealerId` (same workspace with `dealerId`,
+  record payout multipart form, void payout with confirmation).
+- Validation: typecheck PASS, build PASS (baseline chunk warning), focused ESLint
+  clean on touched files (router.tsx keeps its 43 baseline errors), new
+  `scripts/check-dealer-finance.cjs` 14/14, `check-admin-workspace-navigation`
+  updated to bind the new module dictionary (53/53), tow baseline unchanged (T-1).
+- Visual check with Playwright + mocked API (not the live backend): ar/en,
+  desktop and 390px, record-payout validation/success, void confirmation.
+- NOT verified live: test backend unreachable from the cloud agent. Response
+  shapes, `Content-Disposition` exposure on CSV, and receipt upload are per the
+  guide only. No live POST/DELETE was performed.
+- Without mocks this feature has no MSW handlers; in mock mode it shows errors.
+- After an unconfirmed payout create/void (timeout, 5xx, unparseable 2xx) the
+  dialog removes the submit action and asks to check the payouts list, so a
+  payout cannot be duplicated by a quick retry.
+- Follow-ups: filters use local calendar days while statements use UTC months
+  (confirm backend day semantics); old `dealer.dues.*` / `dealer.dashboard.demoData`
+  strings and the `/dealer/dues` MSW handler are now unused.
+
+## Snapshot — 2026-12-08 (Claude Code onboarding)
 
 - Repository `asilix-solutions/Miqwad-Frontend`; integration baseline `origin/main`
   `934d1d7` (2026-12-03). `Develop`/`Test`/`Stage` are stale environment branches.

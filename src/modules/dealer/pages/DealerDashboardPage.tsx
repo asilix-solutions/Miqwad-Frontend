@@ -2,8 +2,8 @@
  * @file DealerDashboardPage.tsx
  *
  * Dealer overview with independently loaded metrics. Live provider-service
- * counts take priority; the existing dues mock is DEV-only and labelled.
- * Unsupported sales/order semantics remain explicitly unavailable.
+ * counts take priority. Monthly sales and dues come from the live Dealer
+ * Finance API; open-order counts remain explicitly unavailable.
  */
 
 import { useTranslation } from "react-i18next";
@@ -18,26 +18,21 @@ import {
 } from "lucide-react";
 import { ProviderPageHeader, ProviderStatCard, ProviderCard } from "@shared/provider-ui";
 import { useDealerDashboardData } from "../hooks/useDealerDashboardQuery";
+import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
+import { formatFinanceCount, formatFinanceDate } from "@modules/dealer-finance/lib/financeFormat";
 import { useAppSelector } from "@app/store";
 import { Button } from "@shared/components/ui/button";
 
 export function DealerDashboardPage() {
   const { t, i18n } = useTranslation();
   const user = useAppSelector((s) => s.auth.user);
-  const { summary, products, dues, serviceCount } = useDealerDashboardData();
+  const { summary, products, balance, monthSales, serviceCount } = useDealerDashboardData();
   const companyName = summary.data?.user.fullName || user?.fullName || "";
   const productCount = serviceCount ?? products.data;
   const productsLoading = productCount == null && (summary.isLoading || products.isLoading);
   const productUnavailable = productCount == null && !productsLoading;
-  const demoDebt = dues.data?.outstandingDebt;
-  const hasDemoDebt = typeof demoDebt === "number" && Number.isFinite(demoDebt);
-
-  const fmtDebt = (amount: number) =>
-    new Intl.NumberFormat(i18n.language === "ar" ? "ar-SA" : "en-US", {
-      style: "currency",
-      currency: "SAR",
-      maximumFractionDigits: 0,
-    }).format(amount);
+  const monthTotals = monthSales.data?.totals;
+  const dues = balance.data;
 
   return (
     <div className="space-y-8">
@@ -79,20 +74,38 @@ export function DealerDashboardPage() {
         />
         <ProviderStatCard
           label={t("dealer.dashboard.kpiMonthlySales")}
-          value="—"
+          value={monthTotals ? <FinanceMoney value={monthTotals.sales} /> : "—"}
           icon={<TrendingUp className="h-5 w-5" aria-hidden />}
           tone="success"
-          trend={t("dealer.dashboard.metricUnsupported")}
+          loading={monthSales.isPending}
+          trend={
+            monthSales.isPending
+              ? undefined
+              : monthTotals
+                ? t("dealerFinance.summary.ordersUnits", {
+                    orders: formatFinanceCount(monthTotals.orders, i18n.language),
+                    units: formatFinanceCount(monthTotals.units, i18n.language),
+                  })
+                : t("dealerFinance.balance.unavailable")
+          }
         />
         <ProviderStatCard
           label={t("dealer.dashboard.kpiOutstandingDues")}
-          value={hasDemoDebt ? fmtDebt(demoDebt) : "—"}
+          value={dues ? <FinanceMoney value={dues.balanceDue} /> : "—"}
           icon={<Wallet className="h-5 w-5" aria-hidden />}
-          tone={hasDemoDebt && dues.data?.debtAlert ? "danger" : "warning"}
-          loading={dues.isLoading}
-          trend={t(
-            hasDemoDebt ? "dealer.dashboard.demoData" : "dealer.dashboard.metricUnsupported",
-          )}
+          tone={dues && dues.balanceDue > 0 ? "brand" : "warning"}
+          loading={balance.isPending}
+          trend={
+            balance.isPending
+              ? undefined
+              : dues
+                ? dues.oldestUnpaidSince
+                  ? t("dealerFinance.balance.unpaidSince", {
+                      date: formatFinanceDate(dues.oldestUnpaidSince, i18n.language),
+                    })
+                  : t("dealerFinance.balance.nothingUnpaid")
+                : t("dealerFinance.balance.unavailable")
+          }
         />
       </div>
 

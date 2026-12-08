@@ -811,11 +811,24 @@ export const router = createBrowserRouter([
                   {
                     path: "transactions",
                     // Admin-level protection above; no unrelated permission substitution.
-                    lazy: async () => {
-                      const { AdminTransactionsPage } =
-                        await import("@modules/transactions/pages/AdminTransactionsPage");
-                      return { Component: AdminTransactionsPage };
-                    },
+                    children: [
+                      {
+                        index: true,
+                        lazy: async () => {
+                          const { AdminDealerBalancesPage } =
+                            await import("@modules/transactions/pages/AdminDealerBalancesPage");
+                          return { Component: AdminDealerBalancesPage };
+                        },
+                      },
+                      {
+                        path: "dealers/:dealerId",
+                        lazy: async () => {
+                          const { AdminDealerFinancePage } =
+                            await import("@modules/transactions/pages/AdminDealerFinancePage");
+                          return { Component: AdminDealerFinancePage };
+                        },
+                      },
+                    ],
                   },
                   {
                     path: "users",

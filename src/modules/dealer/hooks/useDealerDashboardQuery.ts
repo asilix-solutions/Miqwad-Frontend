@@ -1,8 +1,15 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { providerServicesApi } from "@shared/provider-services";
-import { dealerApi } from "../api/dealerApi";
 import { getDealerDashboardSummary } from "../api/dealerDashboardApi";
+import {
+  useDealerBalanceQuery,
+  useDealerSummaryQuery,
+} from "@modules/dealer-finance/hooks/useDealerFinanceQueries";
+import { currentMonthRange } from "@modules/dealer-finance/lib/financePeriods";
+
+const DEALER_SCOPE = { kind: "dealer" } as const;
 
 export function useDealerDashboardQuery() {
   const user = useAppSelector((state) => state.auth.user);
@@ -29,12 +36,9 @@ export function useDealerDashboardData() {
     enabled: !!user && serviceCount == null && (summary.isError || summary.isSuccess),
     retry: false,
   });
-  // /dealer/dues is an existing DEV mock bridge, not a production ledger.
-  const dues = useQuery({
-    queryKey: ["dealer", "dashboard", "demoDues", user?.id],
-    queryFn: () => dealerApi.getDues(),
-    enabled: import.meta.env.DEV && !!user,
-    retry: false,
-  });
-  return { summary, products, dues, serviceCount };
+  // Live Dealer Finance API (replaces the former DEV-only /dealer/dues mock).
+  const balance = useDealerBalanceQuery(DEALER_SCOPE, !!user);
+  const [monthRange] = useState(currentMonthRange);
+  const monthSales = useDealerSummaryQuery(DEALER_SCOPE, monthRange, !!user);
+  return { summary, products, balance, monthSales, serviceCount };
 }

@@ -44,7 +44,6 @@ export const dealerKeys = {
     list: (params?: DealerShipmentsListParams) =>
       [...dealerKeys.shipments.all(), "list", params] as const,
   },
-  dues: () => [...dealerKeys.all, "dues"] as const,
 };
 
 /** The dealer's own provider-services rows, adapted to `Product`. Caller-scoped by the backend — no filter params. */
@@ -106,12 +105,5 @@ export function useDealerShipmentsQuery(params: DealerShipmentsListParams = {}) 
     queryKey: dealerKeys.shipments.list(params),
     queryFn: () => dealerApi.getShipments(params),
     placeholderData: keepPreviousData,
-  });
-}
-
-export function useDealerDuesQuery() {
-  return useQuery({
-    queryKey: dealerKeys.dues(),
-    queryFn: () => dealerApi.getDues(),
   });
 }

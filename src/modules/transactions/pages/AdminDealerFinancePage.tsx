@@ -1,0 +1,76 @@
+/**
+ * Admin view of one dealer's finance (balance, sales, payouts, statement),
+ * reached from "أرصدة التجار". Every request carries this `dealerId`.
+ */
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { ArrowRight, HandCoins, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ErrorState } from "@shared/components/feedback/ErrorState";
+import { FinanceWorkspace } from "@modules/dealer-finance/components/FinanceWorkspace";
+import { RecordPayoutDialog } from "@modules/dealer-finance/components/RecordPayoutDialog";
+import { dealerDisplayName } from "@modules/dealer-finance/lib/dealerName";
+
+function parseDealerId(value: string | undefined): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+function readDealerName(state: unknown): string | null {
+  if (typeof state !== "object" || state === null || !("dealerName" in state)) return null;
+  const { dealerName } = state as { dealerName: unknown };
+  return typeof dealerName === "string" && dealerName.trim() ? dealerName : null;
+}
+
+export function AdminDealerFinancePage() {
+  const { t, i18n } = useTranslation();
+  const { dealerId: rawDealerId } = useParams();
+  const location = useLocation();
+  const dealerId = parseDealerId(rawDealerId);
+  const [recording, setRecording] = useState(false);
+
+  if (dealerId === null) {
+    return <ErrorState title={t("dealerFinance.admin.invalidDealer")} />;
+  }
+  const name = dealerDisplayName({ dealerId, dealerName: readDealerName(location.state) }, t);
+
+  return (
+    <div dir={i18n.dir()} className="min-w-0 space-y-6">
+      <Link
+        to="/admin/transactions"
+        className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-muted)] hover:text-[var(--color-ink-body)] print:hidden"
+      >
+        <ArrowRight aria-hidden className="size-4 ltr:rotate-180" />
+        {t("dealerFinance.admin.back")}
+      </Link>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <Wallet aria-hidden className="mt-1 size-6 shrink-0 text-[var(--color-brand-blue)]" />
+          <div>
+            <h1 className="text-xl font-bold">
+              <bdi>{t("dealerFinance.admin.dealerTitle", { name })}</bdi>
+            </h1>
+            <p className="mt-1 text-sm text-[var(--color-muted)]">
+              {t("dealerFinance.admin.dealerSubtitle")}
+            </p>
+          </div>
+        </div>
+        <Button type="button" onClick={() => setRecording(true)} className="print:hidden">
+          <HandCoins aria-hidden className="size-4" />
+          {t("dealerFinance.actions.recordPayout")}
+        </Button>
+      </header>
+      <FinanceWorkspace key={dealerId} scope={{ kind: "admin", dealerId }} canManage />
+      {recording && (
+        <RecordPayoutDialog
+          open
+          dealerId={dealerId}
+          dealerName={name}
+          onClose={() => setRecording(false)}
+        />
+      )}
+    </div>
+  );
+}
