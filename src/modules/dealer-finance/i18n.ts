@@ -243,6 +243,7 @@ export const dealerFinanceAr = {
     contract: "استجابة الخادم لا تطابق العقد المتوقع، فلم نعرض أرقامًا غير مؤكدة.",
     forbidden: "غير مسموح لك بالوصول إلى هذه البيانات.",
     notFound: "العنصر غير موجود أو لا يخصك.",
+    serviceUnavailable: "خدمة المالية غير متاحة على الخادم حاليًا. تواصل مع الدعم الفني.",
     invalid: "الطلب غير صالح.",
   },
 };
@@ -491,6 +492,8 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       "The server response did not match the expected contract, so no unconfirmed figures are shown.",
     forbidden: "You are not allowed to access this data.",
     notFound: "Not found, or it does not belong to you.",
+    serviceUnavailable:
+      "The finance service is not available on the server right now. Please contact support.",
     invalid: "The request is not valid.",
   },
 };

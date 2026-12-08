@@ -5,13 +5,28 @@
 import { AppError } from "@shared/types/api";
 import { FINANCE_CONTRACT_ERROR, FINANCE_REJECTED_ERROR } from "../api/dealerFinanceApi";
 
+/**
+ * When the response carries no backend envelope, the shared axios layer falls
+ * back to axios's own English text ("Request failed with status code 404",
+ * "Network Error", "timeout of …"). That is transport noise, not a translated
+ * server message, so it must never reach the user.
+ */
+const TRANSPORT_MESSAGE =
+  /^(Request failed with status code \d+|Network Error|timeout of \d+ms exceeded)$/;
+
+function serverMessage(error: AppError): string | undefined {
+  const text = error.message.trim();
+  return text && !TRANSPORT_MESSAGE.test(text) ? text : undefined;
+}
+
 /** Server-provided, already-translated messages safe to show (400/404/business rules). */
 export function financeServerMessages(error: unknown): string[] {
   if (!(error instanceof AppError)) return [];
   if (error.code === FINANCE_CONTRACT_ERROR) return [];
   if (error.status !== undefined && error.status >= 500) return [];
   if (error.status === 401 || error.status === 403) return [];
-  return [...new Set([error.message, ...(error.errors ?? [])].filter((text) => text.trim()))];
+  const messages = [serverMessage(error), ...(error.errors ?? [])];
+  return [...new Set(messages.filter((text): text is string => Boolean(text?.trim())))];
 }
 
 /** i18n key for the generic part of an error (under `dealerFinance.errors`). */
@@ -19,7 +34,13 @@ export function financeErrorKey(error: unknown): string {
   if (error instanceof AppError) {
     if (error.code === FINANCE_CONTRACT_ERROR) return "dealerFinance.errors.contract";
     if (error.status === 403) return "dealerFinance.errors.forbidden";
-    if (error.status === 404) return "dealerFinance.errors.notFound";
+    // A 404 with no backend message means the route itself is missing on the
+    // server (e.g. the finance API is not deployed there), not a missing record.
+    if (error.status === 404) {
+      return serverMessage(error) || error.errors?.length
+        ? "dealerFinance.errors.notFound"
+        : "dealerFinance.errors.serviceUnavailable";
+    }
     if (error.status === 400) return "dealerFinance.errors.invalid";
   }
   return "dealerFinance.errors.generic";
