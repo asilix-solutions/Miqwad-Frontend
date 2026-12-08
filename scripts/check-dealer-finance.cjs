@@ -323,6 +323,16 @@ async function test(name, fn) {
     assert.equal(api.resolveReceiptUrl(null, "/api"), null);
   });
 
+  await test("envelope-less errors never show axios English text", () => {
+    const bare404 = new AppError("Request failed with status code 404", "ERR_BAD_REQUEST", 404);
+    assert.deepEqual(errors.financeServerMessages(bare404), []);
+    assert.equal(errors.financeErrorKey(bare404), "dealerFinance.errors.serviceUnavailable");
+    assert.deepEqual(errors.financeServerMessages(new AppError("Network Error")), []);
+    const real404 = new AppError("الطلب غير موجود", "E", 404);
+    assert.deepEqual(errors.financeServerMessages(real404), ["الطلب غير موجود"]);
+    assert.equal(errors.financeErrorKey(real404), "dealerFinance.errors.notFound");
+  });
+
   await test("ar/en dealerFinance dictionaries have identical keys", () => {
     const keys = (object, prefix = "") =>
       Object.entries(object).flatMap(([key, value]) =>
