@@ -21,7 +21,6 @@ import { apiClient } from "@shared/lib/axios";
 import type { PaginatedResponse } from "@shared/types/api";
 import type { ApiEnvelope } from "@modules/services/lib/categoryAdapter";
 import type {
-  DealerDues,
   DealerOrdersListParams,
   DealerShipmentsListParams,
   Shipment,
@@ -120,7 +119,7 @@ export const dealerApi = {
     return unwrap(data);
   },
 
-  // ── Shipments + dues (mock /dealer/* bridge) ──────────────────────────────
+  // ── Shipments (mock /dealer/* bridge) ──────────────────────────────
   getShipments: async (
     params: DealerShipmentsListParams = {},
   ): Promise<PaginatedResponse<Shipment>> => {
@@ -129,10 +128,6 @@ export const dealerApi = {
   },
   updateShipmentStatus: async (id: string, status: Shipment["status"]): Promise<Shipment> => {
     const { data } = await apiClient.patch<Shipment>(`/dealer/shipments/${id}/status`, { status });
-    return data;
-  },
-  getDues: async (): Promise<DealerDues> => {
-    const { data } = await apiClient.get<DealerDues>("/dealer/dues");
     return data;
   },
 };

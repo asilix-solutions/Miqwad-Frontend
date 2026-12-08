@@ -1,0 +1,150 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Eye, ExternalLink, HandCoins } from "lucide-react";
+import { ProviderDataView, ProviderEmptyState, type ColumnDef } from "@shared/provider-ui";
+import { Button } from "@/components/ui/button";
+import { TransactionPagination } from "@modules/transactions/components/TransactionPagination";
+import type { DealerPayout, FinanceFilters, FinanceScope } from "../types";
+import { useDealerPayoutsQuery } from "../hooks/useDealerFinanceQueries";
+import { formatFinanceCount, formatFinanceDate } from "../lib/financeFormat";
+import { FinanceMoney } from "./FinanceMoney";
+import { FinanceErrorPanel } from "./FinanceErrorPanel";
+import { FinancePayoutDetailDialog } from "./FinancePayoutDetailDialog";
+
+const PAGE_SIZE = 20;
+
+interface FinancePayoutsProps {
+  scope: FinanceScope;
+  filters: FinanceFilters;
+  enabled: boolean;
+  /** Admin only: allows voiding from the detail dialog. */
+  canManage: boolean;
+}
+
+/** Payouts list (newest first, voided ones are not returned) — guide §4.1. */
+export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePayoutsProps) {
+  const { t, i18n } = useTranslation();
+  const [pageState, setPageState] = useState({ filters, page: 1 });
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const page = pageState.filters === filters ? pageState.page : 1;
+  const query = useDealerPayoutsQuery(
+    scope,
+    { from: filters.from, to: filters.to, pageNumber: page, pageSize: PAGE_SIZE },
+    enabled,
+  );
+  const rows = query.data?.items ?? [];
+  const referenceLabel = (row: DealerPayout) =>
+    row.reference ?? t("dealerFinance.payouts.noReference");
+
+  const columns: ColumnDef<DealerPayout>[] = [
+    {
+      key: "paidAt",
+      header: t("dealerFinance.payouts.paidAt"),
+      primary: true,
+      render: (row) => (
+        <div>
+          <p className="font-medium">{formatFinanceDate(row.paidAt, i18n.language)}</p>
+          <p className="text-xs text-[var(--color-muted)]">
+            <bdi>{referenceLabel(row)}</bdi>
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "amount",
+      header: t("dealerFinance.payouts.amount"),
+      align: "end",
+      render: (row) => <FinanceMoney value={row.amount} className="font-semibold" />,
+    },
+    {
+      key: "settledLines",
+      header: t("dealerFinance.payouts.settledLines"),
+      align: "center",
+      hideOnMobile: true,
+      render: (row) => formatFinanceCount(row.settledLines, i18n.language),
+    },
+    {
+      key: "receipt",
+      header: t("dealerFinance.payouts.receipt"),
+      render: (row) =>
+        row.receiptUrl ? (
+          <a
+            href={row.receiptUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-brand-orange)] hover:underline"
+          >
+            <ExternalLink aria-hidden className="size-3.5" />
+            {t("dealerFinance.payouts.viewReceipt")}
+          </a>
+        ) : (
+          <span className="text-xs text-[var(--color-muted)]">
+            {t("dealerFinance.payouts.noReceipt")}
+          </span>
+        ),
+    },
+  ];
+
+  return (
+    <section className="space-y-4" aria-label={t("dealerFinance.payouts.title")}>
+      <p role="status" className="text-sm text-[var(--color-muted)]">
+        {query.data
+          ? t("dealerFinance.payouts.results", {
+              count: formatFinanceCount(query.data.totalCount, i18n.language),
+            })
+          : ""}
+      </p>
+      {query.isError ? (
+        <FinanceErrorPanel error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <div className="min-w-0 overflow-x-auto" aria-busy={query.isFetching}>
+          <ProviderDataView
+            columns={columns}
+            rows={rows}
+            getRowKey={(row) => String(row.id)}
+            isLoading={query.isPending && enabled}
+            onRowClick={(row) => setSelectedId(row.id)}
+            rowActions={(row) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("dealerFinance.payouts.detailsFor", {
+                  reference: referenceLabel(row),
+                })}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSelectedId(row.id);
+                }}
+              >
+                <Eye aria-hidden className="size-4" />
+              </Button>
+            )}
+            emptyState={
+              <ProviderEmptyState
+                icon={<HandCoins className="h-8 w-8" aria-hidden />}
+                title={t("dealerFinance.payouts.empty")}
+                description={t("dealerFinance.payouts.emptyHint")}
+              />
+            }
+          />
+        </div>
+      )}
+      {query.data && query.data.totalPages > 1 && (
+        <TransactionPagination
+          page={query.data.pageNumber}
+          totalPages={query.data.totalPages}
+          busy={query.isFetching}
+          onPage={(next) => setPageState({ filters, page: next })}
+        />
+      )}
+      <FinancePayoutDetailDialog
+        scope={scope}
+        payoutId={selectedId}
+        canManage={canManage}
+        onClose={() => setSelectedId(null)}
+      />
+    </section>
+  );
+}

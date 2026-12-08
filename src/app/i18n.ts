@@ -1,10 +1,12 @@
 import i18n from "i18next";
 import { towTruckAr, towTruckEn } from "@modules/tow-truck/i18n";
+import { dealerFinanceAr, dealerFinanceEn } from "@modules/dealer-finance/i18n";
 import { initReactI18next } from "react-i18next";
 import { storage, StorageKeys } from "@shared/lib/storage";
 
 const ar = {
   towTruck: towTruckAr,
+  dealerFinance: dealerFinanceAr,
   transactions: {
     title: "أرصدة التجار",
     subtitle: "إدارة أرصدة حسابات التجار وحالة تفعيلها",
@@ -2807,7 +2809,7 @@ const ar = {
     },
     dues: {
       title: "المستحقات المالية",
-      subtitle: "نظرة على عمولاتك وأرباحك الصافية",
+      subtitle: "رصيدك المستحق ومبيعاتك ودفعاتك وكشف حسابك الشهري",
       grossSales: "إجمالي المبيعات",
       totalCommission: "إجمالي العمولات",
       netEarnings: "صافي الأرباح",
@@ -3591,6 +3593,7 @@ const ar = {
 
 const en: typeof ar = {
   towTruck: towTruckEn,
+  dealerFinance: dealerFinanceEn,
   transactions: {
     title: "Dealer Balances",
     subtitle: "Manage dealer account balances and activation status.",
@@ -6419,7 +6422,7 @@ const en: typeof ar = {
     },
     dues: {
       title: "Financial Dues",
-      subtitle: "Your commissions and net earnings overview",
+      subtitle: "Your balance due, sales, payouts and monthly statement",
       grossSales: "Gross Sales",
       totalCommission: "Total Commission",
       netEarnings: "Net Earnings",

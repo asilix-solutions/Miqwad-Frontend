@@ -1028,3 +1028,28 @@ permission is substituted. Production availability is LIVE, independent of mocks
 
 **Re-verification trigger:** live mutation behavior, concurrency/uniqueness,
 permission deployment, new query semantics, or DTO/currency/timezone changes.
+
+## 23. Dealer Finance & Payouts (DOCUMENTED, NOT LIVE-VERIFIED)
+
+Source: backend "Frontend Integration Guide: Dealer Finance & Payouts" (Dec 2026,
+ADR-0074/0075), implemented in `src/modules/dealer-finance/api/dealerFinanceApi.ts`.
+
+- Dealer never sends `dealerId` (ignored); Admin must send it (else 400
+  `Dashboard.DealerRequired`), except Admin-only `GET /dealer-finance/balances`.
+- Envelope `{ success, message, data, errors }`; `message`/`errors[]` already
+  localised via `Accept-Language`. Money = pre-VAT SAR, 2 decimals. Dates UTC.
+- Filters `from`/`to` = inclusive `YYYY-MM-DD`; statement months are UTC months
+  and `periodEnd` is exclusive. Trend returns only periods with sales.
+- Enums: sale status 1 PendingDelivery, 2 Earned, 3 PaidOut; trend 1 Day,
+  2 Week (Sunday), 3 Month. Unknown status values fail the adapter (no guessing).
+- `GET /dealer-finance/sales/export` returns CSV (BOM), not the envelope;
+  >10,000 rows → 400 `DealerFinance.ExportTooLarge`.
+- `POST /dealer-payouts` is multipart (`DealerId, Amount, PaidAt, Reference,
+  Notes?, Receipt?`), 201 with allocations (oldest earned sales first, last may be
+  partial). `DELETE /dealer-payouts/{id}` voids; covered sales become unpaid.
+- Writes are sent with `_retry: true` (no interceptor replay) and every
+  dealer-finance query is invalidated after settle.
+
+**Re-verification trigger:** first live GET with a dealer and an admin token;
+first controlled payout create/void on test data (needs owner approval); check
+that `Content-Disposition` is exposed cross-origin in production.

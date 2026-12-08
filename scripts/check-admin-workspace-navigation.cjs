@@ -54,6 +54,8 @@ const text = fs.readFileSync(path.join(root, "src/app/i18n.ts"), "utf8");
 const ast = ts.createSourceFile("i18n.ts", text, ts.ScriptTarget.Latest, true);
 const dictionaries = {};
 const { towTruckAr, towTruckEn } = load("src/modules/tow-truck/i18n.ts");
+// Module dictionaries spread into src/app/i18n.ts must be bound here too.
+const { dealerFinanceAr, dealerFinanceEn } = load("src/modules/dealer-finance/i18n.ts");
 for (const statement of ast.statements)
   if (ts.isVariableStatement(statement)) {
     for (const declaration of statement.declarationList.declarations) {
@@ -62,8 +64,10 @@ for (const statement of ast.statements)
         dictionaries[name] = new Function(
           "towTruckAr",
           "towTruckEn",
+          "dealerFinanceAr",
+          "dealerFinanceEn",
           "return (" + declaration.initializer.getText(ast) + ")",
-        )(towTruckAr, towTruckEn);
+        )(towTruckAr, towTruckEn, dealerFinanceAr, dealerFinanceEn);
     }
   }
 const { WorkspaceSwitcher } = load("src/modules/admin/components/layout/WorkspaceSwitcher.tsx");
