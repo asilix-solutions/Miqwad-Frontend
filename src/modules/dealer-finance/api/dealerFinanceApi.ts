@@ -188,6 +188,25 @@ const dealerToPaySchema = z.object({
   oldestUnpaidSince: isoDate.nullable(),
 });
 
+/**
+ * Receipt links are opened in a new tab: resolve relative paths against the
+ * API origin (not the dashboard origin) and accept only http(s) URLs.
+ */
+export function resolveReceiptUrl(
+  value: string | null,
+  apiBaseUrl: string | undefined,
+): string | null {
+  if (!value) return null;
+  try {
+    const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+    const base = new URL(apiBaseUrl ?? "/api", origin);
+    const url = new URL(value, base.origin);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const payoutSchema = z.object({
   id,
   dealerId: id,
@@ -196,7 +215,7 @@ const payoutSchema = z.object({
   reference: text,
   notes: text,
   settledLines: count,
-  receiptUrl: text,
+  receiptUrl: text.transform((value) => resolveReceiptUrl(value, apiClient.defaults?.baseURL)),
   createdAt: isoDate,
 });
 

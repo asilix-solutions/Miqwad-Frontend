@@ -3,7 +3,7 @@
  * are shown as they are (guide §2.2, §5). Anything else maps to a generic key.
  */
 import { AppError } from "@shared/types/api";
-import { FINANCE_CONTRACT_ERROR } from "../api/dealerFinanceApi";
+import { FINANCE_CONTRACT_ERROR, FINANCE_REJECTED_ERROR } from "../api/dealerFinanceApi";
 
 /** Server-provided, already-translated messages safe to show (400/404/business rules). */
 export function financeServerMessages(error: unknown): string[] {
@@ -27,4 +27,16 @@ export function financeErrorKey(error: unknown): string {
 
 export function isFinanceNotFound(error: unknown): boolean {
   return error instanceof AppError && error.status === 404;
+}
+
+/**
+ * A write whose outcome we could not observe: network/timeout (no status),
+ * 5xx, or a 2xx we could not parse (contract error). The server may have
+ * applied it, so the UI must not invite an immediate resubmit.
+ * A `success:false` envelope or any 4xx is a definite rejection.
+ */
+export function isUncertainWriteOutcome(error: unknown): boolean {
+  if (!(error instanceof AppError)) return true;
+  if (error.code === FINANCE_REJECTED_ERROR) return false;
+  return error.status === undefined || error.status >= 500;
 }

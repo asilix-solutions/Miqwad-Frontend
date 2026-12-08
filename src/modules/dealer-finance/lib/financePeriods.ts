@@ -9,6 +9,11 @@ import { DEALER_TREND_GROUPING, type DealerTrendGrouping, type FinanceTrendPoint
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Period boundaries are UTC; the API may omit the `Z` (e.g. `2026-12-01T00:00:00`). */
+export function asUtcIso(iso: string): string {
+  return /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
+}
+
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -37,7 +42,7 @@ export function currentMonthRange(now = new Date()): { from: string; to: string 
 
 /** Exclusive `periodEnd` → the last day the statement covers, as a UTC ISO string. */
 export function statementLastDay(periodEndIso: string): string {
-  const end = new Date(periodEndIso);
+  const end = new Date(asUtcIso(periodEndIso));
   return new Date(end.getTime() - DAY_MS).toISOString();
 }
 
@@ -62,8 +67,7 @@ export function toMonthInput(period: { year: number; month: number }): string {
 
 /** Normalises a backend period start (with or without `Z`) to a UTC day key. */
 function utcDayKey(iso: string): string {
-  const withZone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
-  return new Date(withZone).toISOString().slice(0, 10);
+  return new Date(asUtcIso(iso)).toISOString().slice(0, 10);
 }
 
 function nextPeriod(date: Date, groupBy: DealerTrendGrouping): Date {

@@ -79,12 +79,14 @@ export function DealerDashboardPage() {
           tone="success"
           loading={monthSales.isPending}
           trend={
-            monthTotals
-              ? t("dealerFinance.summary.ordersUnits", {
-                  orders: formatFinanceCount(monthTotals.orders, i18n.language),
-                  units: formatFinanceCount(monthTotals.units, i18n.language),
-                })
-              : t("dealer.dashboard.metricUnavailable")
+            monthSales.isPending
+              ? undefined
+              : monthTotals
+                ? t("dealerFinance.summary.ordersUnits", {
+                    orders: formatFinanceCount(monthTotals.orders, i18n.language),
+                    units: formatFinanceCount(monthTotals.units, i18n.language),
+                  })
+                : t("dealerFinance.balance.unavailable")
           }
         />
         <ProviderStatCard
@@ -94,13 +96,15 @@ export function DealerDashboardPage() {
           tone={dues && dues.balanceDue > 0 ? "brand" : "warning"}
           loading={balance.isPending}
           trend={
-            dues
-              ? dues.oldestUnpaidSince
-                ? t("dealerFinance.balance.unpaidSince", {
-                    date: formatFinanceDate(dues.oldestUnpaidSince, i18n.language),
-                  })
-                : t("dealerFinance.balance.nothingUnpaid")
-              : t("dealer.dashboard.metricUnavailable")
+            balance.isPending
+              ? undefined
+              : dues
+                ? dues.oldestUnpaidSince
+                  ? t("dealerFinance.balance.unpaidSince", {
+                      date: formatFinanceDate(dues.oldestUnpaidSince, i18n.language),
+                    })
+                  : t("dealerFinance.balance.nothingUnpaid")
+                : t("dealerFinance.balance.unavailable")
           }
         />
       </div>

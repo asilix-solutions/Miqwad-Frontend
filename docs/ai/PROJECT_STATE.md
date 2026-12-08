@@ -24,7 +24,7 @@
   record payout multipart form, void payout with confirmation).
 - Validation: typecheck PASS, build PASS (baseline chunk warning), focused ESLint
   clean on touched files (router.tsx keeps its 43 baseline errors), new
-  `scripts/check-dealer-finance.cjs` 12/12, `check-admin-workspace-navigation`
+  `scripts/check-dealer-finance.cjs` 14/14, `check-admin-workspace-navigation`
   updated to bind the new module dictionary (53/53), tow baseline unchanged (T-1).
 - Visual check with Playwright + mocked API (not the live backend): ar/en,
   desktop and 390px, record-payout validation/success, void confirmation.
@@ -32,6 +32,12 @@
   shapes, `Content-Disposition` exposure on CSV, and receipt upload are per the
   guide only. No live POST/DELETE was performed.
 - Without mocks this feature has no MSW handlers; in mock mode it shows errors.
+- After an unconfirmed payout create/void (timeout, 5xx, unparseable 2xx) the
+  dialog removes the submit action and asks to check the payouts list, so a
+  payout cannot be duplicated by a quick retry.
+- Follow-ups: filters use local calendar days while statements use UTC months
+  (confirm backend day semantics); old `dealer.dues.*` / `dealer.dashboard.demoData`
+  strings and the `/dealer/dues` MSW handler are now unused.
 
 ## Snapshot — 2026-12-08 (Claude Code onboarding)
 

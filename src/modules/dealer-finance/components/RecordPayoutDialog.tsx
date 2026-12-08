@@ -13,7 +13,6 @@ import {
 import { FileUpload } from "@shared/components/ui/fileUpload";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
-import { AppError } from "@shared/types/api";
 import type { DealerBalance, DealerPayoutDetail } from "../types";
 import { useDealerBalanceQuery } from "../hooks/useDealerFinanceQueries";
 import { useCreatePayoutMutation } from "../hooks/useDealerPayoutMutations";
@@ -26,6 +25,7 @@ import {
   toDateTimeLocal,
   type PayoutFormValues,
 } from "../lib/payoutForm";
+import { isUncertainWriteOutcome } from "../lib/financeErrors";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceErrorPanel, FinanceInlineError } from "./FinanceErrorPanel";
 import { FinanceAllocationsTable } from "./FinanceAllocationsTable";
@@ -35,11 +35,6 @@ interface RecordPayoutDialogProps {
   dealerId: number;
   dealerName: string;
   onClose: () => void;
-}
-
-/** A write whose outcome we could not observe (timeout / network / 5xx). */
-function isUncertainOutcome(error: unknown): boolean {
-  return !(error instanceof AppError) || error.status === undefined || error.status >= 500;
 }
 
 /**
@@ -142,6 +137,8 @@ function PayoutForm({
   const uid = useId();
   const schema = useMemo(() => createPayoutFormSchema(balance.balanceDue), [balance.balanceDue]);
   const nothingDue = balance.balanceDue <= 0;
+  // The payout may already exist: never offer an immediate resubmit.
+  const outcomeUncertain = mutation.isError && isUncertainWriteOutcome(mutation.error);
   const balanceText = formatFinanceMoneyText(balance.balanceDue, i18n.language);
   const form = useForm<PayoutFormValues>({
     resolver: zodResolver(schema),
@@ -274,7 +271,7 @@ function PayoutForm({
       )}
 
       {mutation.isError &&
-        (isUncertainOutcome(mutation.error) ? (
+        (outcomeUncertain ? (
           <p
             role="alert"
             className="rounded-[var(--radius-md)] border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-ink-body)]"
@@ -287,9 +284,11 @@ function PayoutForm({
 
       <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--color-divider)] pt-4">
         <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onCancel}>
-          {t("dealerFinance.actions.cancel")}
+          {outcomeUncertain
+            ? t("dealerFinance.recordPayout.checkPayouts")
+            : t("dealerFinance.actions.cancel")}
         </Button>
-        {!nothingDue && (
+        {!nothingDue && !outcomeUncertain && (
           <Button type="submit" disabled={mutation.isPending}>
             {mutation.isPending
               ? t("dealerFinance.recordPayout.submitting")

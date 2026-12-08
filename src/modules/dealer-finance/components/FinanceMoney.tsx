@@ -15,7 +15,12 @@ export function FinanceMoney({ value, className, negative }: FinanceMoneyProps) 
   const { t, i18n } = useTranslation();
   return (
     <bdi className={cn("inline-flex items-center gap-1 whitespace-nowrap tabular-nums", className)}>
-      {negative && <span aria-hidden>−</span>}
+      {negative && (
+        <>
+          <span aria-hidden>−</span>
+          <span className="sr-only">{t("dealerFinance.minus")}</span>
+        </>
+      )}
       <span>{formatFinanceAmount(value, i18n.language)}</span>
       <SaudiRiyalIcon className="size-[0.85em] shrink-0" />
       <span className="sr-only">{t("dealerFinance.currency")}</span>

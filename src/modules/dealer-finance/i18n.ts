@@ -5,6 +5,7 @@
  */
 export const dealerFinanceAr = {
   currency: "ريال سعودي",
+  minus: "سالب",
   preVatNote: "جميع المبالغ بالريال السعودي وقبل ضريبة القيمة المضافة.",
   tabs: {
     label: "أقسام المالية",
@@ -23,6 +24,7 @@ export const dealerFinanceAr = {
     lastPayout: "آخر دفعة {{amount}} بتاريخ {{date}}",
     noPayoutYet: "لم تُسجّل أي دفعة بعد",
     allTime: "أرقام إجمالية منذ البداية، لا تتأثر بفلاتر الفترة.",
+    unavailable: "تعذّر تحميل البيانات المالية حاليًا",
   },
   filters: {
     title: "الفترة والحالة",
@@ -186,6 +188,7 @@ export const dealerFinanceAr = {
     done: "تم",
     uncertain:
       "لم نتأكد من نتيجة العملية. راجع قائمة الدفعات قبل المحاولة مجددًا حتى لا تتكرر الدفعة.",
+    checkPayouts: "أغلق وراجع الدفعات",
     validation: {
       amountRequired: "أدخل مبلغًا أكبر من صفر.",
       amountDecimals: "المبلغ يقبل خانتين عشريتين كحد أقصى.",
@@ -207,6 +210,7 @@ export const dealerFinanceAr = {
     submit: "نعم، ألغِ الدفعة",
     submitting: "جارٍ الإلغاء…",
     success: "تم إلغاء الدفعة.",
+    uncertain: "لم نتأكد من إلغاء الدفعة. أغلق وراجع قائمة الدفعات قبل المحاولة مجددًا.",
   },
   admin: {
     tabsLabel: "أقسام أرصدة التجار",
@@ -245,6 +249,7 @@ export const dealerFinanceAr = {
 
 export const dealerFinanceEn: typeof dealerFinanceAr = {
   currency: "Saudi riyal",
+  minus: "minus",
   preVatNote: "All amounts are in SAR and exclude VAT.",
   tabs: {
     label: "Finance sections",
@@ -263,6 +268,7 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
     lastPayout: "Last payout {{amount}} on {{date}}",
     noPayoutYet: "No payout recorded yet",
     allTime: "All-time figures; period filters do not apply.",
+    unavailable: "Finance data is unavailable right now",
   },
   filters: {
     title: "Period and status",
@@ -427,6 +433,7 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
     done: "Done",
     uncertain:
       "We could not confirm the result. Check the payouts list before trying again so the payout is not duplicated.",
+    checkPayouts: "Close and check payouts",
     validation: {
       amountRequired: "Enter an amount greater than zero.",
       amountDecimals: "Use at most 2 decimals.",
@@ -448,6 +455,8 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
     submit: "Yes, void payout",
     submitting: "Voiding…",
     success: "Payout voided.",
+    uncertain:
+      "We could not confirm the void. Close and check the payouts list before trying again.",
   },
   admin: {
     tabsLabel: "Dealer balances sections",

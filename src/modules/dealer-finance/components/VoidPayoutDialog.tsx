@@ -6,6 +6,7 @@ import { useToast } from "@shared/components/ui/toastContext";
 import type { DealerPayout } from "../types";
 import { useVoidPayoutMutation } from "../hooks/useDealerPayoutMutations";
 import { formatFinanceMoneyText } from "../lib/financeFormat";
+import { isUncertainWriteOutcome } from "../lib/financeErrors";
 import { FinanceInlineError } from "./FinanceErrorPanel";
 
 /** Admin confirmation before voiding a payout (guide §4.4). */
@@ -23,6 +24,8 @@ export function VoidPayoutDialog({
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const mutation = useVoidPayoutMutation();
+  // The void may have been applied: never offer an immediate second DELETE.
+  const outcomeUncertain = mutation.isError && isUncertainWriteOutcome(mutation.error);
 
   const confirm = () => {
     mutation.mutate(payout.id, {
@@ -39,7 +42,8 @@ export function VoidPayoutDialog({
       onOpenChange={(next) => {
         if (!next && !mutation.isPending) {
           mutation.reset();
-          onCancel();
+          if (outcomeUncertain) onVoided();
+          else onCancel();
         }
       }}
       blurBackdrop
@@ -53,15 +57,19 @@ export function VoidPayoutDialog({
             disabled={mutation.isPending}
             onClick={() => {
               mutation.reset();
-              onCancel();
+              // After an unconfirmed void, close everything so the refreshed list is visible.
+              if (outcomeUncertain) onVoided();
+              else onCancel();
             }}
           >
-            {t("dealerFinance.actions.cancel")}
+            {outcomeUncertain
+              ? t("dealerFinance.recordPayout.checkPayouts")
+              : t("dealerFinance.actions.cancel")}
           </Button>
           <Button
             type="button"
             variant="destructive"
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || outcomeUncertain}
             onClick={confirm}
           >
             <Trash2 aria-hidden className="size-4" />
@@ -79,7 +87,16 @@ export function VoidPayoutDialog({
             amount: formatFinanceMoneyText(payout.amount, i18n.language),
           })}
         </p>
-        {mutation.isError && <FinanceInlineError error={mutation.error} />}
+        {outcomeUncertain ? (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-md)] border border-[var(--color-warning-200)] bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-ink-body)]"
+          >
+            {t("dealerFinance.voidPayout.uncertain")}
+          </p>
+        ) : (
+          mutation.isError && <FinanceInlineError error={mutation.error} />
+        )}
       </div>
     </ProviderDialog>
   );

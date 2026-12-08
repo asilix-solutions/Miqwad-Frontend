@@ -255,6 +255,8 @@ async function test(name, fn) {
 
   await test("statement periodEnd is exclusive", () => {
     assert.equal(periods.statementLastDay("2026-12-01T00:00:00Z").slice(0, 10), "2026-11-30");
+    // The API may omit the zone; it is still a UTC boundary in any local timezone.
+    assert.equal(periods.statementLastDay("2026-12-01T00:00:00").slice(0, 10), "2026-11-30");
   });
 
   await test("trend gaps are filled between returned periods", () => {
@@ -304,6 +306,21 @@ async function test(name, fn) {
     const pdf = new File([new Uint8Array(6 * 1024 * 1024)], "r.pdf", { type: "application/pdf" });
     assert.equal(form.receiptError(pdf), null);
     assert.equal(form.receiptError(new File(["x"], "r.exe")), "receiptType");
+  });
+
+  await test("uncertain write outcomes block resubmission; definite rejections do not", () => {
+    assert.equal(errors.isUncertainWriteOutcome(new AppError("timeout")), true);
+    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", "E", 502)), true);
+    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_CONTRACT_ERROR)), true);
+    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", "E", 400)), false);
+    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_REJECTED_ERROR)), false);
+  });
+
+  await test("receipt links resolve against the API origin and allow only http(s)", () => {
+    assert.equal(api.resolveReceiptUrl("/uploads/r.pdf", "https://api.example.com/api"), "https://api.example.com/uploads/r.pdf");
+    assert.equal(api.resolveReceiptUrl("https://cdn.example.com/r.pdf", "/api"), "https://cdn.example.com/r.pdf");
+    assert.equal(api.resolveReceiptUrl("javascript:alert(1)", "/api"), null);
+    assert.equal(api.resolveReceiptUrl(null, "/api"), null);
   });
 
   await test("ar/en dealerFinance dictionaries have identical keys", () => {

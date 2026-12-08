@@ -98,29 +98,29 @@ export function FinancePayoutDetailDialog({
                   </dd>
                 </div>
               )}
-              <div className="col-span-2 flex flex-wrap items-center gap-3 sm:col-span-3">
-                {payout.receiptUrl ? (
-                  <a
-                    href={payout.receiptUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-brand-orange)] hover:underline"
-                  >
-                    <ExternalLink aria-hidden className="size-3.5" />
-                    {t("dealerFinance.payouts.viewReceipt")}
-                  </a>
-                ) : (
-                  <span className="text-xs text-[var(--color-muted)]">
-                    {t("dealerFinance.payouts.noReceipt")}
-                  </span>
-                )}
-                <span className="text-xs text-[var(--color-muted)]">
-                  {t("dealerFinance.payouts.createdAt", {
-                    date: formatFinanceDate(payout.createdAt, i18n.language),
-                  })}
-                </span>
-              </div>
             </dl>
+            <div className="flex flex-wrap items-center gap-3">
+              {payout.receiptUrl ? (
+                <a
+                  href={payout.receiptUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-brand-orange)] hover:underline"
+                >
+                  <ExternalLink aria-hidden className="size-3.5" />
+                  {t("dealerFinance.payouts.viewReceipt")}
+                </a>
+              ) : (
+                <span className="text-xs text-[var(--color-muted)]">
+                  {t("dealerFinance.payouts.noReceipt")}
+                </span>
+              )}
+              <span className="text-xs text-[var(--color-muted)]">
+                {t("dealerFinance.payouts.createdAt", {
+                  date: formatFinanceDate(payout.createdAt, i18n.language),
+                })}
+              </span>
+            </div>
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-[var(--color-ink-body)]">
                 {t("dealerFinance.payouts.allocations")}
