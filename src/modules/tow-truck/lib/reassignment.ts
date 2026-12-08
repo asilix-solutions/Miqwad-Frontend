@@ -1,7 +1,9 @@
 import type { TowTruckOrder } from "./towTruckModel";
 
-// Stored in the existing actor/order removal-history slot. An attempted removal
-// is never an authorization to replace. Legacy markers remain blocked.
+// Stored in the existing actor/order removal-history slot after a verified
+// removal. Used only to name the removed driver (so the same driver is not
+// picked again) and to label the review as a replacement. It never blocks an
+// assignment: eligibility always comes from a fresh GET of the order.
 export interface RemovalReceipt {
   orderId: string;
   driverId: string;
@@ -38,16 +40,4 @@ export function readRemovalEvidence(actor: string, orderId: string): RemovalEvid
   } catch {
     return "unverified";
   }
-}
-export function replacementBlock(order: TowTruckOrder, evidence: RemovalEvidence): string | null {
-  if (!evidence) return null;
-  if (evidence === "unverified" || evidence.orderId !== order.id) return "r2RemovalUnverified";
-  if (order.financeSnapshot !== evidence.finance || serviceSnapshot(order) !== evidence.service)
-    return "r2FinancialChanged";
-  if (order.dispatchService !== "intercity") return "r2LocalCostUnverified";
-  if ([order.subtotal, order.discount, order.total].some((amount) => amount === null || amount < 0))
-    return "r2FinancialChanged";
-  if (!order.paymentStatusValid || ![0, 1, 2, null].includes(order.paymentCode))
-    return "initialPaymentBlocked";
-  return null;
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { replacementBlock, serviceSnapshot, type RemovalEvidence } from "./reassignment";
+import { serviceSnapshot } from "./reassignment";
 import type { PaginatedResponse } from "@shared/types/api";
 import type { AdminUserRow } from "@modules/admin/types";
 import type { TowTruckOrder } from "./towTruckModel";
@@ -77,28 +77,31 @@ export function dispatchSnapshot(order: TowTruckOrder): string {
   ]);
 }
 
-// Shared UI/preflight decision. Paid eligibility is limited to verified replacement.
-export function initialAssignmentBlock(
-  order: TowTruckOrder,
-  evidence: RemovalEvidence = null,
-): string | null {
+// Shared UI/preflight decision for assigning a driver to an order that has none
+// (first assignment or a new driver after a removal). The backend is the final
+// authority; this only mirrors its documented rules so the admin is not sent
+// into a request that cannot succeed. Session journals never block this check:
+// a fresh GET of the order is the evidence.
+export function initialAssignmentBlock(order: TowTruckOrder): string | null {
   if (order.assignment === "unknown") return "driverStateUnknown";
   if (order.assignment === "assigned") return "initialNeedsUnassigned";
   if (order.statusCode !== 1 || order.status !== "InWaiting") return "initialNeedsWaiting";
-
   if (order.dispatchService === "unknown") return "r2ServiceUnverified";
-  if (evidence) return replacementBlock(order, evidence);
-  if (order.isInterCity && (order.paymentCode === 2 || order.paymentStatus === "Paid"))
-    return "assignmentPaidInterCityBlocked";
+  if (!order.paymentStatusValid) return "initialPaymentBlocked";
 
-  // Legacy new requests use null/0. Pending=1 is the existing attested mapping.
-  // Other payment codes remain unverified and must not enter an initial quote.
-  if (
-    !order.paymentStatusValid ||
-    (order.paymentCode !== null && order.paymentCode !== 0 && order.paymentCode !== 1)
-  )
-    return "initialPaymentBlocked";
-  return null;
+  // Unquoted (null/0) or quoted-but-unpaid (Pending=1) orders accept a driver
+  // for both services. InterCity sends the driver only (price is the fixed road
+  // cost), so a paid InterCity order can also receive a driver: the backend keeps
+  // Paid and the paid totals.
+  const unpaid = order.paymentCode === null || order.paymentCode === 0 || order.paymentCode === 1;
+  if (unpaid) return null;
+  if (order.paymentCode === 2) {
+    // IntraCity requires a new cost in the PUT body; on a paid order that value
+    // must not be invented here until the backend confirms how it is treated.
+    return order.dispatchService === "intercity" ? null : "assignmentPaidIntraCityBlocked";
+  }
+  // Failed / Refunded / unknown payment codes.
+  return "initialPaymentBlocked";
 }
 
 export function validateDriverPage(data: PaginatedResponse<AdminUserRow>, page: number) {

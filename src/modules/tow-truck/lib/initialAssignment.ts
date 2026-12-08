@@ -72,25 +72,20 @@ async function reconcile(d: AssignmentDependencies, operation?: AssignmentRecord
       d.set({ phase: "uncertain", message: "r2UncertainFinality", operation, reason });
       return;
     }
+    // The backend keeps a newly assigned tow order InWaiting (1) until the driver
+    // accepts; some environments report Ready (2). Either is a live assignment.
+    // Only the driver identity proves the PUT landed; the order status is not
+    // required to change.
     if (
       operation.orderId !== order.id ||
       order.assignment !== "assigned" ||
       order.driverId !== operation.driverId ||
-      order.statusCode !== 2 ||
+      (order.statusCode !== 1 && order.statusCode !== 2) ||
       serviceSnapshot(order) !== operation.service
     ) {
       d.set({
         phase: "accepted",
         message: "assignmentAwaitingRead",
-        operation,
-        receipt: operation.receipt,
-      });
-      return;
-    }
-    if (operation.replacement && order.financeSnapshot !== operation.replacement.finance) {
-      d.set({
-        phase: "accepted",
-        message: "r2FinancialChanged",
         operation,
         receipt: operation.receipt,
       });
@@ -170,7 +165,7 @@ export async function submitInitialAssignment(
     readingDriver = false;
     const order = await d.readOrder();
     const evidence = d.evidence?.() ?? null;
-    const blocked = initialAssignmentBlock(order, evidence);
+    const blocked = initialAssignmentBlock(order);
     if (order.id !== d.orderId || blocked || dispatchSnapshot(order) !== request.snapshot) {
       d.set({ phase: "rejected", message: blocked ?? "requestChanged" });
       return;
