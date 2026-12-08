@@ -586,6 +586,11 @@ test("shared actor lock spans requests and account/removal actions; initial assi
   qc.clear();
   sessionStorage.setItem("miqwad:initial-assignment:2:20", "pending");
   assert.equal(guards.initialOperationBlocks(qc, "2"), true);
+  // Order-scoped checks: a pending operation on one order never holds another.
+  assert.equal(guards.initialOperationBlocks(qc, "2", "20"), true);
+  assert.equal(guards.initialOperationBlocks(qc, "2", "21"), false);
+  assert.equal(guards.driverOperationBlocks(qc, "2", "19"), true);
+  assert.equal(guards.driverOperationBlocks(qc, "2", "21"), false);
   const f = fixture();
   f.d.conflict = () => guards.initialOperationBlocks(qc, "2");
   await submit(f.d, f.proposal);
@@ -971,7 +976,8 @@ async function checkCrossOperationSafety(makeHarness, assert) {
     const h = makeHarness();
     try {
       h.marker("105", "observed");
-      if (lock === "assignment") h.entries.set("miqwad:initial-assignment:1:106", "pending");
+      // An unresolved assignment holds driver actions on the SAME order only.
+      if (lock === "assignment") h.entries.set("miqwad:initial-assignment:1:105", "pending");
       else h.journalDriver("remove");
       const hook = h.hook("105");
       assert.equal(

@@ -82,36 +82,39 @@ export function removalHistory(actor: string, orderId: string): boolean {
     return true;
   }
 }
-export function driverOperationBlocks(qc: QueryClient, actor: string): boolean {
+// Without orderId: is any driver operation of this actor unresolved (the driver
+// journal has a single slot, so driver actions stay serialized). With orderId:
+// only an unresolved driver operation on that order holds it.
+export function driverOperationBlocks(qc: QueryClient, actor: string, orderId?: string): boolean {
+  const locked = (state: DriverOperationState) =>
+    operationLocked(state) && (orderId === undefined || state.operation?.orderId === orderId);
   return (
-    operationLocked(
-      qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ?? { phase: "idle" },
-    ) || operationLocked(readDriverJournal(actor))
+    locked(qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ?? { phase: "idle" }) ||
+    locked(readDriverJournal(actor))
   );
 }
-export function initialOperationBlocks(
-  qc: QueryClient,
-  actor: string,
-  exceptOrderId?: string,
-): boolean {
+// Without orderId: does this actor have any unresolved assignment. With orderId:
+// only an unresolved assignment on that order. An assignment on one order never
+// holds another order; each order is a separate backend resource.
+export function initialOperationBlocks(qc: QueryClient, actor: string, orderId?: string): boolean {
   if (
     qc
       .getQueriesData<{ phase: string }>({ queryKey: ["tow-truck-assignment-outcome", actor] })
       .some(
         ([key, state]) =>
-          key[2] !== exceptOrderId &&
+          (orderId === undefined || key[2] === orderId) &&
           state &&
           ["busy", "uncertain", "accepted"].includes(state.phase),
       )
   )
     return true;
   try {
-    for (let i = 0; i < sessionStorage.length; i++)
-      if (
-        sessionStorage.key(i)?.startsWith(`miqwad:initial-assignment:${actor}:`) &&
-        sessionStorage.key(i) !== `miqwad:initial-assignment:${actor}:${exceptOrderId}`
-      )
+    const prefix = `miqwad:initial-assignment:${actor}:`;
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i);
+      if (key?.startsWith(prefix) && (orderId === undefined || key === prefix + orderId))
         return true;
+    }
     return false;
   } catch {
     return true;

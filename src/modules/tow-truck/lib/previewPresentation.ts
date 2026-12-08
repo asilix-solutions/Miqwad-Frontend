@@ -1,9 +1,8 @@
 /** Read-only presentation: restrictions never confer permission to perform an operation. */
 import type { TowTruckOrder } from "./towTruckModel";
 import { initialAssignmentBlock } from "./dispatchModel";
-import { replacementBlock, type RemovalEvidence } from "./reassignment";
 
-export function previewRestrictions(order: TowTruckOrder, evidence: RemovalEvidence): string[] {
+export function previewRestrictions(order: TowTruckOrder): string[] {
   const warnings = new Set<string>();
   if (order.dispatchService === "unknown") warnings.add("r2ServiceUnverified");
   if (!order.status) warnings.add("statusUnknown");
@@ -16,18 +15,8 @@ export function previewRestrictions(order: TowTruckOrder, evidence: RemovalEvide
     if (point.quality === "invalid") warnings.add("locationInvalid");
     if (point.quality === "suspect") warnings.add("locationSuspect");
   }
-  // Preserve independent service/payment/evidence restrictions even when an earlier guard wins.
-  if (
-    !evidence &&
-    order.isInterCity &&
-    order.paymentStatus === "Paid" &&
-    order.assignment === "unassigned"
-  )
-    warnings.add("assignmentPaidInterCityBlocked");
-  const replacement = replacementBlock(order, evidence);
-  if (replacement) warnings.add(replacement);
   if (order.assignment === "unassigned" && order.status === "InWaiting") {
-    const blocked = initialAssignmentBlock(order, evidence);
+    const blocked = initialAssignmentBlock(order);
     if (blocked) warnings.add(blocked);
   }
   return [...warnings];

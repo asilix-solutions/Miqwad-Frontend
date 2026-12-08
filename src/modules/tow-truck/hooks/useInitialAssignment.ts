@@ -10,7 +10,7 @@ import { orderKeys } from "@modules/orders/hooks/useOrdersQueries";
 import { adminApi } from "@modules/admin/api/adminApi";
 import { adminKeys } from "@modules/admin/hooks/useAdminQueries";
 import { cancellationBlocks } from "../lib/cancellationJournal";
-import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOperationGuards";
+import { driverOperationBlocks } from "../lib/driverOperationGuards";
 import { adaptTowTruck } from "../lib/towTruckModel";
 import {
   checkAssignmentOutcome,
@@ -126,8 +126,8 @@ export function useInitialAssignment(orderId: string) {
     evidence: () => readRemovalEvidence(userId ?? "", orderId),
     authorized: () =>
       readAuthorized() &&
-      !driverOperationBlocks(qc, userId ?? "") &&
-      !initialOperationBlocks(qc, userId ?? "", orderId) &&
+      // Only operations on this same order hold it; other orders stay assignable.
+      !driverOperationBlocks(qc, userId ?? "", orderId) &&
       !cancellationBlocks(qc, userId ?? "", orderId),
     readDriver: async (id) => {
       await qc.cancelQueries({ queryKey: adminKeys.user(id), exact: true });
@@ -150,8 +150,7 @@ export function useInitialAssignment(orderId: string) {
     },
     send: (payload) => ordersApi.assignTowTruckDriver(orderId, payload),
     mark: (operation) => sessionStorage.setItem(marker, JSON.stringify(operation)),
-    completedReplacement: () =>
-      sessionStorage.setItem(removalHistoryKey(userId ?? "", orderId), "review-required"),
+    completedReplacement: () => sessionStorage.removeItem(removalHistoryKey(userId ?? "", orderId)),
     clear: () => sessionStorage.removeItem(marker),
     invalidate: async () => {
       await qc.invalidateQueries({ queryKey: orderKeys.all, refetchType: "none" });
@@ -185,7 +184,7 @@ export function useInitialAssignment(orderId: string) {
         ? "assignmentForbidden"
         : !dependencies.authorized()
           ? "opsMutationConflict"
-          : initialAssignmentBlock(order, readRemovalEvidence(userId ?? "", order.id)),
+          : initialAssignmentBlock(order),
     evidence,
   };
 }

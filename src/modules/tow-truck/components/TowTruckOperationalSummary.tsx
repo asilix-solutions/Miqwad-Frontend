@@ -21,14 +21,13 @@ export function TowTruckOperationalSummary({ order, stale = false }: Props) {
   const evidence = readRemovalEvidence(actor, order.id);
   const qc = useQueryClient();
   const held =
-    driverOperationBlocks(qc, actor) ||
-    initialOperationBlocks(qc, actor) ||
+    driverOperationBlocks(qc, actor, order.id) ||
+    initialOperationBlocks(qc, actor, order.id) ||
     cancellationBlocks(qc, actor, order.id);
   const nextActionKey = held
     ? "opsMutationConflict"
     : order.assignment === "unassigned"
-      ? (initialAssignmentBlock(order, evidence) ??
-        (evidence ? "r2ReplacementReady" : "initialReady"))
+      ? (initialAssignmentBlock(order) ?? (evidence ? "r2ReplacementReady" : "initialReady"))
       : nextActionMessage(order);
 
   // These are visible observations, never substitutes for mutation guards.
@@ -41,7 +40,8 @@ export function TowTruckOperationalSummary({ order, stale = false }: Props) {
     (!order.intercityDetails.originCityName || !order.intercityDetails.destinationCityName)
       ? ["p4rMissingCorridorWarning"]
       : []),
-    ...(order.serviceType === "intercity" && order.paymentStatus === "Paid" &&
+    ...(order.serviceType === "intercity" &&
+    order.paymentStatus === "Paid" &&
     order.assignment === "unassigned"
       ? ["p4rPaidIntercityWarning"]
       : []),
@@ -51,7 +51,9 @@ export function TowTruckOperationalSummary({ order, stale = false }: Props) {
   return (
     <section className="tow-order-decision" aria-labelledby="tow-operational-summary-heading">
       <div className="tow-p4r-decision-header">
-        <div className="tow-p4r-decision-icon"><ShieldAlert size={19} aria-hidden="true" /></div>
+        <div className="tow-p4r-decision-icon">
+          <ShieldAlert size={19} aria-hidden="true" />
+        </div>
         <div>
           <p className="tow-p4r-eyebrow">{t("towTruck.operationalSummary")}</p>
           <h2 id="tow-operational-summary-heading">{t("towTruck.p4rDecisionHeading")}</h2>

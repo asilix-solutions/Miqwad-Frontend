@@ -92,7 +92,7 @@ export function TowTruckInterCityDispatchSection({
           order={order}
           onDirtyChange={onAssignmentDirtyChange}
           onBusyChange={onAssignmentBusyChange}
-          operationsBlocked={operations.locked}
+          operationsBlocked={operations.initialBlocked}
           removalHistory={operations.removalHistory}
           stale={stale}
         />

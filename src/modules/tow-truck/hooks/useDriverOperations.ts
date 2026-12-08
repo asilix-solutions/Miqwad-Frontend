@@ -43,7 +43,7 @@ export function useDriverOperations(orderId: string) {
   const authorized = (kind: DriverAction) =>
     driverOperationAuthorized(actor, store.getState().auth.user, kind);
   const mutationConflict = (operation: Pick<OperationIdentity, "kind" | "orderId">) =>
-    initialOperationBlocks(qc, actor) ||
+    initialOperationBlocks(qc, actor, operation.orderId) ||
     cancellationConflictsWithDriverMutation(qc, actor, operation);
   const deps: OperationDependencies = {
     get: () => {
@@ -124,7 +124,7 @@ export function useDriverOperations(orderId: string) {
     authorized,
     busy: state.phase === "busy",
     locked: driverOperationBlocks(qc, actor),
-    initialBlocked: driverOperationBlocks(qc, actor),
+    initialBlocked: driverOperationBlocks(qc, actor, orderId),
     removalHistory: removalHistory(actor, orderId),
     mutationConflict,
   };

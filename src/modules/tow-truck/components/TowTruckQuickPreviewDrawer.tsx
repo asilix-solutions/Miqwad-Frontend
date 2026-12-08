@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { handleOrderLinkClick, safeQueueUrl } from "../lib/queueContinuity";
 import type { TowTruckOrder } from "../lib/towTruckModel";
 import { previewRestrictions, previewLocations } from "../lib/previewPresentation";
-import { readRemovalEvidence } from "../lib/reassignment";
 import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOperationGuards";
 import { cancellationBlocks } from "../lib/cancellationJournal";
 import {
@@ -73,10 +72,10 @@ export function TowTruckQuickPreviewDrawer({
   );
   const snapshot = useCallback(() => {
     if (!open || !order) return "[]";
-    const restrictions = previewRestrictions(order, readRemovalEvidence(actor, order.id));
+    const restrictions = previewRestrictions(order);
     // Read existing actor-scoped locks only; never initialize mutation hooks or clear journals.
-    if (driverOperationBlocks(qc, actor)) restrictions.unshift("p3rDriverLock");
-    if (initialOperationBlocks(qc, actor)) restrictions.unshift("p3rAssignmentLock");
+    if (driverOperationBlocks(qc, actor, order.id)) restrictions.unshift("p3rDriverLock");
+    if (initialOperationBlocks(qc, actor, order.id)) restrictions.unshift("p3rAssignmentLock");
     if (cancellationBlocks(qc, actor, order.id)) restrictions.unshift("p3rCancellationLock");
     return JSON.stringify(restrictions);
   }, [actor, open, order, qc]);

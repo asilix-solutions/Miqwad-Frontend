@@ -708,7 +708,7 @@ async function main() {
       ),
     );
   });
-  await test("InterCity without receipt: only Waiting/unpaid may assign, with driver-only payload", async () => {
+  await test("InterCity without receipt: Waiting orders (unpaid or paid) may assign, with driver-only payload", async () => {
     // 1. Order immediately after driver removal in InWaiting, unpaid (paymentStatus: null | 0 | 1)
     for (const paymentStatus of [null, 0, 1]) {
       const removedWaitingOrder = adaptTowTruck({
@@ -721,8 +721,8 @@ async function main() {
       assert.equal(initialAssignmentBlock(removedWaitingOrder), null);
     }
 
-    // 2. Order after driver removal that had already progressed to Paid (paymentStatus: 2)
-    // Backend contract: An initial quote CANNOT be created for an already-paid order.
+    // 2. Paid InterCity order without a driver (e.g. after removal): the PUT is
+    // driver-only, the backend keeps Paid and the paid totals, so it may be assigned.
     const removedPaidOrder = adaptTowTruck({
       ...original,
       status: 1,
@@ -730,7 +730,7 @@ async function main() {
       towTruckDriverId: null,
     });
     assert.equal(removedPaidOrder.assignment, "unassigned");
-    assert.equal(initialAssignmentBlock(removedPaidOrder), "assignmentPaidInterCityBlocked");
+    assert.equal(initialAssignmentBlock(removedPaidOrder), null);
 
     // 3. Order after driver removal that is no longer in InWaiting (e.g. status: 2 Ready)
     const removedProgressedOrder = adaptTowTruck({
@@ -741,6 +741,49 @@ async function main() {
     });
     assert.equal(removedProgressedOrder.assignment, "unassigned");
     assert.equal(initialAssignmentBlock(removedProgressedOrder), "initialNeedsWaiting");
+  });
+  await test("fix/tow-driver-assignment: PUT success while backend keeps InWaiting is a success and frees the order", async () => {
+    // Backend guide: after PUT /tow-truck-driver the order stays InWaiting (1)
+    // with payment Pending until the customer pays and the driver accepts.
+    for (const statusAfter of [1, 2]) {
+      const x = setup({
+        deps: {
+          send: async (value) => {
+            assert.deepEqual(value, payload);
+            x.setRaw({ towTruckDriverId: 15, status: statusAfter, paymentStatus: 1 });
+          },
+        },
+      });
+      await submit(x.deps, { ...request, values: { ...request.values } });
+      assert.equal(x.state().phase, "success", `status ${statusAfter}`);
+      assert.equal(x.marked(), false, "journal cleared so no lock remains");
+    }
+    // Terminal statuses after the PUT are not treated as a confirmed assignment.
+    const y = setup({
+      deps: {
+        send: async () => y.setRaw({ towTruckDriverId: 15, status: 5 }),
+      },
+    });
+    await submit(y.deps, { ...request, values: { ...request.values } });
+    assert.equal(y.state().phase, "accepted");
+  });
+  await test("fix/tow-driver-assignment: eligibility per service and payment", async () => {
+    const intra = (extra) => adaptTowTruck({ ...original, towTruckServiceType: 1, ...extra });
+    const inter = (extra) => adaptTowTruck({ ...original, towTruckServiceType: 2, ...extra });
+    for (const paymentStatus of [null, 0, 1]) {
+      assert.equal(initialAssignmentBlock(intra({ paymentStatus })), null);
+      assert.equal(initialAssignmentBlock(inter({ paymentStatus })), null);
+    }
+    assert.equal(initialAssignmentBlock(inter({ paymentStatus: 2 })), null);
+    assert.equal(
+      initialAssignmentBlock(intra({ paymentStatus: 2 })),
+      "assignmentPaidIntraCityBlocked",
+    );
+    for (const paymentStatus of [3, 4]) {
+      assert.equal(initialAssignmentBlock(intra({ paymentStatus })), "initialPaymentBlocked");
+      assert.equal(initialAssignmentBlock(inter({ paymentStatus })), "initialPaymentBlocked");
+    }
+    assert.equal(initialAssignmentBlock(intra({ status: 5 })), "initialNeedsWaiting");
   });
   console.log(`${checks} checks passed. No live backend requests executed.`);
 }

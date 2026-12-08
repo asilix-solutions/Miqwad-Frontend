@@ -52,7 +52,7 @@ export function useTowTruckCancellation(
     );
   };
   const conflict = () => {
-    if (driverOperationBlocks(qc, actor)) return true;
+    if (driverOperationBlocks(qc, actor, orderId)) return true;
     const assignment = qc.getQueryData<{ phase: string }>([
       "tow-truck-assignment-outcome",
       actor,

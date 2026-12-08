@@ -90,7 +90,7 @@ export const towTruckAr = {
   r2ReplacementReady:
     "تم التحقق من الإزالة والطلب بانتظار سائق. راجع سائقًا جديدًا ثم أكّد الإسناد بشكل مستقل. بيانات الدفع لم تتغير؛ لم نطلب استردادًا أو تحصيلًا جديدًا.",
   r2ReplacementSuccess:
-    "تم التحقق من إسناد السائق البديل وحالة جاهز، مع بقاء بيانات الدفع والمبالغ دون تغيير.",
+    "تم التحقق من إسناد السائق البديل من بيانات الطلب المحدثة. بيانات الدفع يحددها الخادم.",
   r2UncertainFinality:
     "نتيجة العملية غير محسومة. قراءة الطلب وحدها لا تثبت انتهاء الطلب السابق، حتى إن ظهرت الحالة المطلوبة. الإرسال موقوف؛ يمكنك التحقق بالقراءة فقط أو طلب مراجعة تشغيلية مع فريق الدعم.",
   r2RemovalUnverified:
@@ -394,7 +394,7 @@ export const towTruckAr = {
   pendingCustomerHint: "عرض السعر بانتظار دفع العميل عبر تطبيقه. لا يوجد إجراء لتحصيل الدفع هنا.",
   assignmentChecking: "جارٍ التحقق من أحدث بيانات الطلب والسائق…",
   assignmentSending: "جارٍ إرسال الإسناد…",
-  assignmentSuccess: "تم التحقق من إسناد السائق وحالة جاهز من بيانات الطلب المحدثة.",
+  assignmentSuccess: "تم إسناد السائق وتأكيده من بيانات الطلب المحدثة.",
   sentQuote: "تكلفة العرض المرسل: {{cost}} · المدة: {{duration}}",
   assignmentAwaitingRead:
     "أكد الخادم قبول الإسناد، لكن الحالة المسجلة لم تتطابق بعد. الإرسال مقفل؛ تحقّق بالقراءة دون إعادة الإرسال.",
@@ -550,6 +550,8 @@ export const towTruckAr = {
   adminDurationSummaryDesc: "تقدير إداري مطلوب للإسناد",
   assignmentPaidInterCityBlocked:
     "إسناد السائق للطلبات المدفوعة بين المدن مقفل احترازياً بانتظار تأكيد سلوك الخادم المالي.",
+  assignmentPaidIntraCityBlocked:
+    "الطلب داخل المدينة مدفوع وبدون سائق. الإسناد هنا يتطلب إرسال تكلفة جديدة، ولن نرسل تكلفة على طلب مدفوع حتى يؤكد فريق الخادم طريقة التعامل معها.",
   assignmentPaidInterCityBlockedDetail:
     "الطلب مسدد بالكامل؛ إسناد السائق للطلبات المدفوعة بين المدن مقفل احترازياً لحماية السجلات المالية المعتمدة ومنع تعديل التكلفة.",
   intercityFixedPriceNoticeTitle: "تسعير مسار محدد مسبقاً (بين المدن)",
@@ -816,7 +818,7 @@ export const towTruckEn: typeof towTruckAr = {
   r2ReplacementReady:
     "Removal verified; the order needs a driver. Review a new driver and confirm assignment separately. Payment data is unchanged; no refund or new charge was requested.",
   r2ReplacementSuccess:
-    "Replacement driver and Ready state verified; payment and financial values are unchanged.",
+    "Replacement driver verified from the refreshed order. Payment data is owned by the server.",
   r2UncertainFinality:
     "The operation remains unresolved. A read alone cannot establish that the earlier request has finished, even if the desired state appears. Sending is blocked. Check using read-only recovery or request operational support review.",
   r2RemovalUnverified:
@@ -1142,7 +1144,7 @@ export const towTruckEn: typeof towTruckAr = {
     "The quote is awaiting customer payment in their app. There is no collection action here.",
   assignmentChecking: "Checking the latest request and driver…",
   assignmentSending: "Submitting assignment…",
-  assignmentSuccess: "Driver assignment and Ready state were verified from the refreshed order.",
+  assignmentSuccess: "Driver assigned and confirmed from the refreshed order.",
   sentQuote: "Submitted quotation cost: {{cost}} · Duration: {{duration}}",
   assignmentAwaitingRead:
     "The server acknowledged assignment, but the recorded state does not match yet. Submission is locked; check using read-only recovery.",
@@ -1312,6 +1314,8 @@ export const towTruckEn: typeof towTruckAr = {
   adminDurationSummaryDesc: "Administrative estimate required for assignment",
   assignmentPaidInterCityBlocked:
     "Driver assignment for paid InterCity orders is safeguarded until financial backend behavior is confirmed.",
+  assignmentPaidIntraCityBlocked:
+    "This IntraCity order is paid and has no driver. Assigning here requires sending a new cost, and no cost is sent on a paid order until the backend team confirms how it is handled.",
   assignmentPaidInterCityBlockedDetail:
     "This order is fully paid; driver assignment for paid intercity trips is locked to protect verified financial records.",
   intercityFixedPriceNoticeTitle: "Predefined InterCity Route Price",

@@ -112,3 +112,38 @@ new diagnostics. The 20 offline checks passed. Browser QA is BLOCKED BY
 ENVIRONMENT: Playwright is present, but the Chromium executable is absent. No
 rendered/mobile/keyboard or live assignment verification is claimed. Production
 retains the repository's existing large-chunk warning.
+
+## December 2026 correction (`fix/tow-driver-assignment`)
+
+Problem reported by the owner: after assigning one order, a new order could not
+be assigned to a driver. Causes found in source and fixed:
+
+1. **Success check required status 2.** After a 200 PUT, `reconcile()` treated the
+   assignment as final only if the order status became 2 (Ready). The backend
+   guide keeps the order InWaiting (1) until payment and driver acceptance, so a
+   real success stayed "accepted / awaiting read" and its session journal stayed.
+   Now status 1 or 2 with the sent driver ID is success; terminal statuses are not.
+2. **One order's journal locked every order.** `initialOperationBlocks` and
+   `driverOperationBlocks` were actor-wide, so that leftover journal (or any
+   unresolved driver action) disabled assignment on all other orders with
+   `opsMutationConflict`. Both now accept an `orderId`; assignment, cancellation,
+   the workspace summary and quick preview check only the same order. Driver
+   account actions (single journal slot) stay actor-wide.
+3. **Session evidence blocked re-assignment after removal.** A removal marker in
+   `sessionStorage` sent eligibility through `replacementBlock`, which always
+   blocked IntraCity (`r2LocalCostUnverified`) and blocked any order with an
+   unverified marker. Eligibility now comes only from the fresh order GET
+   (`initialAssignmentBlock(order)`); the marker only prevents picking the same
+   removed driver.
+
+Eligibility now (unassigned, InWaiting, known service type):
+
+| Payment                             | IntraCity (driver + cost + duration)                              | InterCity (driver only)             |
+| ----------------------------------- | ----------------------------------------------------------------- | ----------------------------------- |
+| null / 0 / Pending (1)              | allowed                                                           | allowed                             |
+| Paid (2)                            | blocked `assignmentPaidIntraCityBlocked` (cost would be invented) | allowed (backend keeps paid totals) |
+| Failed (3) / Refunded (4) / unknown | blocked                                                           | blocked                             |
+
+Still to verify live (no backend access from the cloud session): that the
+InterCity driver-only PUT is accepted although Swagger lists `cost`/`duration`
+as required, and the exact status the backend returns after a PUT.
