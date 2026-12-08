@@ -1,0 +1,151 @@
+# Tow Truck (سطحة) — Known Issues and Open Problems
+
+> Start here before any tow-truck task. Living document: update it in the same PR
+> whenever a tow issue is found, fixed or re-scoped.
+> Last verified against `origin/main` `934d1d7` on 2026-12-08 (source + offline
+> scripts only; no live backend calls, no browser).
+
+## 1. Where things stand
+
+Module: `src/modules/tow-truck/` (~13.3k lines incl. 2.2k CSS, 1.5k i18n).
+Routes: `/admin/tow-truck` → `intracity` (local, admin quotes price) and
+`intercity` (between cities, fixed road price). Merged history:
+
+| Date       | Commit / PR                           | What                                                                        |
+| ---------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| 2026-10-11 | `87335d6` PR #81                      | Phase 1 ops center, Phase 2 UX, initial assignment (PUT)                    |
+| 2026-10-13 | `32962a5` PR #82                      | Driver removal (DELETE), driver account activate/deactivate, messaging      |
+| 2026-10-31 | `8040ddf`                             | Ops center restructure, admin reference data (cities/roads), shared UI      |
+| 2026-11-01 | `ba29819`                             | R1 cancellation recovery                                                    |
+| 2026-11-02 | `b9dd0d5`                             | F1/F2 operation conflicts                                                   |
+| 2026-11-03 | `84af6b2`, `6a87baf` PR #83           | R2 driver reassignment + H1/H2 "safety gaps" (blocked local assignment)     |
+| 2026-11-10 | `a62354b` PR #84                      | P4-R decision-first operational UX                                          |
+| 2026-12-02 | `d93b7fe` (direct to main)            | Re-allow IntraCity first assignment                                         |
+| 2026-12-02 | `cab9290` (direct to main)            | Allow driver removal in every assigned status (was Shipped-only)            |
+| 2026-12-03 | `abf5b99`, `934d1d7` (direct to main) | Scope queue "session hold" to affected orders; let admin clear a stale lock |
+
+Business flow (backend guide, see `TOW_TRUCK_BACKEND_GUIDE.md`):
+customer creates order (InWaiting, price 0) → admin assigns driver + cost +
+duration (payment Pending; driver can't see it yet) → customer pays (Paid, ZATCA
+invoice) → driver sees it, `accept` → Shipped → `complete` → Received.
+InterCity: price comes from the fixed `Road.cost`; admin assigns driver only.
+
+## 2. Root cause pattern (why the سطحة kept breaking)
+
+The module was built through many defensive increments by an agent instructed
+to "fail closed" whenever the backend contract was not proven. Each increment
+added guards, session journals and tests. Several guards blocked **legitimate**
+operations (R2/H1 blocked _all_ IntraCity first assignments; removal was limited
+to status 2 "Ready"; a session marker could trap an order forever). The December fixes
+removed those guards **directly on main without updating the docs or the
+regression scripts**, so docs and tests now describe behaviour the product no
+longer has.
+
+Rule going forward: backend is authoritative; frontend guards must map to a
+documented backend rule or a real data-safety need, and every guard change
+updates its test and this file in the same PR.
+
+## 3. Open issues
+
+### T-1 Regression scripts out of sync with main (HIGH — blocks safe changes)
+
+`node scripts/check-tow-*.cjs` on `934d1d7`:
+
+| Script                                                                                                                                                      | Result                           | Cause                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------- |
+| check-tow-p4r-support, -cancellation, -driver-operations, -initial-assignment, -phase2a-navigation, -phase2c-corridor, -preview-continuity, -queue-redesign | PASS                             | —                                                                    |
+| check-tow-truck-operational-recovery                                                                                                                        | FAIL                             | expects `r2LocalEligibilityUnverified` (removed by `d93b7fe`)        |
+| check-tow-truck-preview-redesign                                                                                                                            | FAIL                             | same removed restriction                                             |
+| check-tow-truck-reassignment-r2                                                                                                                             | FAIL                             | expects Shipped-only/blocked behaviour changed by Dec fixes          |
+| check-tow-truck-intercity-operations                                                                                                                        | FAIL (already failing at PR #84) | expects `intercityMissingAgreedPrice`; code returns `null` → see T-2 |
+| check-tow-truck-phase2-workspace                                                                                                                            | FAIL (already failing at PR #84) | stale structural assertions after P4-R restructure                   |
+| check-tow-truck-phase2d3-intercity-workspace                                                                                                                | FAIL (already failing at PR #84) | expects `TowTruckInterCityHeader` inside workspace (moved by P4-R)   |
+
+Action: one `chore/tow-tests-resync` PR — update assertions to the intended
+current behaviour (after the product owner confirms T-2..T-5), delete assertions
+for removed concepts, keep scripts runnable as a single command.
+
+### T-2 InterCity assignment without an agreed price may be allowed (HIGH — verify)
+
+The intercity script expects dispatch preflight to block an InterCity order
+whose agreed price (`totalPrice` from `Road.cost`) is missing; current code
+returns no block. Either the guard was intentionally dropped or it regressed in
+P4-R. Diagnose `dispatchModel.ts` / InterCity dispatch section, confirm intended
+rule with the product owner, then fix code or test.
+
+### T-3 Docs describe blocked workflows that are now enabled (MEDIUM)
+
+`TOW_TRUCK_R2_SAFETY_CORRECTIONS.md` still says all local first assignments are
+blocked; `TOW_TRUCK_DRIVER_OPERATIONS.md` / R2 docs imply removal is status-limited.
+`PROJECT_STATE.md` had no tow entry at all before 2026-12-08. Treat those files
+as history; this file + code are current.
+
+### T-4 Session journals / "hold" locks (MEDIUM — watch)
+
+Assignment and driver-operation journals live in `sessionStorage`
+(`miqwad:initial-assignment:<actor>:<orderId>`, driver-operation markers in
+`lib/driverOperationGuards.ts`, `lib/cancellationJournal.ts`). They are per-tab
+UX guards, not locks. `abf5b99` scoped the queue hold to affected orders and
+added a "dismiss lock" action. Remaining risks: three different journal
+mechanisms with different recovery rules; stale markers after an uncertain
+response; no backend idempotency/ETag. Candidate for consolidation into one
+small "pending operation" helper once behaviour is agreed.
+
+### T-5 Eligibility rules not confirmed by backend (MEDIUM — product decision)
+
+Confirmed by backend guide: initial assignment on unassigned InWaiting; paid
+reassignment keeps payment and totals; DELETE clears driver + duration.
+Still unconfirmed / decided ad-hoc in the frontend:
+
+- removal while Shipped (driver en route) — now allowed by `cab9290`;
+- re-assignment after removal on a quoted-but-unpaid order (does a new quote
+  replace the old one? R2 assumed it must not);
+- what cancellation (status 4) does to payment (refund is backend-owned).
+  Ask the backend team for a written eligibility matrix (status × payment ×
+  service type × action) and encode it in ONE place (`dispatchModel.ts`).
+
+### T-6 No server-side IntraCity/InterCity filter (MEDIUM — backend)
+
+`GET /api/Orders` has no `TowTruckServiceType` filter, so the UI filters the
+loaded page (20) client-side: counts and pagination are distorted (see
+`BACKEND_VERIFIED_FACTS.md` §10.4). Keep the visible notice; request the filter.
+
+### T-7 No driver availability / realtime (LOW — backend)
+
+`isActive` is account access, not online/available/busy. No GPS, no SignalR
+for tow events in the admin UI yet (backend publishes `NewOrder`, `OrderPaid`,
+`OrderShipped`, `OrderCompleted` on `/notificationHub`). Admin queue relies on
+refresh. Candidate feature: subscribe to `NewOrder`/`OrderPaid` and invalidate.
+
+### T-8 Complexity / maintainability (LOW — refactor later)
+
+`towTruck.css` 2.2k lines (bespoke CSS instead of Tailwind tokens), `i18n.ts`
+1.5k lines, many near-duplicate IntraCity/InterCity components. Do not refactor
+inside a bug fix; plan a dedicated simplification after T-1..T-5 are settled.
+
+### T-9 Browser / live QA never performed by agents (PROCESS)
+
+Every tow increment reported "Browser QA BLOCKED BY ENVIRONMENT". Only the
+product owner's manual checks exist. Use Claude Code on the owner's machine (or
+the in-app browser) for rendered QA of 320/390/768/1280 widths in ar/en, and
+a dedicated test order for live mutations with explicit approval.
+
+### T-10 Order-status enum conflict (HIGH — ask backend)
+
+Backend tow guide: 1 InWaiting, 2 Shipped, 3 Received, 4 Cancelled.
+Swagger + shared source enum: 1 InWaiting, 2 Ready, 3 Shipped, 4 Received, 5 Canceled.
+Tow code follows the source (cancel = 5; removal was limited to `statusCode === 2`
+"Ready" until `cab9290`; initial assignment requires 1). If the guide is right,
+"driver en route" orders show as "Ready" and cancelled ones as "Received".
+Action: one live GET of a known Shipped/Cancelled tow order (or a written answer
+from the backend team), then record the result in `BACKEND_VERIFIED_FACTS.md`.
+
+## 4. Before you touch the tow module
+
+1. `git fetch` and work from latest `origin/main`; read §3 above.
+2. Run all `scripts/check-tow*.cjs`; compare with the table in T-1.
+3. Identify which action (assign / reassign / remove / cancel / account) and
+   which service type (IntraCity / InterCity) you affect.
+4. Change eligibility only in the shared decision functions; keep UI, preflight
+   and submit using the same predicate.
+5. Update tests + this file; open a PR. No merge, no live writes without approval.
