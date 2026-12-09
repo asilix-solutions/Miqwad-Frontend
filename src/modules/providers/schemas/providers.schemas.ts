@@ -53,22 +53,3 @@ export const providerDocumentsSchema = z.object({
   acknowledgedOptional: z.boolean().optional(),
 });
 export type ProviderDocumentsValues = z.infer<typeof providerDocumentsSchema>;
-
-/** Provider service form (Add / Edit). */
-export const providerServiceSchema = z.object({
-  name: z.string().min(2, { message: "common.requiredField" }).max(120),
-  description: z.string().max(500).optional().or(z.literal("")),
-  price: z
-    .number({ message: "providers.services.invalidPrice" })
-    .positive({ message: "providers.services.invalidPrice" }),
-  estimatedDuration: z
-    .number({ message: "providers.services.invalidDuration" })
-    .positive({ message: "providers.services.invalidDuration" })
-    .nullable(),
-  categoryId: z
-    .number({ message: "common.requiredField" })
-    .int()
-    .positive({ message: "common.requiredField" }),
-  subcategoryId: z.number().int().positive().nullable(),
-});
-export type ProviderServiceFormValues = z.infer<typeof providerServiceSchema>;

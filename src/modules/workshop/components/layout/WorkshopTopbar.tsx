@@ -80,7 +80,7 @@ export function WorkshopTopbar({ children }: WorkshopTopbarProps) {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user.fullName}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/provider/account")}>
+              <DropdownMenuItem onClick={() => navigate("/provider/workshop/account")}>
                 <UserIcon />
                 {t("accountProfile.menuItem")}
               </DropdownMenuItem>

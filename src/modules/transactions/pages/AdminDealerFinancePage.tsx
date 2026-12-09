@@ -1,6 +1,6 @@
 /**
  * Admin view of one dealer's finance (balance, sales, payouts, statement),
- * reached from "أرصدة التجار". Every request carries this `dealerId`.
+ * reached from "الموردين - التجار". Every request carries this `dealerId`.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

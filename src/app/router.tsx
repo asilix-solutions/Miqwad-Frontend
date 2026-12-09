@@ -21,7 +21,6 @@
  * recoverable error UI instead of a white screen.
  *
  * ## What stays eagerly imported
- * - Layouts (`AppLayout`) — must render immediately as the shell
  * - Guards (`ProtectedRoute`, `GuestRoute`, `RoleGuard`) — must evaluate
  *   synchronously to redirect before any page renders
  * - `PageLoader` & `ErrorBoundary` — must be available immediately as
@@ -31,7 +30,6 @@
 import { AdminFeatureGuard } from "@modules/admin/components/shared/AdminFeatureGuard";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
-import { AppLayout } from "@shared/components/layout/AppLayout";
 import { GuestRoute } from "@shared/guards/GuestRoute";
 import { ProtectedRoute } from "@shared/guards/ProtectedRoute";
 import { RoleGuard, defaultHomeFor } from "@shared/guards/RoleGuard";
@@ -139,29 +137,9 @@ const ProviderPendingPage = lazy(() =>
     default: m.ProviderPendingPage,
   })),
 );
-const ProviderServicesPage = lazy(() =>
-  import("@modules/providers/pages/ProviderServicesPage").then((m) => ({
-    default: m.ProviderServicesPage,
-  })),
-);
 const ProviderIndexRedirect = lazy(() =>
   import("@modules/providers/pages/ProviderIndexRedirect").then((m) => ({
     default: m.ProviderIndexRedirect,
-  })),
-);
-const AddProviderServicePage = lazy(() =>
-  import("@modules/providers/pages/AddProviderServicePage").then((m) => ({
-    default: m.AddProviderServicePage,
-  })),
-);
-const EditProviderServicePage = lazy(() =>
-  import("@modules/providers/pages/EditProviderServicePage").then((m) => ({
-    default: m.EditProviderServicePage,
-  })),
-);
-const ProviderAccountPage = lazy(() =>
-  import("@modules/profile/pages/ProviderAccountPage").then((m) => ({
-    default: m.ProviderAccountPage,
   })),
 );
 
@@ -362,11 +340,9 @@ function RootRedirect() {
  *     /app/profile
  *
  *   /provider/*         - provider area (role=provider)
- *     /provider/register
- *     /provider/pending
- *     /provider/services
- *     /provider/services/add
- *     /provider/services/:id/edit
+ *     /provider/register, /provider/pending  - standalone status screens
+ *     /provider/dealer/*, /provider/workshop/*, /provider/scrap/*
+ *                        - each type's own dashboard layout and navigation
  *
  *   /admin/*            - admin area (role=admin)
  *     /admin/providers
@@ -399,6 +375,8 @@ export const router = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       // ===== FROZEN: client/EndUser routes — re-enable when client web app is needed =====
+      // NOTE: the generic `AppLayout` shell was removed on 2026-12-09; a customer
+      // layout must be built before this block can be re-enabled.
       // Customer / general authenticated area
       // {
       //   path: "/app",
@@ -500,8 +478,8 @@ export const router = createBrowserRouter([
         ],
       },
 
-      // Provider area — any authenticated user can hit /provider/register
-      // to upgrade to a provider, but /provider/services etc require role=provider.
+      // Provider area — each provider type has its own dashboard layout;
+      // every dashboard route requires role=provider plus the type guard.
       {
         path: "/provider/dealer",
         async lazy() {
@@ -571,19 +549,19 @@ export const router = createBrowserRouter([
                         },
                       },
                       {
-                        path: "shipments",
-                        async lazy() {
-                          const { DealerShipmentsPage } =
-                            await import("@modules/dealer/pages/DealerShipmentsPage");
-                          return { Component: DealerShipmentsPage };
-                        },
-                      },
-                      {
                         path: "dues",
                         async lazy() {
                           const { DealerDuesPage } =
                             await import("@modules/dealer/pages/DealerDuesPage");
                           return { Component: DealerDuesPage };
+                        },
+                      },
+                      {
+                        path: "profile",
+                        async lazy() {
+                          const { DealerProfilePage } =
+                            await import("@modules/dealer/pages/DealerProfilePage");
+                          return { Component: DealerProfilePage };
                         },
                       },
                     ],
@@ -646,6 +624,14 @@ export const router = createBrowserRouter([
                           const { WorkshopProfilePage } =
                             await import("@modules/workshop/pages/WorkshopProfilePage");
                           return { Component: WorkshopProfilePage };
+                        },
+                      },
+                      {
+                        path: "account",
+                        async lazy() {
+                          const { ProviderAccountPage } =
+                            await import("@modules/profile/pages/ProviderAccountPage");
+                          return { Component: ProviderAccountPage };
                         },
                       },
                     ],
@@ -748,6 +734,14 @@ export const router = createBrowserRouter([
                           return { Component: ScrapProfilePage };
                         },
                       },
+                      {
+                        path: "account",
+                        async lazy() {
+                          const { ProviderAccountPage } =
+                            await import("@modules/profile/pages/ProviderAccountPage");
+                          return { Component: ProviderAccountPage };
+                        },
+                      },
                     ],
                   },
                 ],
@@ -757,28 +751,25 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        // No shared provider shell: every provider type navigates inside its
+        // own dashboard layout above. What remains here are standalone status
+        // screens (registration, pending review) and the type-aware index.
         path: "/provider",
-        element: <AppLayout />,
+        element: (
+          <div className="bg-ink-50 min-h-screen p-4 sm:p-6 lg:p-8">
+            <SuspenseOutlet />
+          </div>
+        ),
         children: [
+          { index: true, element: <ProviderIndexRedirect /> },
+          { path: "register", element: <ProviderRegisterPage /> },
           {
-            // Suspense boundary for all /provider/* pages
-            element: <SuspenseOutlet />,
+            element: <RoleGuard allow={["provider"]} />,
             children: [
-              { index: true, element: <ProviderIndexRedirect /> },
-              { path: "register", element: <ProviderRegisterPage /> },
-              {
-                element: <RoleGuard allow={["provider"]} />,
-                children: [
-                  { path: "pending", element: <ProviderPendingPage /> },
-                  { path: "services", element: <ProviderServicesPage /> },
-                  { path: "services/add", element: <AddProviderServicePage /> },
-                  {
-                    path: "services/:id/edit",
-                    element: <EditProviderServicePage />,
-                  },
-                  { path: "account", element: <ProviderAccountPage /> },
-                ],
-              },
+              { path: "pending", element: <ProviderPendingPage /> },
+              // Retired generic pages (/provider/services, /provider/account, …):
+              // send old links to the provider's own dashboard.
+              { path: "*", element: <ProviderIndexRedirect /> },
             ],
           },
         ],

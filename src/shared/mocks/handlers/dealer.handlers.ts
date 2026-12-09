@@ -1,23 +1,16 @@
 /**
- * In-process mock for Dealer Dashboard — orders, shipments, dues.
+ * In-process mock for Dealer Dashboard — dues.
  *
  * Products no longer live here: a dealer "product" is a real
  * `/api/provider-services` row (see `providerServicesApi.ts`), never routed
  * through this always-mocked `dealer/` bridge. The seed products below are
- * kept as internal, non-exposed data purely to build the order/shipment
+ * kept as internal, non-exposed data purely to build the order
  * seed line items — they are not the dealer module's `Product` type and no
  * `dealer/products` endpoint is matched anymore.
  */
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { AxiosHeaders } from "axios";
-import type { PaginatedResponse } from "../../types/api";
-import type {
-  OrderStatus,
-  Shipment,
-  ShipmentStatus,
-  DealerDues,
-} from "../../../modules/dealer/types";
-import { canTransitionShipment } from "../../../modules/dealer/shipmentLifecycle";
+import type { OrderStatus, DealerDues } from "../../../modules/dealer/types";
 
 /** Internal-only seed shape for order line items — not the dealer `Product` API type. */
 interface SeedProduct {
@@ -31,28 +24,26 @@ interface SeedProduct {
 
 /**
  * Internal-only seed order — dealer orders are LIVE now, so this shape exists
- * purely to feed the (still-mocked) dues figures and seed linked shipments.
+ * purely to feed the (still-mocked) dues figures.
  */
 interface SeedOrder {
   id: string;
   status: OrderStatus;
   subtotal: number;
   commissionAmount: number;
-  shipmentId?: string;
   createdAt: string;
 }
 
 interface DealerDb {
   products: Record<string, SeedProduct>;
   orders: Record<string, SeedOrder>;
-  shipments: Record<string, Shipment>;
   dues: Record<string, DealerDues>;
   nextId: number;
   seeded: boolean;
 }
 
 const DEALER_DB_KEY = "maqwad.dealer.mockDb";
-const MOCK_SEED_VERSION = 3; // bumped: dropped inventory/product endpoints — products now live in /api/provider-services
+const MOCK_SEED_VERSION = 4; // bumped: dropped shipments (feature removed from the dealer dashboard)
 const MOCK_SEED_VERSION_KEY = "maqwad.dealer.mockSeedVersion";
 const DEALER_ID = "7"; // Matches seed_provider_7's numeric ID (which is used as providerId in FE state)
 const COMMISSION_RATE = 5;
@@ -65,7 +56,7 @@ function loadDb(): DealerDb {
     if (storedVersion !== MOCK_SEED_VERSION) {
       localStorage.removeItem(DEALER_DB_KEY);
       localStorage.setItem(MOCK_SEED_VERSION_KEY, MOCK_SEED_VERSION.toString());
-      return { products: {}, orders: {}, shipments: {}, dues: {}, nextId: 1000, seeded: false };
+      return { products: {}, orders: {}, dues: {}, nextId: 1000, seeded: false };
     }
 
     const raw = localStorage.getItem(DEALER_DB_KEY);
@@ -73,7 +64,7 @@ function loadDb(): DealerDb {
   } catch {
     /* ignore */
   }
-  return { products: {}, orders: {}, shipments: {}, dues: {}, nextId: 1000, seeded: false };
+  return { products: {}, orders: {}, dues: {}, nextId: 1000, seeded: false };
 }
 
 function saveDb(db: DealerDb): void {
@@ -87,41 +78,6 @@ function ok<T>(config: InternalAxiosRequestConfig, data: T, status = 200): Axios
     statusText: "OK",
     headers: new AxiosHeaders(),
     config,
-  };
-}
-
-function fail(config: InternalAxiosRequestConfig, status: number, code: string, message: string) {
-  const err = new Error(message) as Error & {
-    isAxiosError: boolean;
-    response: AxiosResponse;
-    config: InternalAxiosRequestConfig;
-  };
-  err.isAxiosError = true;
-  err.config = config;
-  err.response = {
-    data: { code, message },
-    status,
-    statusText: "Error",
-    headers: new AxiosHeaders(),
-    config,
-  };
-  return err;
-}
-
-function paginate<T>(items: T[], pageStr?: string, pageSizeStr?: string): PaginatedResponse<T> {
-  const page = parseInt(pageStr || "1", 10);
-  const pageSize = parseInt(pageSizeStr || "10", 10);
-  const total = items.length;
-  const totalPages = Math.ceil(total / pageSize) || 1;
-  const start = (page - 1) * pageSize;
-  const end = start + pageSize;
-  
-  return {
-    items: items.slice(start, end),
-    page,
-    pageSize,
-    total,
-    totalPages,
   };
 }
 
@@ -141,18 +97,18 @@ function seedIfEmpty(db: DealerDb): void {
     db.products[id] = { ...p, id };
   }
 
-  // 2. Orders & Shipments
+  // 2. Orders
   const productKeys = Object.keys(db.products);
   const p1 = db.products[productKeys[0]];
   const p2 = db.products[productKeys[1]];
   const p3 = db.products[productKeys[2]];
 
-  const ordersSeed: Array<{ customer: string; status: OrderStatus; items: Array<{p: SeedProduct; qty: number}>; hasShipment?: boolean }> = [
+  const ordersSeed: Array<{ customer: string; status: OrderStatus; items: Array<{p: SeedProduct; qty: number}> }> = [
     { customer: "أحمد عبدالله", status: "new", items: [{p: p1, qty: 1}, {p: p2, qty: 2}] },
     { customer: "خالد محمد", status: "preparing", items: [{p: p3, qty: 4}] },
-    { customer: "سالم الفهد", status: "shipped", items: [{p: p1, qty: 1}], hasShipment: true },
-    { customer: "فاطمة سعد", status: "delivered", items: [{p: p1, qty: 2}, {p: p3, qty: 1}], hasShipment: true },
-    { customer: "نورة علي", status: "delivered", items: [{p: p2, qty: 1}], hasShipment: true },
+    { customer: "سالم الفهد", status: "shipped", items: [{p: p1, qty: 1}] },
+    { customer: "فاطمة سعد", status: "delivered", items: [{p: p1, qty: 2}, {p: p3, qty: 1}] },
+    { customer: "نورة علي", status: "delivered", items: [{p: p2, qty: 1}] },
     { customer: "يوسف زيد", status: "cancelled", items: [{p: p3, qty: 1}] },
   ];
 
@@ -164,29 +120,11 @@ function seedIfEmpty(db: DealerDb): void {
     const subtotal = o.items.reduce((sum, i) => sum + i.p.price * i.qty, 0);
     const commissionAmount = subtotal * (COMMISSION_RATE / 100);
 
-    let shipmentId: string | undefined;
-    if (o.hasShipment) {
-      shipmentId = `shp_${db.nextId++}`;
-      db.shipments[shipmentId] = {
-        id: shipmentId,
-        orderId: id,
-        dealerId: DEALER_ID,
-        carrier: "SMSA",
-        trackingNumber: `TRK${db.nextId}`,
-        status: o.status === "delivered" ? "delivered" : "in_transit",
-        shippedAt: now,
-        deliveredAt: o.status === "delivered" ? now : undefined,
-        createdAt: now,
-        updatedAt: now,
-      };
-    }
-
     db.orders[id] = {
       id,
       status: o.status,
       subtotal,
       commissionAmount,
-      shipmentId,
       createdAt: now,
     };
 
@@ -224,53 +162,11 @@ export async function tryDealerMock(
   const db = loadDb();
   seedIfEmpty(db);
 
-  let path = url;
-  let searchParams = new URLSearchParams();
-  if (url.includes("?")) {
-    const parts = url.split("?");
-    path = parts[0];
-    searchParams = new URLSearchParams(parts[1]);
-  } else if (config.params) {
-    searchParams = new URLSearchParams();
-    Object.entries(config.params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== "") searchParams.append(k, String(v));
-    });
-  }
+  const path = url.split("?")[0];
 
   // NOTE: dealer orders are now LIVE (`GET /api/Orders`) — no mock routes here.
   // The seeded `db.orders` below are kept only to compute the (still-mocked)
   // dues figures from "delivered" orders.
-
-  if (path === "dealer/shipments" && method === "get") {
-    let list = Object.values(db.shipments);
-    const status = searchParams.get("status");
-    if (status) list = list.filter(s => s.status === status);
-
-    return ok(config, paginate(list, searchParams.get("page") ?? undefined, searchParams.get("pageSize") ?? undefined));
-  }
-
-  const shpStatusMatch = path.match(/^dealer\/shipments\/([^/]+)\/status$/);
-  if (shpStatusMatch && method === "patch") {
-    const s = db.shipments[shpStatusMatch[1]];
-    if (!s) throw fail(config, 404, "NOT_FOUND", "Shipment not found");
-    const payload = JSON.parse(config.data || "{}") as { status: ShipmentStatus };
-    if (!canTransitionShipment(s.status, payload.status)) {
-      throw fail(config, 422, "INVALID_TRANSITION", `Cannot transition from '${s.status}' to '${payload.status}'`);
-    }
-    const now = new Date().toISOString();
-    s.status = payload.status;
-    s.updatedAt = now;
-    if (payload.status === "delivered") {
-      s.deliveredAt = now;
-      // Sync linked order to "delivered" — fulfillment represents the same event
-      const linkedOrder = Object.values(db.orders).find(o => o.id === s.orderId);
-      if (linkedOrder && linkedOrder.status !== "delivered") {
-        linkedOrder.status = "delivered";
-      }
-    }
-    saveDb(db);
-    return ok(config, s);
-  }
 
   if (path === "dealer/dues" && method === "get") {
     // Compute dynamically from current orders so dues reflect real activity.

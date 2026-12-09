@@ -73,7 +73,7 @@ export function DealerTopbar({ children }: DealerTopbarProps) {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user.fullName}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/provider/account")}>
+              <DropdownMenuItem onClick={() => navigate("/provider/dealer/profile")}>
                 <UserIcon />
                 {t("accountProfile.menuItem")}
               </DropdownMenuItem>

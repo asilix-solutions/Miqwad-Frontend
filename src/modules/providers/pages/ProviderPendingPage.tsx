@@ -12,7 +12,7 @@ import { Spinner } from "@shared/components/ui/spinner";
  * application is awaiting review or has been rejected.
  *
  * Approved providers don't belong here; we bounce them straight to
- * their services dashboard.
+ * their own dashboard.
  */
 export function ProviderPendingPage() {
   const { t } = useTranslation();

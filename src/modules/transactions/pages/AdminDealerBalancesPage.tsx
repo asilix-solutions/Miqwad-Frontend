@@ -1,5 +1,5 @@
 /**
- * Admin "أرصدة التجار" (Dealer balances), one sidebar entry with two views:
+ * Admin "الموردين - التجار" (Suppliers - Dealers; dealer balances), one sidebar entry with two views:
  * - `due` (default): balances calculated by the backend Dealer Finance API
  *   (`GET /financial-accounts`) — who Miqwad owes, with payout actions.
  * - `manual`: the existing manual balance records (`/transaction`), unchanged.

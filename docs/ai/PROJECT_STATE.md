@@ -3,6 +3,49 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer dashboard & provider navigation cleanup, 2026-12-09
+
+- Branch from `origin/main` `c983d30` (PR #92 merged). Seven owner asks:
+  1. Dealer products render only when the backend sends the dealer's Miqwad
+     rate: `GET /financial-accounts/me/summary` → `currentCommercialRate`
+     (`null` = no rate). Hook `dealer-finance/hooks/useDealerCommercialRate`
+     (shares the dashboard's month-summary cache). With no rate the products
+     query is disabled everywhere, the products page shows an explanation
+     (no add button) and the dashboard KPI shows "—". Fails closed on error.
+     ASSUMPTION: this is the field the backend uses; not live-verified.
+  2. Shipments removed from the dealer dashboard (page, 3 components,
+     lifecycle, API, query keys/hooks, mutation, StatusBadge kind, ar/en
+     strings, MSW routes; mock seed version 4). Order-detail "shipment info"
+     (order `trackNumber`) is not the Shipments feature and stays.
+     Provider skeleton shimmer 320ms → 1.6s ease-in-out (`--dur-shimmer`).
+  3. Admin sidebar "أرصدة التجار" → "الموردين - التجار" / "Suppliers - Dealers";
+     tabs label and back link inside the section follow.
+  4. Dealer sidebar gains "الملف الشخصي" → `/provider/dealer/profile`: the shared
+     `ProviderAccountPage` + a read-only Miqwad rate card (`extraSections` slot).
+  5. Western digits in every dashboard: `src/app/latinDigits.ts`, installed in
+     `main.tsx`, makes every `Intl.NumberFormat/DateTimeFormat/RelativeTimeFormat`
+     and `toLocale*String` use `numberingSystem: "latn"`. One place, covers
+     i18next and third-party components. Arabic wording is unchanged.
+  6. Money: the finance API sends JSON numbers (no separators). Display keeps
+     2 decimals + "," grouping; with (5) Arabic now shows `1,234.50` exactly like
+     English instead of `١٬٢٣٤٫٥٠`. No other change to amounts.
+  7. Generic provider shell `AppLayout` ("خدماتي / الملف الشخصي") deleted with the
+     mock-era "My services" pages/components/hooks/api (`/providers/{id}/services`,
+     not in the backend). Account page now lives inside each dashboard
+     (`/provider/dealer/profile`, `/provider/{workshop|scrap}/account`), topbar
+     menus point there. `/provider/pending` and `/provider/register` render
+     standalone; any other `/provider/*` (old links) redirects to the user's own
+     dashboard. `providerHomeFor` fallback is now `/unavailable` (RoleGuard).
+     The frozen customer `/app` block referenced AppLayout and needs a new shell
+     before it can be re-enabled.
+- Validation: typecheck PASS, build PASS (baseline chunk warning), ESLint on
+  touched files no new diagnostics (router 43 → 39 baseline), new
+  `scripts/check-provider-navigation-cleanup.cjs` 11/11, `check-dealer-finance`
+  25/25, other checks unchanged (tow baseline T-1 failures identical to main).
+  Playwright with mocked API (ar, desktop): dealer dashboard/products/profile with
+  rate 10 and with `null`, workshop/scrap account inside their layouts, old
+  `/provider/account` and `/provider/services` redirect. NOT live-verified.
+
 ## Current work — Accountant feedback on finance screens, 2026-12-09
 
 - Branch `feat/finance-accountant-feedback` from `origin/main` `b9b0592`.

@@ -10,11 +10,11 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { dealerApi } from "../api/dealerApi";
 import { adaptRawOrder, adaptRawOrderDetail } from "../lib/orderAdapter";
 import { providerServicesApi, adaptProviderService, adaptServiceCatalogItem } from "@shared/provider-services";
+import { useDealerCommercialRate } from "@modules/dealer-finance/hooks/useDealerCommercialRate";
 import type { PaginatedResponse } from "@shared/types/api";
 import type {
   DealerOffersListParams,
   DealerOrdersListParams,
-  DealerShipmentsListParams,
   Order,
   OrderDetail,
   Product,
@@ -39,17 +39,18 @@ export const dealerKeys = {
     list: (params?: DealerOffersListParams) => [...dealerKeys.offers.all(), "list", params] as const,
     detail: (id: string) => [...dealerKeys.offers.all(), "detail", id] as const,
   },
-  shipments: {
-    all: () => [...dealerKeys.all, "shipments"] as const,
-    list: (params?: DealerShipmentsListParams) =>
-      [...dealerKeys.shipments.all(), "list", params] as const,
-  },
 };
 
-/** The dealer's own provider-services rows, adapted to `Product`. Caller-scoped by the backend — no filter params. */
+/**
+ * The dealer's own provider-services rows, adapted to `Product`. Caller-scoped by the backend — no filter params.
+ * Only fetched once the backend reports a commercial rate for the dealer: without one the dealer has no
+ * products on Miqwad (backend rule), so none are loaded or shown anywhere in the dealer dashboard.
+ */
 export function useDealerProductsQuery() {
+  const { status: rateStatus } = useDealerCommercialRate();
   return useQuery({
     queryKey: dealerKeys.products.list(),
+    enabled: rateStatus === "set",
     queryFn: async (): Promise<PaginatedResponse<Product>> => {
       const page = await providerServicesApi.list();
       return { ...page, items: page.items.map(adaptProviderService) };
@@ -97,13 +98,5 @@ export function useDealerOrderQuery(id: string) {
     queryKey: dealerKeys.orders.detail(id),
     queryFn: async (): Promise<OrderDetail> => adaptRawOrderDetail(await dealerApi.getOrder(id)),
     enabled: !!id,
-  });
-}
-
-export function useDealerShipmentsQuery(params: DealerShipmentsListParams = {}) {
-  return useQuery({
-    queryKey: dealerKeys.shipments.list(params),
-    queryFn: () => dealerApi.getShipments(params),
-    placeholderData: keepPreviousData,
   });
 }

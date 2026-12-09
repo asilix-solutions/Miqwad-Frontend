@@ -25,8 +25,8 @@ import {
   Package,
   BadgePercent,
   ShoppingCart,
-  Truck,
   Wallet,
+  UserCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
@@ -44,10 +44,9 @@ const NAV_ITEMS: NavItem[] = [
   { key: "dashboard", labelPath: "dealer.nav.dashboard", path: "/provider/dealer/dashboard", icon: LayoutDashboard },
   { key: "products",  labelPath: "dealer.nav.products",  path: "/provider/dealer/products",  icon: Package },
   { key: "offers",    labelPath: "dealer.nav.offers",    path: "/provider/dealer/offers",    icon: BadgePercent },
-  // FUTURE: create actual routes for these in phase 3-5
   { key: "orders",    labelPath: "dealer.nav.orders",    path: "/provider/dealer/orders",    icon: ShoppingCart },
-  { key: "shipments", labelPath: "dealer.nav.shipments", path: "/provider/dealer/shipments", icon: Truck },
   { key: "dues",      labelPath: "dealer.nav.dues",      path: "/provider/dealer/dues",      icon: Wallet },
+  { key: "profile",   labelPath: "dealer.nav.profile",   path: "/provider/dealer/profile",   icon: UserCircle },
 ];
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -115,7 +114,7 @@ export function DealerSidebar({ open, onClose }: Props) {
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] transition-colors text-sm font-medium",
-                isActive && (item.key === "dashboard" || item.key === "offers" || item.key === "orders" || item.key === "shipments" || item.key === "dues")
+                isActive
                   ? "bg-[var(--color-brand-orange)] text-white"
                   : "text-[var(--color-ink-body)] hover:bg-[var(--color-surface-2)]",
               )

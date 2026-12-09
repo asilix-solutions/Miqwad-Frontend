@@ -3,7 +3,9 @@
  *
  * Dealer overview with independently loaded metrics. Live provider-service
  * counts take priority. Monthly sales and dues come from the live Dealer
- * Finance API; open-order counts remain explicitly unavailable.
+ * Finance API; open-order counts remain explicitly unavailable. The product
+ * count is only shown once the dealer has a Miqwad rate (backend rule: no
+ * rate, no listed products).
  */
 
 import { useTranslation } from "react-i18next";
@@ -21,6 +23,7 @@ import { useDealerDashboardData } from "../hooks/useDealerDashboardQuery";
 import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
 import { formatFinanceCount, formatFinanceDate } from "@modules/dealer-finance/lib/financeFormat";
 import { useAppSelector } from "@app/store";
+import { useDealerCommercialRate } from "@modules/dealer-finance/hooks/useDealerCommercialRate";
 import { Button } from "@shared/components/ui/button";
 
 export function DealerDashboardPage() {
@@ -28,9 +31,13 @@ export function DealerDashboardPage() {
   const user = useAppSelector((s) => s.auth.user);
   const { summary, products, balance, monthSales, serviceCount } = useDealerDashboardData();
   const companyName = summary.data?.user.fullName || user?.fullName || "";
-  const productCount = serviceCount ?? products.data;
-  const productsLoading = productCount == null && (summary.isLoading || products.isLoading);
-  const productUnavailable = productCount == null && !productsLoading;
+  const commercialRate = useDealerCommercialRate();
+  const productsHidden = commercialRate.status === "missing";
+  const productCount = commercialRate.status === "set" ? (serviceCount ?? products.data) : null;
+  const productsLoading =
+    commercialRate.status === "loading" ||
+    (!productsHidden && productCount == null && (summary.isLoading || products.isLoading));
+  const productUnavailable = !productsHidden && productCount == null && !productsLoading;
   const monthTotals = monthSales.data?.totals;
   const dues = balance.data;
 
@@ -63,7 +70,13 @@ export function DealerDashboardPage() {
           icon={<Package className="h-5 w-5" aria-hidden />}
           tone="brand"
           loading={productsLoading}
-          trend={productUnavailable ? t("dealer.dashboard.metricUnavailable") : undefined}
+          trend={
+            productsHidden
+              ? t("dealer.dashboard.productsHiddenNoRate")
+              : productUnavailable
+                ? t("dealer.dashboard.metricUnavailable")
+                : undefined
+          }
         />
         <ProviderStatCard
           label={t("dealer.dashboard.kpiOpenOrders")}
@@ -118,10 +131,11 @@ export function DealerDashboardPage() {
           <Button
             variant="outline"
             size="sm"
-            disabled={summary.isFetching || products.isFetching}
+            disabled={summary.isFetching || products.isFetching || commercialRate.isFetching}
             onClick={() => {
               void summary.refetch();
-              void products.refetch();
+              if (commercialRate.status === "error") commercialRate.refetch();
+              else void products.refetch();
             }}
           >
             {t("common.retry")}

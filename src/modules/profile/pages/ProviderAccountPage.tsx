@@ -13,9 +13,13 @@
  *
  * GET /api/profile response shape is unverified in swagger — profileApi's
  * adaptProfile degrades every field to null, rendered here as "—".
+ *
+ * Rendered inside each provider dashboard's own layout (dealer / workshop /
+ * scrap `…/account`). A dashboard can add its own read-only sections below
+ * the identity banner via `extraSections` (e.g. the dealer's Miqwad rate).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -98,7 +102,12 @@ function DisplayField({ icon, label, value }: DisplayFieldProps) {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function ProviderAccountPage() {
+interface ProviderAccountPageProps {
+  /** Dashboard-specific read-only sections, shown under the identity banner. */
+  extraSections?: ReactNode;
+}
+
+export function ProviderAccountPage({ extraSections }: ProviderAccountPageProps = {}) {
   const { t } = useTranslation();
   const toast = useToast();
   const [isEditing, setIsEditing] = useState(false);
@@ -334,6 +343,8 @@ export function ProviderAccountPage() {
             <ProviderStatusPill label={t("accountProfile.securitySection")} tone="brand" />
           </div>
         </ProviderCard>
+
+        {extraSections}
 
         {/* ── Personal Info ───────────────────────────────────────────────── */}
         <ProviderCard interactive style={{ animationDelay: "70ms" }}>

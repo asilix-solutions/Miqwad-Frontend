@@ -11,8 +11,7 @@
  * cancel endpoints, so this client exposes no order mutations.
  *
  * `orderType` is forwarded as the `OrderType` query param (numeric enum,
- * validated live). SHIPMENTS + DUES have no live endpoints yet and still go
- * through the always-mocked `/dealer/*` bridge.
+ * validated live).
  *
  * Products are not here — a dealer "product" is a `/api/provider-services`
  * row (see `providerServicesApi.ts`).
@@ -20,11 +19,7 @@
 import { apiClient } from "@shared/lib/axios";
 import type { PaginatedResponse } from "@shared/types/api";
 import type { ApiEnvelope } from "@modules/services/lib/categoryAdapter";
-import type {
-  DealerOrdersListParams,
-  DealerShipmentsListParams,
-  Shipment,
-} from "../types";
+import type { DealerOrdersListParams } from "../types";
 
 // ── Raw live contract (GET /api/Orders — confirmed 2026-09-01) ───────────────
 
@@ -117,17 +112,5 @@ export const dealerApi = {
   getOrder: async (id: string): Promise<RawDealerOrder> => {
     const { data } = await apiClient.get<ApiEnvelope<RawDealerOrder>>(`/Orders/${id}`);
     return unwrap(data);
-  },
-
-  // ── Shipments (mock /dealer/* bridge) ──────────────────────────────
-  getShipments: async (
-    params: DealerShipmentsListParams = {},
-  ): Promise<PaginatedResponse<Shipment>> => {
-    const { data } = await apiClient.get<PaginatedResponse<Shipment>>("/dealer/shipments", { params });
-    return data;
-  },
-  updateShipmentStatus: async (id: string, status: Shipment["status"]): Promise<Shipment> => {
-    const { data } = await apiClient.patch<Shipment>(`/dealer/shipments/${id}/status`, { status });
-    return data;
   },
 };
