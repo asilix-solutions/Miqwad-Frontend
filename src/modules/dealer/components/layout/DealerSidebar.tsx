@@ -43,7 +43,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: "dashboard", labelPath: "dealer.nav.dashboard", path: "/provider/dealer/dashboard", icon: LayoutDashboard },
   { key: "products",  labelPath: "dealer.nav.products",  path: "/provider/dealer/products",  icon: Package },
-  { key: "offers",    labelPath: "dealer.nav.offers",    path: "/provider/dealer/offers",    icon: BadgePercent },
+  { key: "offers",    labelPath: "dealer.nav.offers",    path: "/provider/dealer/discounts", icon: BadgePercent },
   { key: "orders",    labelPath: "dealer.nav.orders",    path: "/provider/dealer/orders",    icon: ShoppingCart },
   { key: "dues",      labelPath: "dealer.nav.dues",      path: "/provider/dealer/dues",      icon: Wallet },
   { key: "profile",   labelPath: "dealer.nav.profile",   path: "/provider/dealer/profile",   icon: UserCircle },

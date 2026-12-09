@@ -53,7 +53,7 @@ export function OfferCard({ offer, now, onEdit, onDelete, style }: OfferCardProp
   const serviceCount = offer.items.length;
   const maxDiscount = offer.items.reduce((m, it) => Math.max(m, it.discountAmount), 0);
 
-  const goToDetail = () => navigate(`/provider/dealer/offers/${offer.id}`);
+  const goToDetail = () => navigate(`/provider/dealer/discounts/${offer.id}`);
   const stop = (e: MouseEvent) => e.stopPropagation();
   const handleEdit = (e: MouseEvent) => {
     e.stopPropagation();

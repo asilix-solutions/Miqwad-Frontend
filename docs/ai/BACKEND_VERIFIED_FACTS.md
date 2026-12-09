@@ -1074,3 +1074,13 @@ ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi
 **Re-verification trigger:** first live GET with a dealer and an admin token
 against dealer 33's expected figures; check that `Content-Disposition` is exposed
 cross-origin in production (CSV and PDF filenames fall back if not).
+
+---
+
+## Dealer discounts (formerly Offers) — 2026-12-09
+
+- Live Swagger (shared by the owner): `GET/POST /api/Discounts`, `GET/PUT/DELETE
+  /api/Discounts/{id}`, `GET /api/Discounts/active`, `GET /api/Discounts/provider/{providerId}`.
+  Same DTOs as the old `/api/Offers` (`title, startDate, endDate, items[{providerServiceId,
+  discountAmount}]`); list supports the standard paging/sort/filter query params.
+  `/api/Offers` no longer serves the dealer list.

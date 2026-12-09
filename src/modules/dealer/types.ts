@@ -102,13 +102,13 @@ export interface DealerOrdersListParams {
   orderType?: number;
 }
 
-// ── Offers (LIVE /api/Offers — token-scoped to the logged-in dealer) ─────────
+// ── Offers (LIVE /api/Discounts — token-scoped to the logged-in dealer) ─────────
 
 /**
  * A dealer "offer" is a titled, date-windowed bundle of 1..N fixed-SAR
  * discount lines. There is NO percentage, store-wide, or category discount —
- * do not add any. Backed by the token-scoped `GET /api/Offers` (list) and
- * `GET /api/Offers/{id}` (detail); the two responses share this shape.
+ * do not add any. Backed by the token-scoped `GET /api/Discounts` (list) and
+ * `GET /api/Discounts/{id}` (detail); the two responses share this shape.
  *
  * `providerId` / `providerName` are returned by the API but the dealer UI
  * never needs them (the server infers the owner from the JWT) — kept here
@@ -171,8 +171,8 @@ export interface OfferLineInput {
 }
 
 /**
- * The single request DTO shared by CREATE (`POST /api/Offers`) and UPDATE
- * (`PUT /api/Offers/{id}`) — confirmed by the Stage-2 write-probe.
+ * The single request DTO shared by CREATE (`POST /api/Discounts`) and UPDATE
+ * (`PUT /api/Discounts/{id}`) — confirmed by the Stage-2 write-probe.
  *
  *   - `providerId` is OMITTED — the server infers the owner from the JWT.
  *   - `originalPrice` / `discountedPrice` / `isActive` are OMITTED —

@@ -4,11 +4,11 @@
  * Dealer Offers API client — READ ONLY (Stage 1 of a staged build).
  *
  * Endpoint truth is from LIVE GET probes, NOT Swagger:
- *   - `GET /api/Offers` is TOKEN-SCOPED — it returns only the logged-in
+ *   - `GET /api/Discounts` is TOKEN-SCOPED — it returns only the logged-in
  *     dealer's offers, so this is the dealer's "my offers" management list.
- *     We deliberately do NOT touch `/api/Offers/provider/{id}` or
- *     `/api/Offers/active` (those are un-scoped discovery endpoints).
- *   - `GET /api/Offers/{id}` — same `OfferResponseDto` shape as a list row.
+ *     We deliberately do NOT touch `/api/Discounts/provider/{id}` or
+ *     `/api/Discounts/active` (those are un-scoped discovery endpoints).
+ *   - `GET /api/Discounts/{id}` — same `OfferResponseDto` shape as a list row.
  *
  * Envelope: `{ success, message, data:{ items[], pageNumber, pageSize,
  * totalCount, totalPages }, errors }`. The `unwrap` + `fromRawPage` helpers
@@ -43,7 +43,7 @@ import type {
   OfferWritePayload,
 } from "../types";
 
-// ── Raw wire contract (GET /api/Offers — confirmed via live probe) ───────────
+// ── Raw wire contract (GET /api/Discounts — confirmed via live probe) ───────────
 
 interface RawOfferItem {
   id: number;
@@ -76,6 +76,13 @@ interface RawOffersPage {
 }
 
 const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * Backend resource for dealer discounts ("الخصومات"). The backend renamed
+ * `/api/Offers` to `/api/Discounts` (Swagger, 2026-12-09) with the same DTOs;
+ * the old path no longer answers, which caused "تعذّر تحميل العروض".
+ */
+const DISCOUNTS_PATH = "/Discounts";
 
 // ── Envelope + page helpers (mirrored from dealerApi.ts) ─────────────────────
 
@@ -185,7 +192,7 @@ export const offersApi = {
   listMyOffers: async (
     params: DealerOffersListParams = {},
   ): Promise<PaginatedResponse<Offer>> => {
-    const { data } = await apiClient.get<ApiEnvelope<RawOffersPage | null>>("/Offers", {
+    const { data } = await apiClient.get<ApiEnvelope<RawOffersPage | null>>(DISCOUNTS_PATH, {
       params: {
         PageNumber: params.pageNumber ?? 1,
         PageSize: params.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -197,34 +204,34 @@ export const offersApi = {
 
   /** Single offer by id (same DTO as a list row). */
   getOffer: async (id: string): Promise<Offer> => {
-    const { data } = await apiClient.get<ApiEnvelope<RawOffer>>(`/Offers/${id}`);
+    const { data } = await apiClient.get<ApiEnvelope<RawOffer>>(`${DISCOUNTS_PATH}/${id}`);
     return adaptOffer(unwrap(data));
   },
 
   /**
-   * Create an offer (`POST /api/Offers`). The response is adapted and returned
+   * Create an offer (`POST /api/Discounts`). The response is adapted and returned
    * for convenience, but callers MUST NOT render items from it — it can echo a
    * stale ghost. Re-GET via query invalidation instead.
    */
   createOffer: async (payload: OfferWritePayload): Promise<Offer> => {
-    const { data } = await apiClient.post<ApiEnvelope<RawOffer>>("/Offers", toWriteBody(payload));
+    const { data } = await apiClient.post<ApiEnvelope<RawOffer>>(DISCOUNTS_PATH, toWriteBody(payload));
     return adaptOffer(unwrap(data));
   },
 
   /**
-   * Update an offer (`PUT /api/Offers/{id}`) — FULL REPLACE, always send the
+   * Update an offer (`PUT /api/Discounts/{id}`) — FULL REPLACE, always send the
    * complete `items` array. Same ghost-response caveat as `createOffer`.
    */
   updateOffer: async (id: string, payload: OfferWritePayload): Promise<Offer> => {
     const { data } = await apiClient.put<ApiEnvelope<RawOffer>>(
-      `/Offers/${id}`,
+      `${DISCOUNTS_PATH}/${id}`,
       toWriteBody(payload),
     );
     return adaptOffer(unwrap(data));
   },
 
-  /** Hard-delete an offer (`DELETE /api/Offers/{id}`). */
+  /** Hard-delete an offer (`DELETE /api/Discounts/{id}`). */
   deleteOffer: async (id: string): Promise<void> => {
-    await apiClient.delete(`/Offers/${id}`);
+    await apiClient.delete(`${DISCOUNTS_PATH}/${id}`);
   },
 };

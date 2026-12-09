@@ -3,6 +3,16 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer "Offers" → "Discounts", 2026-12-09
+
+- Owner: the dealer "العروض" section is now "الخصومات". UI renamed (ar/en,
+  sidebar, page, dialogs, states); routes `/provider/dealer/discounts[/:id]`,
+  old `/offers/*` links redirect.
+- Cause of "تعذّر تحميل العروض": backend renamed `/api/Offers` → `/api/Discounts`
+  (same request/response DTOs, per live Swagger shared by the owner). Client path
+  is one constant in `dealer/api/offersApi.ts`. Not exercised live from the cloud.
+- Validation: typecheck PASS, build PASS, no new ESLint diagnostics in touched files.
+
 ## Current work — Dealer dashboard & provider navigation cleanup, 2026-12-09
 
 - Branch from `origin/main` `c983d30` (PR #92 merged). Seven owner asks:
