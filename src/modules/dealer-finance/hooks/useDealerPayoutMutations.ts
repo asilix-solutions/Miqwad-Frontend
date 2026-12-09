@@ -1,6 +1,6 @@
 /**
  * Admin payout writes. No optimistic updates: after the server confirms, every
- * dealer-finance query (balance, sales, payouts, statement, dealers-to-pay) is
+ * finance query (balance, sales, payouts, transactions, statement, dealers-to-pay) is
  * invalidated and re-read, because a payout moves money across all of them.
  * No automatic retries (mutations default to none; transport disables replay).
  */
@@ -20,7 +20,7 @@ export function useCreatePayoutMutation() {
 export function useVoidPayoutMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payoutId: number) => dealerFinanceApi.voidPayout(payoutId),
+    mutationFn: (input: { payoutId: number; reason: string }) => dealerFinanceApi.voidPayout(input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: dealerFinanceKeys.all }),
   });
 }

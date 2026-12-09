@@ -6,7 +6,13 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { dealerFinanceApi } from "../api/dealerFinanceApi";
-import type { DealerTrendGrouping, FinanceFilters, FinanceScope, PayoutListParams } from "../types";
+import type {
+  DealerTrendGrouping,
+  FinanceFilters,
+  FinanceScope,
+  PayoutListParams,
+  TransactionListParams,
+} from "../types";
 
 function scopeKey(scope: FinanceScope): string {
   return scope.kind === "admin" ? `admin:${scope.dealerId}` : "dealer";
@@ -125,6 +131,20 @@ export function useDealerPayoutsQuery(
   return useQuery({
     queryKey: [...key, "payouts", params],
     queryFn: ({ signal }) => dealerFinanceApi.payouts(scope, params, signal),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAccountTransactionsQuery(
+  scope: FinanceScope,
+  params: TransactionListParams,
+  enabled = true,
+) {
+  const key = useScopeKey(scope);
+  return useQuery({
+    queryKey: [...key, "transactions", params],
+    queryFn: ({ signal }) => dealerFinanceApi.transactions(scope, params, signal),
     enabled,
     placeholderData: keepPreviousData,
   });

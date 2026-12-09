@@ -2,7 +2,7 @@
  * @file DealerDuesPage.tsx
  *
  * Dealer financial dues (المستحقات المالية) — wired to the backend Dealer
- * Finance & Payouts API (`/dealer-finance/*`, `/dealer-payouts`). Replaces the
+ * Finance & Payouts API (`/financial-accounts/me/*`, `/payouts`). Replaces the
  * former DEV-only `/dealer/dues` mock bridge, which does not exist on the real
  * backend. The dealer scope never sends `dealerId` (the API uses the token).
  */

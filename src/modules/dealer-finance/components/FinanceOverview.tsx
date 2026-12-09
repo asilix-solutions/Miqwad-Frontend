@@ -95,10 +95,18 @@ export function FinanceOverview({ scope, filters, enabled }: FinanceOverviewProp
             <div className="divide-y divide-[var(--color-divider)]">
               <FinanceBreakdownRow
                 label={t("dealerFinance.summary.sales")}
-                hint={t("dealerFinance.summary.ordersUnits", {
-                  orders: formatFinanceCount(totals.orders, i18n.language),
-                  units: formatFinanceCount(totals.units, i18n.language),
-                })}
+                hint={
+                  totals.completedOrders === null
+                    ? t("dealerFinance.summary.ordersUnits", {
+                        orders: formatFinanceCount(totals.orders, i18n.language),
+                        units: formatFinanceCount(totals.units, i18n.language),
+                      })
+                    : t("dealerFinance.summary.ordersCompletedUnits", {
+                        orders: formatFinanceCount(totals.orders, i18n.language),
+                        completed: formatFinanceCount(totals.completedOrders, i18n.language),
+                        units: formatFinanceCount(totals.units, i18n.language),
+                      })
+                }
                 value={<FinanceMoney value={totals.sales} />}
               />
               <FinanceBreakdownRow
@@ -146,9 +154,14 @@ export function FinanceOverview({ scope, filters, enabled }: FinanceOverviewProp
             {summary.data?.currentCommercialRate !== null &&
               summary.data?.currentCommercialRate !== undefined && (
                 <p className="text-xs text-[var(--color-muted)]">
-                  {t("dealerFinance.summary.currentRate", {
-                    rate: formatFinancePercent(summary.data.currentCommercialRate, i18n.language),
-                  })}{" "}
+                  {summary.data.currentCommercialRate > 0
+                    ? t("dealerFinance.summary.currentRate", {
+                        rate: formatFinancePercent(
+                          summary.data.currentCommercialRate,
+                          i18n.language,
+                        ),
+                      })
+                    : t("dealerFinance.summary.noCurrentRate")}{" "}
                   {t("dealerFinance.summary.currentRateHint")}
                 </p>
               )}

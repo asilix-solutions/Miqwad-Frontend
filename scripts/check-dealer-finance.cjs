@@ -92,6 +92,9 @@ const payoutDetail = {
   settledLines: 2,
   receiptUrl: null,
   createdAt: "2026-11-13T08:01:00Z",
+  status: 1,
+  voidedAt: null,
+  voidReason: null,
   currency: "SAR",
   allocations: [
     {
@@ -124,13 +127,187 @@ async function test(name, fn) {
 (async () => {
   console.log("Dealer finance offline checks");
 
-  await test("dealer scope never sends dealerId; admin scope always does", async () => {
+  await test("account path is `me` for a dealer and the user id for an admin", async () => {
     respond = () => ok(balance);
     await api.dealerFinanceApi.balance({ kind: "dealer" });
-    assert.equal(calls[0].url, "/dealer-finance/balance");
-    assert.equal("dealerId" in calls[0].config.params, false);
+    assert.equal(calls[0].url, "/financial-accounts/me");
+    assert.equal(calls[0].config.params?.dealerId, undefined);
     await api.dealerFinanceApi.balance({ kind: "admin", dealerId: 10 });
-    assert.equal(calls[1].config.params.dealerId, 10);
+    assert.equal(calls[1].url, "/financial-accounts/10");
+    assert.equal(calls[1].config.params?.dealerId, undefined);
+    respond = () =>
+      ok({
+        dealerId: 10,
+        currentCommercialRate: 0,
+        totals: {
+          sales: 0,
+          miqwadFee: 0,
+          yourEarnings: 0,
+          pendingDelivery: 0,
+          earned: 0,
+          paidOut: 0,
+          balanceDue: 0,
+          orders: 0,
+          completedOrders: 0,
+          units: 0,
+        },
+      });
+    await api.dealerFinanceApi.summary({ kind: "admin", dealerId: 10 }, { from: "2026-11-01" });
+    assert.equal(calls[2].url, "/financial-accounts/10/summary");
+    assert.equal(calls[2].config.params.dealerId, undefined);
+    assert.equal(
+      api.accountPath({ kind: "dealer" }, "/statement/pdf"),
+      "/financial-accounts/me/statement/pdf",
+    );
+  });
+
+  await test("payouts: dealer never sends dealerId; admin always does", async () => {
+    respond = () => ok({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
+    await api.dealerFinanceApi.payouts({ kind: "dealer" }, { pageNumber: 1, pageSize: 20 });
+    assert.equal(calls[0].url, "/payouts");
+    assert.equal(calls[0].config.params.dealerId, undefined);
+    await api.dealerFinanceApi.payouts(
+      { kind: "admin", dealerId: 33 },
+      { pageNumber: 1, pageSize: 20 },
+    );
+    assert.equal(calls[1].config.params.dealerId, 33);
+  });
+
+  await test("negative balance due is accepted (owed to Miqwad)", async () => {
+    respond = () => ok({ ...balance, balanceDue: -40 });
+    const result = await api.dealerFinanceApi.balance({ kind: "dealer" });
+    assert.equal(result.balanceDue, -40);
+  });
+
+  await test("voided payouts parse with status 2 and void details", async () => {
+    respond = () =>
+      ok({
+        ...payoutDetail,
+        status: 2,
+        voidedAt: "2026-12-08T10:00:00Z",
+        voidReason: "SEED: transfer bounced",
+      });
+    const result = await api.dealerFinanceApi.payoutDetail({ kind: "dealer" }, 9);
+    assert.equal(calls[0].url, "/payouts/9");
+    assert.equal(result.status, 2);
+    assert.equal(result.voidReason, "SEED: transfer bounced");
+    respond = () => ok({ ...payoutDetail, status: 5 });
+    await assert.rejects(api.dealerFinanceApi.payoutDetail({ kind: "dealer" }, 9));
+  });
+
+  await test("admin payout detail for another dealer is rejected", async () => {
+    respond = () => ok(payoutDetail);
+    await assert.rejects(
+      api.dealerFinanceApi.payoutDetail({ kind: "admin", dealerId: 11 }, 9),
+      (error) => error instanceof AppError && error.code === api.FINANCE_CONTRACT_ERROR,
+    );
+  });
+
+  await test("statement closing balance identity holds with reversals and voids (Dec seed)", async () => {
+    const statement = {
+      dealerId: 33,
+      periodStart: "2026-12-01T00:00:00Z",
+      periodEnd: "2027-01-01T00:00:00Z",
+      openingBalance: 827.2,
+      earnings: [],
+      totalEarnings: 135,
+      payouts: [],
+      totalPayouts: 461.1,
+      reversals: [
+        {
+          orderItemId: 1,
+          orderNumber: "SEED-D2-0011",
+          productName: "X",
+          reversedAt: "2026-12-05T00:00:00Z",
+          amount: 40,
+          reason: "r",
+        },
+      ],
+      totalReversals: 40,
+      voidedPayouts: [
+        {
+          payoutId: 3,
+          reference: "SEED-TRX-1003",
+          paidAt: "2026-11-20T00:00:00Z",
+          voidedAt: "2026-12-08T00:00:00Z",
+          amount: 537.2,
+          reason: "SEED: transfer bounced",
+        },
+      ],
+      totalVoidedPayouts: 537.2,
+      closingBalance: 998.3,
+      pendingDeliveryAtMonthEnd: 885,
+      currency: "SAR",
+    };
+    respond = () => ok(statement);
+    const s = await api.dealerFinanceApi.statement(
+      { kind: "admin", dealerId: 33 },
+      { year: 2026, month: 12 },
+    );
+    assert.equal(calls[0].url, "/financial-accounts/33/statement");
+    assert.deepEqual(calls[0].config.params, { year: 2026, month: 12 });
+    const computed =
+      s.openingBalance + s.totalEarnings - s.totalReversals - s.totalPayouts + s.totalVoidedPayouts;
+    assert.equal(Math.round(computed * 100), Math.round(s.closingBalance * 100));
+  });
+
+  await test("transactions keep signed amounts and pass the type filter", async () => {
+    respond = () =>
+      ok({
+        items: [
+          {
+            id: 31,
+            type: 4,
+            amount: 120,
+            balanceAfter: 150,
+            effectiveAt: "2026-11-07T10:00:00Z",
+            orderItemId: null,
+            orderNumber: null,
+            productName: null,
+            payoutId: 9,
+            payoutReference: "TRX-1",
+            reversesEntryId: 30,
+            reason: "Bounced transfer",
+            currency: "SAR",
+          },
+          {
+            id: 30,
+            type: 3,
+            amount: -120,
+            balanceAfter: 30,
+            effectiveAt: "2026-11-06T00:00:00Z",
+            payoutId: 9,
+            payoutReference: "TRX-1",
+          },
+        ],
+        pageNumber: 1,
+        pageSize: 10,
+        totalCount: 2,
+        totalPages: 1,
+      });
+    const page = await api.dealerFinanceApi.transactions(
+      { kind: "dealer" },
+      { type: 3, pageNumber: 1, pageSize: 10 },
+    );
+    assert.equal(calls[0].url, "/financial-accounts/me/transactions");
+    assert.equal(calls[0].config.params.type, 3);
+    assert.equal(page.items[1].amount, -120);
+    assert.equal(page.items[1].orderItemId, null);
+  });
+
+  await test("statement PDF is a blob with auth, filename from Content-Disposition", async () => {
+    respond = () => ({
+      status: 200,
+      data: new Blob(["%PDF"]),
+      headers: { "content-disposition": 'attachment; filename="statement-33-2026-12.pdf"' },
+    });
+    const file = await api.dealerFinanceApi.statementPdf(
+      { kind: "dealer" },
+      { year: 2026, month: 12 },
+    );
+    assert.equal(calls[0].url, "/financial-accounts/me/statement/pdf");
+    assert.equal(calls[0].config.responseType, "blob");
+    assert.equal(file.fileName, "statement-33-2026-12.pdf");
   });
 
   await test("admin balance for a different dealer is rejected as a contract error", async () => {
@@ -141,9 +318,10 @@ async function test(name, fn) {
     );
   });
 
-  await test("/balances takes no dealerId", async () => {
+  await test("accounts list (admin dealers to pay) takes no dealerId", async () => {
     respond = () => ok({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
     await api.dealerFinanceApi.dealersToPay({ pageNumber: 1, pageSize: 20 });
+    assert.equal(calls[0].url, "/financial-accounts");
     assert.deepEqual(calls[0].config.params, { pageNumber: 1, pageSize: 20 });
   });
 
@@ -208,7 +386,7 @@ async function test(name, fn) {
     });
     const call = calls[0];
     assert.equal(call.method, "POST");
-    assert.equal(call.url, "/dealer-payouts");
+    assert.equal(call.url, "/payouts");
     assert.ok(call.body instanceof FormData);
     assert.equal(call.body.get("DealerId"), "10");
     assert.equal(call.body.get("Amount"), "1234.50");
@@ -219,12 +397,20 @@ async function test(name, fn) {
     assert.equal(result.allocations[0].amount, 20);
   });
 
-  await test("void payout is a non-replayed DELETE", async () => {
+  await test("void payout is a non-replayed POST with the reason", async () => {
     respond = () => ok(null);
-    await api.dealerFinanceApi.voidPayout(9);
-    assert.equal(calls[0].method, "DELETE");
-    assert.equal(calls[0].url, "/dealer-payouts/9");
+    await api.dealerFinanceApi.voidPayout({ payoutId: 9, reason: "Bounced transfer" });
+    assert.equal(calls[0].method, "POST");
+    assert.equal(calls[0].url, "/payouts/9/void");
+    assert.deepEqual(calls[0].body, { reason: "Bounced transfer" });
     assert.equal(calls[0].config._retry, true);
+  });
+
+  await test("409 maps to the conflict message", () => {
+    assert.equal(
+      errors.financeErrorKey(new AppError("", "E", 409)),
+      "dealerFinance.errors.conflict",
+    );
   });
 
   await test("CSV export reads filename and surfaces a 400 JSON error from a blob", async () => {
@@ -311,14 +497,26 @@ async function test(name, fn) {
   await test("uncertain write outcomes block resubmission; definite rejections do not", () => {
     assert.equal(errors.isUncertainWriteOutcome(new AppError("timeout")), true);
     assert.equal(errors.isUncertainWriteOutcome(new AppError("x", "E", 502)), true);
-    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_CONTRACT_ERROR)), true);
+    assert.equal(
+      errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_CONTRACT_ERROR)),
+      true,
+    );
     assert.equal(errors.isUncertainWriteOutcome(new AppError("x", "E", 400)), false);
-    assert.equal(errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_REJECTED_ERROR)), false);
+    assert.equal(
+      errors.isUncertainWriteOutcome(new AppError("x", api.FINANCE_REJECTED_ERROR)),
+      false,
+    );
   });
 
   await test("receipt links resolve against the API origin and allow only http(s)", () => {
-    assert.equal(api.resolveReceiptUrl("/uploads/r.pdf", "https://api.example.com/api"), "https://api.example.com/uploads/r.pdf");
-    assert.equal(api.resolveReceiptUrl("https://cdn.example.com/r.pdf", "/api"), "https://cdn.example.com/r.pdf");
+    assert.equal(
+      api.resolveReceiptUrl("/uploads/r.pdf", "https://api.example.com/api"),
+      "https://api.example.com/uploads/r.pdf",
+    );
+    assert.equal(
+      api.resolveReceiptUrl("https://cdn.example.com/r.pdf", "/api"),
+      "https://cdn.example.com/r.pdf",
+    );
     assert.equal(api.resolveReceiptUrl("javascript:alert(1)", "/api"), null);
     assert.equal(api.resolveReceiptUrl(null, "/api"), null);
   });

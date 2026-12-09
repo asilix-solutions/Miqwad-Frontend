@@ -1,10 +1,13 @@
 /**
- * Transport + adapter for Dealer Finance (`/dealer-finance`) and Dealer Payouts
- * (`/dealer-payouts`). Every response is validated here so presentation code
- * only ever sees the domain shapes from `../types`.
+ * Transport + adapter for Financial Accounts (`/financial-accounts`) and Payouts
+ * (`/payouts`). Every response is validated here so presentation code only ever
+ * sees the domain shapes from `../types`.
  *
  * Contract rules enforced in this file (backend integration guide §2):
- * - Dealer scope never sends `dealerId`; Admin scope always does (except `/balances`).
+ * - The account segment is `me` for a Dealer and the dealer's user id for an
+ *   Admin (`accountPath`). Financial-account routes never take `dealerId`.
+ * - Payouts: a Dealer never sends `dealerId`; an Admin always does on the list
+ *   (query) and on create (form field).
  * - `Accept-Language` and `Authorization` come from the shared axios interceptor.
  * - Financial writes are never replayed automatically (`_retry: true`).
  */
@@ -13,7 +16,11 @@ import type { AxiosRequestConfig } from "axios";
 import { apiClient } from "@shared/lib/axios";
 import { AppError } from "@shared/types/api";
 import {
+  ACCOUNT_TRANSACTION_TYPE,
   DEALER_SALE_STATUS,
+  PAYOUT_STATUS,
+  TOP_PRODUCT_SORT,
+  type AccountTransaction,
   type CreatePayoutInput,
   type DealerBalance,
   type DealerPayout,
@@ -28,8 +35,11 @@ import {
   type FinanceScope,
   type FinanceSummary,
   type FinanceTopProduct,
+  type FileDownload,
   type FinanceTrendPoint,
   type PayoutListParams,
+  type TopProductSort,
+  type TransactionListParams,
 } from "../types";
 
 // ── Schemas ──────────────────────────────────────────────────────────────────
@@ -89,6 +99,10 @@ const totalsSchema = z.object({
   paidOut: money,
   balanceDue: money,
   orders: count,
+  completedOrders: count
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
   units: count,
 });
 
@@ -172,6 +186,43 @@ const statementSchema = z.object({
   totalEarnings: money,
   payouts: z.array(z.object({ payoutId: id, paidAt: isoDate, reference: text, amount: money })),
   totalPayouts: money,
+  // Older deployments omit these sections; treat a missing list as empty.
+  reversals: z
+    .array(
+      z.object({
+        orderItemId: id,
+        orderNumber: text,
+        productName: text,
+        reversedAt: isoDate,
+        amount: money,
+        reason: text,
+      }),
+    )
+    .nullable()
+    .optional()
+    .transform((value) => value ?? []),
+  totalReversals: money
+    .nullable()
+    .optional()
+    .transform((value) => value ?? 0),
+  voidedPayouts: z
+    .array(
+      z.object({
+        payoutId: id,
+        reference: text,
+        paidAt: isoDate,
+        voidedAt: isoDate,
+        amount: money,
+        reason: text,
+      }),
+    )
+    .nullable()
+    .optional()
+    .transform((value) => value ?? []),
+  totalVoidedPayouts: money
+    .nullable()
+    .optional()
+    .transform((value) => value ?? 0),
   closingBalance: money,
   pendingDeliveryAtMonthEnd: money,
 });
@@ -217,6 +268,12 @@ const payoutSchema = z.object({
   settledLines: count,
   receiptUrl: text.transform((value) => resolveReceiptUrl(value, apiClient.defaults?.baseURL)),
   createdAt: isoDate,
+  status: z.union([z.literal(PAYOUT_STATUS.Paid), z.literal(PAYOUT_STATUS.Voided)]),
+  voidedAt: isoDate
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
+  voidReason: text,
 });
 
 const payoutDetailSchema = payoutSchema.extend({
@@ -231,6 +288,31 @@ const payoutDetailSchema = payoutSchema.extend({
       amount: money,
     }),
   ),
+});
+
+const optionalId = id
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null);
+
+const transactionSchema = z.object({
+  id,
+  type: z.union([
+    z.literal(ACCOUNT_TRANSACTION_TYPE.Earning),
+    z.literal(ACCOUNT_TRANSACTION_TYPE.EarningReversed),
+    z.literal(ACCOUNT_TRANSACTION_TYPE.Payout),
+    z.literal(ACCOUNT_TRANSACTION_TYPE.PayoutVoided),
+  ]),
+  amount: money,
+  balanceAfter: money,
+  effectiveAt: isoDate,
+  orderItemId: optionalId,
+  orderNumber: text,
+  productName: text,
+  payoutId: optionalId,
+  payoutReference: text,
+  reversesEntryId: optionalId,
+  reason: text,
 });
 
 // ── Envelope helpers ─────────────────────────────────────────────────────────
@@ -263,8 +345,14 @@ function parse<T extends z.ZodType>(schema: T, raw: unknown): z.output<T> {
   return result.data;
 }
 
-/** Admin must always name the dealer; a Dealer must never send one (guide §2.1). */
-function scopeParams(scope: FinanceScope): { dealerId?: number } {
+/** `/financial-accounts/me` for a Dealer, `/financial-accounts/{userId}` for an Admin (§2.1). */
+export function accountPath(scope: FinanceScope, suffix = ""): string {
+  const account = scope.kind === "admin" ? String(id.parse(scope.dealerId)) : "me";
+  return `/financial-accounts/${account}${suffix}`;
+}
+
+/** Payouts: an Admin must always name the dealer; a Dealer must never send one (§2.1). */
+function payoutScopeParams(scope: FinanceScope): { dealerId?: number } {
   return scope.kind === "admin" ? { dealerId: id.parse(scope.dealerId) } : {};
 }
 
@@ -280,12 +368,7 @@ function filterParams(filters: FinanceFilters) {
 // Financial writes must never be replayed by the 401 refresh interceptor.
 const writeConfig: AxiosRequestConfig & { _retry: boolean } = { _retry: true };
 
-// ── Export (file response, not the JSON envelope) ────────────────────────────
-
-export interface CsvExport {
-  blob: Blob;
-  fileName: string | null;
-}
+// ── Files (CSV / PDF responses, not the JSON envelope) ───────────────────────
 
 /** Reads `filename*=UTF-8''…` first, then `filename="…"`. */
 export function parseContentDispositionFileName(header: unknown): string | null {
@@ -322,14 +405,37 @@ async function readBlobError(blob: unknown, status: number): Promise<AppError> {
   return new AppError("", FINANCE_REJECTED_ERROR, status);
 }
 
+/**
+ * Downloads a file with the auth + language headers (a plain link would send
+ * neither). Errors come back as the JSON envelope inside a blob.
+ */
+async function getFile(
+  url: string,
+  params: Record<string, unknown>,
+  accept: string,
+): Promise<FileDownload> {
+  const response = await apiClient.get<Blob>(url, {
+    params,
+    responseType: "blob",
+    headers: { Accept: `${accept}, application/json` },
+    // Keep 401 on the interceptor's session path; read other 4xx bodies here,
+    // because a blob response hides the JSON error envelope from it.
+    validateStatus: (status) => status < 500 && status !== 401,
+  });
+  if (response.status < 200 || response.status >= 300) {
+    throw await readBlobError(response.data, response.status);
+  }
+  return {
+    blob: response.data,
+    fileName: parseContentDispositionFileName(response.headers["content-disposition"]),
+  };
+}
+
 // ── Public API ───────────────────────────────────────────────────────────────
 
 export const dealerFinanceApi = {
   async balance(scope: FinanceScope, signal?: AbortSignal): Promise<DealerBalance> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/balance", {
-      params: scopeParams(scope),
-      signal,
-    });
+    const { data } = await apiClient.get<unknown>(accountPath(scope), { signal });
     const balance = parse(balanceSchema, data);
     // Never show another dealer's money under this dealer's heading.
     if (scope.kind === "admin" && balance.dealerId !== scope.dealerId) throw contractError();
@@ -341,8 +447,8 @@ export const dealerFinanceApi = {
     filters: FinanceFilters,
     signal?: AbortSignal,
   ): Promise<FinanceSummary> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/summary", {
-      params: { ...scopeParams(scope), ...filterParams(filters) },
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/summary"), {
+      params: filterParams(filters),
       signal,
     });
     return parse(summarySchema, data);
@@ -354,8 +460,8 @@ export const dealerFinanceApi = {
     page: { pageNumber: number; pageSize: number },
     signal?: AbortSignal,
   ): Promise<DealerSalesResult> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/sales", {
-      params: { ...scopeParams(scope), ...filterParams(filters), ...page },
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/sales"), {
+      params: { ...filterParams(filters), ...page },
       signal,
     });
     return parse(salesSchema, data);
@@ -367,29 +473,15 @@ export const dealerFinanceApi = {
     signal?: AbortSignal,
   ): Promise<DealerSaleLineDetail> {
     const { data } = await apiClient.get<unknown>(
-      `/dealer-finance/sales/${id.parse(orderItemId)}`,
-      { params: scopeParams(scope), signal },
+      accountPath(scope, `/sales/${id.parse(orderItemId)}`),
+      { signal },
     );
     return parse(saleDetailSchema, data);
   },
 
   /** CSV with a BOM; must be fetched with the auth header (a plain link would not send it). */
-  async exportSales(scope: FinanceScope, filters: FinanceFilters): Promise<CsvExport> {
-    const response = await apiClient.get<Blob>("/dealer-finance/sales/export", {
-      params: { ...scopeParams(scope), ...filterParams(filters) },
-      responseType: "blob",
-      headers: { Accept: "text/csv, application/json" },
-      // Keep 401 on the interceptor's session path; read other 4xx bodies here,
-      // because a blob response hides the JSON error envelope from it.
-      validateStatus: (status) => status < 500 && status !== 401,
-    });
-    if (response.status < 200 || response.status >= 300) {
-      throw await readBlobError(response.data, response.status);
-    }
-    return {
-      blob: response.data,
-      fileName: parseContentDispositionFileName(response.headers["content-disposition"]),
-    };
+  exportSales(scope: FinanceScope, filters: FinanceFilters): Promise<FileDownload> {
+    return getFile(accountPath(scope, "/sales/export"), filterParams(filters), "text/csv");
   },
 
   async trend(
@@ -398,8 +490,8 @@ export const dealerFinanceApi = {
     groupBy: DealerTrendGrouping,
     signal?: AbortSignal,
   ): Promise<FinanceTrendPoint[]> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/trend", {
-      params: { ...scopeParams(scope), ...filterParams(filters), groupBy },
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/trend"), {
+      params: { ...filterParams(filters), groupBy },
       signal,
     });
     return parse(trendSchema, data);
@@ -410,9 +502,10 @@ export const dealerFinanceApi = {
     filters: FinanceFilters,
     take: number,
     signal?: AbortSignal,
+    sortBy: TopProductSort = TOP_PRODUCT_SORT.Earnings,
   ): Promise<FinanceTopProduct[]> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/top-products", {
-      params: { ...scopeParams(scope), ...filterParams(filters), take },
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/top-products"), {
+      params: { ...filterParams(filters), take, sortBy },
       signal,
     });
     return parse(topProductsSchema, data);
@@ -423,19 +516,50 @@ export const dealerFinanceApi = {
     period: { year: number; month: number },
     signal?: AbortSignal,
   ): Promise<DealerStatement> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/statement", {
-      params: { ...scopeParams(scope), year: period.year, month: period.month },
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/statement"), {
+      params: { year: period.year, month: period.month },
       signal,
     });
     return parse(statementSchema, data);
   },
 
-  /** Admin only — accounts payable, oldest unpaid first. Takes no `dealerId`. */
+  /** The same statement as a PDF (Arabic is laid out right to left by the server). */
+  statementPdf(
+    scope: FinanceScope,
+    period: { year: number; month: number },
+  ): Promise<FileDownload> {
+    return getFile(
+      accountPath(scope, "/statement/pdf"),
+      { year: period.year, month: period.month },
+      "application/pdf",
+    );
+  },
+
+  /** Account history, newest first; `balanceAfter` counts every row even when filtered. */
+  async transactions(
+    scope: FinanceScope,
+    params: TransactionListParams,
+    signal?: AbortSignal,
+  ): Promise<FinancePage<AccountTransaction>> {
+    const { data } = await apiClient.get<unknown>(accountPath(scope, "/transactions"), {
+      params: {
+        from: params.from || undefined,
+        to: params.to || undefined,
+        type: params.type,
+        pageNumber: params.pageNumber,
+        pageSize: params.pageSize,
+      },
+      signal,
+    });
+    return parse(pageSchema(transactionSchema), data);
+  },
+
+  /** Admin only — accounts payable, oldest unpaid first, then highest balance. */
   async dealersToPay(
     page: { pageNumber: number; pageSize: number },
     signal?: AbortSignal,
   ): Promise<FinancePage<DealerToPay>> {
-    const { data } = await apiClient.get<unknown>("/dealer-finance/balances", {
+    const { data } = await apiClient.get<unknown>("/financial-accounts", {
       params: page,
       signal,
     });
@@ -447,9 +571,9 @@ export const dealerFinanceApi = {
     params: PayoutListParams,
     signal?: AbortSignal,
   ): Promise<FinancePage<DealerPayout>> {
-    const { data } = await apiClient.get<unknown>("/dealer-payouts", {
+    const { data } = await apiClient.get<unknown>("/payouts", {
       params: {
-        ...scopeParams(scope),
+        ...payoutScopeParams(scope),
         from: params.from || undefined,
         to: params.to || undefined,
         pageNumber: params.pageNumber,
@@ -465,11 +589,11 @@ export const dealerFinanceApi = {
     payoutId: number,
     signal?: AbortSignal,
   ): Promise<DealerPayoutDetail> {
-    const { data } = await apiClient.get<unknown>(`/dealer-payouts/${id.parse(payoutId)}`, {
-      params: scopeParams(scope),
-      signal,
-    });
-    return parse(payoutDetailSchema, data);
+    const { data } = await apiClient.get<unknown>(`/payouts/${id.parse(payoutId)}`, { signal });
+    const payout = parse(payoutDetailSchema, data);
+    // An Admin opened this from one dealer's page: never show another dealer's payout there.
+    if (scope.kind === "admin" && payout.dealerId !== scope.dealerId) throw contractError();
+    return payout;
   },
 
   /** Admin only. multipart/form-data; `.` decimal separator; returns the allocations. */
@@ -481,7 +605,7 @@ export const dealerFinanceApi = {
     form.append("Reference", input.reference);
     if (input.notes) form.append("Notes", input.notes);
     if (input.receipt) form.append("Receipt", input.receipt);
-    const { data } = await apiClient.post<unknown>("/dealer-payouts", form, {
+    const { data } = await apiClient.post<unknown>("/payouts", form, {
       ...writeConfig,
       // Let the browser set the multipart boundary; the instance default is JSON.
       headers: { "Content-Type": undefined },
@@ -491,10 +615,14 @@ export const dealerFinanceApi = {
     return payout;
   },
 
-  /** Admin only. The covered sales become unpaid again. */
-  async voidPayout(payoutId: number): Promise<void> {
-    const { data } = await apiClient.delete<unknown>(
-      `/dealer-payouts/${id.parse(payoutId)}`,
+  /**
+   * Admin only. The payout stays listed as Voided, the sales it covered become
+   * unpaid again and a "Payout voided" transaction returns the amount.
+   */
+  async voidPayout(input: { payoutId: number; reason: string }): Promise<void> {
+    const { data } = await apiClient.post<unknown>(
+      `/payouts/${id.parse(input.payoutId)}/void`,
+      { reason: input.reason },
       writeConfig,
     );
     unwrap(data);

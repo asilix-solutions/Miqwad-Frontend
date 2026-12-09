@@ -2,11 +2,16 @@
  * Dealer Finance & Payouts domain types.
  *
  * Source: backend "Frontend Integration Guide: Dealer Finance & Payouts"
- * (December 2026, ADR-0074/0075). Money is pre-VAT SAR with 2 decimals;
+ * (December 2026, ADR-0074..0078): `/api/financial-accounts/{me|userId}` and
+ * `/api/payouts`. Money is pre-VAT SAR with 2 decimals;
  * dates are UTC ISO-8601 strings and are converted only at display time.
  */
 
-/** Who is looking at the figures. Dealers never send `dealerId`; Admins always do. */
+/**
+ * Who is looking at the figures. A Dealer reads `/financial-accounts/me` and
+ * never sends `dealerId`; an Admin reads `/financial-accounts/{dealerId}` and
+ * sends `dealerId` on payouts.
+ */
 export type FinanceScope = { kind: "dealer" } | { kind: "admin"; dealerId: number };
 
 /** `DealerSaleStatus` — numeric on the wire. */
@@ -40,6 +45,24 @@ export interface FinancePage<T> {
   totalPages: number;
 }
 
+/** `TopProductSort` — numeric on the wire. */
+export const TOP_PRODUCT_SORT = { Earnings: 1, Sales: 2, Units: 3 } as const;
+export type TopProductSort = (typeof TOP_PRODUCT_SORT)[keyof typeof TOP_PRODUCT_SORT];
+
+/** Payout `status` — voided payouts stay in the list. */
+export const PAYOUT_STATUS = { Paid: 1, Voided: 2 } as const;
+export type PayoutStatus = (typeof PAYOUT_STATUS)[keyof typeof PAYOUT_STATUS];
+
+/** Account transaction `type`. Earnings / voided payouts add; reversals / payouts subtract. */
+export const ACCOUNT_TRANSACTION_TYPE = {
+  Earning: 1,
+  EarningReversed: 2,
+  Payout: 3,
+  PayoutVoided: 4,
+} as const;
+export type AccountTransactionType =
+  (typeof ACCOUNT_TRANSACTION_TYPE)[keyof typeof ACCOUNT_TRANSACTION_TYPE];
+
 export interface DealerBalance {
   dealerId: number;
   totalEarned: number;
@@ -60,6 +83,8 @@ export interface FinanceTotals {
   paidOut: number;
   balanceDue: number;
   orders: number;
+  /** Orders the customer has received; `null` if the server omits it. */
+  completedOrders: number | null;
   units: number;
 }
 
@@ -134,6 +159,26 @@ export interface StatementPayout {
   amount: number;
 }
 
+/** A received sale moved back (e.g. to Shipped) in this month. Amount is positive. */
+export interface StatementReversal {
+  orderItemId: number;
+  orderNumber: string | null;
+  productName: string | null;
+  reversedAt: string;
+  amount: number;
+  reason: string | null;
+}
+
+/** A payout voided in this month (it stays under the month it was paid). */
+export interface StatementVoidedPayout {
+  payoutId: number;
+  reference: string | null;
+  paidAt: string;
+  voidedAt: string;
+  amount: number;
+  reason: string | null;
+}
+
 export interface DealerStatement {
   dealerId: number;
   periodStart: string;
@@ -144,6 +189,10 @@ export interface DealerStatement {
   totalEarnings: number;
   payouts: StatementPayout[];
   totalPayouts: number;
+  reversals: StatementReversal[];
+  totalReversals: number;
+  voidedPayouts: StatementVoidedPayout[];
+  totalVoidedPayouts: number;
   closingBalance: number;
   pendingDeliveryAtMonthEnd: number;
 }
@@ -170,6 +219,9 @@ export interface DealerPayout {
   settledLines: number;
   receiptUrl: string | null;
   createdAt: string;
+  status: PayoutStatus;
+  voidedAt: string | null;
+  voidReason: string | null;
 }
 
 export interface PayoutAllocation {
@@ -202,4 +254,34 @@ export interface PayoutListParams {
   to?: string;
   pageNumber: number;
   pageSize: number;
+}
+
+export interface AccountTransaction {
+  id: number;
+  type: AccountTransactionType;
+  /** Signed: + for earnings / voided payouts, − for reversals / payouts. */
+  amount: number;
+  /** Account balance right after this row, counting every transaction. */
+  balanceAfter: number;
+  effectiveAt: string;
+  orderItemId: number | null;
+  orderNumber: string | null;
+  productName: string | null;
+  payoutId: number | null;
+  payoutReference: string | null;
+  reversesEntryId: number | null;
+  reason: string | null;
+}
+
+export interface TransactionListParams {
+  from?: string;
+  to?: string;
+  type?: AccountTransactionType;
+  pageNumber: number;
+  pageSize: number;
+}
+
+export interface FileDownload {
+  blob: Blob;
+  fileName: string | null;
 }

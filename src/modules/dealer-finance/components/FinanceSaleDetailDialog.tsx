@@ -22,7 +22,8 @@ export function FinanceSaleDetailDialog({
   onClose,
 }: {
   scope: FinanceScope;
-  line: DealerSaleLine | null;
+  /** Only the id is needed; the dialog loads the full breakdown itself. */
+  line: Pick<DealerSaleLine, "orderItemId"> | null;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();

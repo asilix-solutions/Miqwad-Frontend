@@ -42,6 +42,7 @@ export function financeErrorKey(error: unknown): string {
         : "dealerFinance.errors.serviceUnavailable";
     }
     if (error.status === 400) return "dealerFinance.errors.invalid";
+    if (error.status === 409) return "dealerFinance.errors.conflict";
   }
   return "dealerFinance.errors.generic";
 }

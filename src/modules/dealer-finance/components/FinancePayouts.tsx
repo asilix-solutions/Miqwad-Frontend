@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, ExternalLink, HandCoins } from "lucide-react";
-import { ProviderDataView, ProviderEmptyState, type ColumnDef } from "@shared/provider-ui";
+import {
+  ProviderDataView,
+  ProviderEmptyState,
+  ProviderStatusPill,
+  type ColumnDef,
+} from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
 import { TransactionPagination } from "@modules/transactions/components/TransactionPagination";
-import type { DealerPayout, FinanceFilters, FinanceScope } from "../types";
+import { PAYOUT_STATUS, type DealerPayout, type FinanceFilters, type FinanceScope } from "../types";
 import { useDealerPayoutsQuery } from "../hooks/useDealerFinanceQueries";
 import { formatFinanceCount, formatFinanceDate } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
@@ -21,7 +26,10 @@ interface FinancePayoutsProps {
   canManage: boolean;
 }
 
-/** Payouts list (newest first, voided ones are not returned) — guide §4.1. */
+/**
+ * Payouts list, newest first (guide §4.1). Voided payouts are listed too:
+ * struck through with a "Voided" badge, their void date and reason.
+ */
 export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePayoutsProps) {
   const { t, i18n } = useTranslation();
   const [pageState, setPageState] = useState({ filters, page: 1 });
@@ -42,11 +50,27 @@ export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePa
       header: t("dealerFinance.payouts.paidAt"),
       primary: true,
       render: (row) => (
-        <div>
+        <div className="space-y-1">
           <p className="font-medium">{formatFinanceDate(row.paidAt, i18n.language)}</p>
           <p className="text-xs text-[var(--color-muted)]">
             <bdi>{referenceLabel(row)}</bdi>
           </p>
+          {row.status === PAYOUT_STATUS.Voided && (
+            <div className="space-y-0.5">
+              <ProviderStatusPill label={t("dealerFinance.payouts.voided")} tone="danger" />
+              <p className="max-w-64 text-xs break-words text-[var(--color-muted)]">
+                {t("dealerFinance.payouts.voidedOn", {
+                  date: formatFinanceDate(row.voidedAt, i18n.language),
+                })}
+                {row.voidReason && (
+                  <>
+                    {" · "}
+                    <bdi>{row.voidReason}</bdi>
+                  </>
+                )}
+              </p>
+            </div>
+          )}
         </div>
       ),
     },
@@ -54,7 +78,18 @@ export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePa
       key: "amount",
       header: t("dealerFinance.payouts.amount"),
       align: "end",
-      render: (row) => <FinanceMoney value={row.amount} className="font-semibold" />,
+      render: (row) =>
+        row.status === PAYOUT_STATUS.Voided ? (
+          <span className="inline-flex flex-col items-end">
+            <FinanceMoney
+              value={row.amount}
+              className="text-[var(--color-muted)] line-through decoration-[var(--color-danger-500)]"
+            />
+            <span className="sr-only">{t("dealerFinance.payouts.voided")}</span>
+          </span>
+        ) : (
+          <FinanceMoney value={row.amount} className="font-semibold" />
+        ),
     },
     {
       key: "settledLines",
