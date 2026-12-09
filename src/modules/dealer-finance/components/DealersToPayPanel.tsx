@@ -18,7 +18,8 @@ const PAGE_SIZE = 20;
 
 /**
  * Admin accounts payable (guide §3.9): calculated balance due per dealer, oldest
- * unpaid first, with aging buckets. Row actions: record payout / view finance.
+ * unpaid first, with aging buckets. Row actions: record payout / open account /
+ * view payouts.
  */
 export function DealersToPayPanel() {
   const { t, i18n } = useTranslation();
@@ -52,7 +53,20 @@ export function DealersToPayPanel() {
     {
       key: "balanceDue",
       header: t("dealerFinance.admin.balanceDue"),
-      render: (row) => <FinanceMoney value={row.balanceDue} className="font-semibold" />,
+      render: (row) =>
+        row.balanceDue < 0 ? (
+          <div className="space-y-0.5">
+            <FinanceMoney
+              value={Math.abs(row.balanceDue)}
+              className="font-semibold text-[var(--color-danger-600)]"
+            />
+            <span className="block text-xs text-[var(--color-danger-600)]">
+              {t("dealerFinance.balance.owedToMiqwad")}
+            </span>
+          </div>
+        ) : (
+          <FinanceMoney value={row.balanceDue} className="font-semibold" />
+        ),
     },
     {
       key: "pendingDelivery",
@@ -116,6 +130,15 @@ export function DealersToPayPanel() {
               aria-label={`${t("dealerFinance.actions.viewDealer")} — ${name(row)}`}
             >
               {t("dealerFinance.actions.viewDealer")}
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link
+              to={`/admin/transactions/dealers/${row.dealerId}?tab=payouts`}
+              state={{ dealerName: row.dealerName }}
+              aria-label={`${t("dealerFinance.actions.viewPayouts")} — ${name(row)}`}
+            >
+              {t("dealerFinance.actions.viewPayouts")}
             </Link>
           </Button>
         </div>

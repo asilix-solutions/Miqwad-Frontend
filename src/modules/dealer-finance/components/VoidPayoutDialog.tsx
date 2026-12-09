@@ -1,6 +1,7 @@
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
-import { ProviderDialog } from "@shared/provider-ui";
+import { ProviderDialog, ProviderTextarea } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
 import type { DealerPayout } from "../types";
@@ -9,7 +10,9 @@ import { formatFinanceMoneyText } from "../lib/financeFormat";
 import { isUncertainWriteOutcome } from "../lib/financeErrors";
 import { FinanceInlineError } from "./FinanceErrorPanel";
 
-/** Admin confirmation before voiding a payout (guide §4.4). */
+export const VOID_REASON_MAX = 500;
+
+/** Admin confirms a void and gives the required reason in one dialog (guide §4.4). */
 export function VoidPayoutDialog({
   open,
   payout,
@@ -24,16 +27,30 @@ export function VoidPayoutDialog({
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const mutation = useVoidPayoutMutation();
-  // The void may have been applied: never offer an immediate second DELETE.
+  const reasonId = useId();
+  const [reason, setReason] = useState("");
+  const [touched, setTouched] = useState(false);
+  const trimmed = reason.trim();
+  const reasonError = !trimmed
+    ? t("dealerFinance.voidPayout.reasonRequired")
+    : trimmed.length > VOID_REASON_MAX
+      ? t("dealerFinance.voidPayout.reasonMax")
+      : undefined;
+  // The void may have been applied: never offer an immediate second POST.
   const outcomeUncertain = mutation.isError && isUncertainWriteOutcome(mutation.error);
 
   const confirm = () => {
-    mutation.mutate(payout.id, {
-      onSuccess: () => {
-        toast.success(t("dealerFinance.voidPayout.success"));
-        onVoided();
+    setTouched(true);
+    if (reasonError) return;
+    mutation.mutate(
+      { payoutId: payout.id, reason: trimmed },
+      {
+        onSuccess: () => {
+          toast.success(t("dealerFinance.voidPayout.success"));
+          onVoided();
+        },
       },
-    });
+    );
   };
 
   return (
@@ -87,6 +104,19 @@ export function VoidPayoutDialog({
             amount: formatFinanceMoneyText(payout.amount, i18n.language),
           })}
         </p>
+        <ProviderTextarea
+          id={reasonId}
+          label={t("dealerFinance.voidPayout.reason")}
+          required
+          rows={3}
+          maxLength={VOID_REASON_MAX}
+          dir="auto"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          onBlur={() => setTouched(true)}
+          error={touched ? reasonError : undefined}
+          disabled={mutation.isPending || outcomeUncertain}
+        />
         {outcomeUncertain ? (
           <p
             role="alert"

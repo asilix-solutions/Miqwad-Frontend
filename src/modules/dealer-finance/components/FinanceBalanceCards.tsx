@@ -15,22 +15,39 @@ export function FinanceBalanceCards({ scope }: { scope: FinanceScope }) {
     return <FinanceErrorPanel error={query.error} onRetry={() => void query.refetch()} />;
   const balance = query.data;
   const loading = query.isPending;
+  // A paid sale reversed later can leave the dealer owing Miqwad (guide §3.1).
+  const owedToMiqwad = balance !== undefined && balance.balanceDue < 0;
   return (
     <section aria-label={t("dealerFinance.balance.balanceDue")} className="space-y-2">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <ProviderStatCard
-          label={t("dealerFinance.balance.balanceDue")}
-          value={balance ? <FinanceMoney value={balance.balanceDue} /> : ""}
+          label={
+            owedToMiqwad
+              ? t("dealerFinance.balance.owedToMiqwad")
+              : t("dealerFinance.balance.balanceDue")
+          }
+          value={
+            balance ? (
+              <FinanceMoney
+                value={Math.abs(balance.balanceDue)}
+                className={owedToMiqwad ? "text-[var(--color-danger-600)]" : undefined}
+              />
+            ) : (
+              ""
+            )
+          }
           icon={<Wallet className="h-5 w-5" aria-hidden />}
-          tone={balance && balance.balanceDue > 0 ? "brand" : "neutral"}
+          tone={owedToMiqwad ? "danger" : balance && balance.balanceDue > 0 ? "brand" : "neutral"}
           loading={loading}
           trend={
             balance
-              ? balance.oldestUnpaidSince
-                ? t("dealerFinance.balance.unpaidSince", {
-                    date: formatFinanceDate(balance.oldestUnpaidSince, i18n.language),
-                  })
-                : t("dealerFinance.balance.nothingUnpaid")
+              ? owedToMiqwad
+                ? t("dealerFinance.balance.owedHint")
+                : balance.oldestUnpaidSince
+                  ? t("dealerFinance.balance.unpaidSince", {
+                      date: formatFinanceDate(balance.oldestUnpaidSince, i18n.language),
+                    })
+                  : t("dealerFinance.balance.nothingUnpaid")
               : undefined
           }
         />

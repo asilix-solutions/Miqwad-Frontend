@@ -1032,24 +1032,45 @@ permission deployment, new query semantics, or DTO/currency/timezone changes.
 ## 23. Dealer Finance & Payouts (DOCUMENTED, NOT LIVE-VERIFIED)
 
 Source: backend "Frontend Integration Guide: Dealer Finance & Payouts" (Dec 2026,
-ADR-0074/0075), implemented in `src/modules/dealer-finance/api/dealerFinanceApi.ts`.
+ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi.ts`.
 
-- Dealer never sends `dealerId` (ignored); Admin must send it (else 400
-  `Dashboard.DealerRequired`), except Admin-only `GET /dealer-finance/balances`.
+- 2026-12-08: the first guide's `/api/dealer-finance/*` and `/api/dealer-payouts`
+  were never deployed (bare 404, absent from Swagger v1). The guide was replaced
+  on 2026-12-09 by the routes below.
+- Account routes: `/api/financial-accounts/{account}` + `/summary`, `/sales`,
+  `/sales/{orderItemId}`, `/sales/export`, `/trend`, `/top-products` (`sortBy`
+  1 Earnings, 2 Sales, 3 Units), `/statement`, `/statement/pdf`, `/transactions`.
+  `{account}` = `me` for a Dealer (Admin calling `me` → 403) and the dealer's
+  user id for an Admin; these routes take no `dealerId`. Unknown account → 404
+  `FinancialAccount.NotFound`. `GET /api/financial-accounts` = Admin accounts list.
+- Payouts: `GET /api/payouts` (Admin must send `dealerId`, else 400
+  `Dashboard.DealerRequired`; Dealer's is ignored), `GET /api/payouts/{id}`,
+  `POST /api/payouts` (multipart `DealerId, Amount, PaidAt, Reference, Notes?,
+  Receipt?`, 201 with allocations, oldest earned first, last may be partial),
+  `POST /api/payouts/{id}/void` with JSON `{ reason }` (≤500; 409
+  `DealerPayout.AlreadyVoided`). Voided payouts stay listed with `status` 2,
+  `voidedAt`, `voidReason`.
+- `balanceDue` can be negative (a paid sale reversed later) → shown as "owed to
+  Miqwad". Statement adds `reversals` and `voidedPayouts`; closing = opening +
+  earnings − reversals − payouts + voided. Past months never change.
+- Transactions: `type` 1 Earning (+), 2 Earning reversed (−), 3 Payout (−),
+  4 Payout voided (+); signed `amount`; `balanceAfter` counts every row even when
+  filtered; corrections are new rows pointing back via `reversesEntryId`.
 - Envelope `{ success, message, data, errors }`; `message`/`errors[]` already
   localised via `Accept-Language`. Money = pre-VAT SAR, 2 decimals. Dates UTC.
 - Filters `from`/`to` = inclusive `YYYY-MM-DD`; statement months are UTC months
   and `periodEnd` is exclusive. Trend returns only periods with sales.
 - Enums: sale status 1 PendingDelivery, 2 Earned, 3 PaidOut; trend 1 Day,
-  2 Week (Sunday), 3 Month. Unknown status values fail the adapter (no guessing).
-- `GET /dealer-finance/sales/export` returns CSV (BOM), not the envelope;
-  >10,000 rows → 400 `DealerFinance.ExportTooLarge`.
-- `POST /dealer-payouts` is multipart (`DealerId, Amount, PaidAt, Reference,
-  Notes?, Receipt?`), 201 with allocations (oldest earned sales first, last may be
-  partial). `DELETE /dealer-payouts/{id}` voids; covered sales become unpaid.
-- Writes are sent with `_retry: true` (no interceptor replay) and every
-  dealer-finance query is invalidated after settle.
+  2 Week (Sunday), 3 Month. Unknown enum values fail the adapter (no guessing).
+- CSV export and statement PDF are files (not the envelope); errors come back as
+  the JSON envelope. Export >10,000 rows → 400 `DealerFinance.ExportTooLarge`.
+- Writes are sent with `_retry: true` (no interceptor replay) and every finance
+  query is invalidated after settle.
+- Testing shares its database with Production. Seed dealer: user id 33
+  (`SEED-D2-*` orders, `SEED-TRX-*` payouts); expected figures in the guide §7
+  (balanceDue 998.30 as of 2026-12-08). Never record or void payouts there
+  without the backend team's go-ahead.
 
-**Re-verification trigger:** first live GET with a dealer and an admin token;
-first controlled payout create/void on test data (needs owner approval); check
-that `Content-Disposition` is exposed cross-origin in production.
+**Re-verification trigger:** first live GET with a dealer and an admin token
+against dealer 33's expected figures; check that `Content-Disposition` is exposed
+cross-origin in production (CSV and PDF filenames fall back if not).

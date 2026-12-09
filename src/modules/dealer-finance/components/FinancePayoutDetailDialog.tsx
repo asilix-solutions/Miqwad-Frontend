@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Trash2 } from "lucide-react";
-import { ProviderDialog, ProviderSkeleton } from "@shared/provider-ui";
+import { ProviderDialog, ProviderSkeleton, ProviderStatusPill } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
-import type { FinanceScope } from "../types";
+import { PAYOUT_STATUS, type FinanceScope } from "../types";
 import { useDealerPayoutDetailQuery } from "../hooks/useDealerFinanceQueries";
 import { formatFinanceDate, formatFinanceDateTime } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
@@ -27,7 +27,12 @@ export function FinancePayoutDetailDialog({
   const query = useDealerPayoutDetailQuery(scope, payoutId);
   const [confirmVoid, setConfirmVoid] = useState(false);
   const payout = query.data;
-  const canVoid = canManage && scope.kind === "admin" && payout !== undefined;
+  const isVoided = payout?.status === PAYOUT_STATUS.Voided;
+  // Already-voided payouts have no void action (guide §4.4).
+  const canVoid = canManage && scope.kind === "admin" && payout !== undefined && !isVoided;
+  // Kept mounted after a refetch flips the payout to Voided, so the outcome
+  // (success, 409 already voided, uncertain) stays readable until closed.
+  const voidDialogAllowed = canManage && scope.kind === "admin" && payout !== undefined;
 
   return (
     <>
@@ -63,13 +68,39 @@ export function FinancePayoutDetailDialog({
           </div>
         ) : (
           <div className="space-y-5">
+            {isVoided && (
+              <div
+                role="status"
+                className="space-y-1 rounded-[var(--radius-md)] border border-[var(--color-danger-200)] bg-[var(--color-danger-50)] p-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProviderStatusPill label={t("dealerFinance.payouts.voided")} tone="danger" />
+                  <span className="text-[var(--color-ink-body)]">
+                    {t("dealerFinance.payouts.voidedOn", {
+                      date: formatFinanceDateTime(payout.voidedAt, i18n.language),
+                    })}
+                  </span>
+                </div>
+                {payout.voidReason && (
+                  <p className="break-words text-[var(--color-ink-body)]">
+                    {t("dealerFinance.payouts.voidReason")}: <bdi>{payout.voidReason}</bdi>
+                  </p>
+                )}
+                <p className="text-xs text-[var(--color-muted)]">
+                  {t("dealerFinance.payouts.voidedAllocationsNote")}
+                </p>
+              </div>
+            )}
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-[var(--color-muted)]">
                   {t("dealerFinance.payouts.amount")}
                 </dt>
                 <dd className="text-lg font-bold text-[var(--color-ink-body)]">
-                  <FinanceMoney value={payout.amount} />
+                  <FinanceMoney
+                    value={payout.amount}
+                    className={isVoided ? "text-[var(--color-muted)] line-through" : undefined}
+                  />
                 </dd>
               </div>
               <div>
@@ -130,9 +161,10 @@ export function FinancePayoutDetailDialog({
           </div>
         )}
       </ProviderDialog>
-      {canVoid && payout && (
+      {/* Mounted only while open so every void starts with an empty reason. */}
+      {voidDialogAllowed && payout && confirmVoid && (
         <VoidPayoutDialog
-          open={confirmVoid}
+          open
           payout={payout}
           onCancel={() => setConfirmVoid(false)}
           onVoided={() => {

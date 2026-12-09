@@ -3,6 +3,28 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Financial accounts API alignment, 2026-12-09
+
+- Branch `feat/financial-accounts-api` from `origin/main` `312f8e6`.
+- Cause: the 2026-12-08 guide's `/api/dealer-finance/*` + `/api/dealer-payouts`
+  were never deployed (bare 404 on every call, absent from Swagger). The backend
+  owner sent a replacement guide (ADR-0074..0078); see BACKEND_VERIFIED_FACTS §23.
+- Same module and screens, extended (no new pages): routes moved to
+  `/financial-accounts/{me|userId}` and `/payouts`; void is `POST /payouts/{id}/void`
+  with a required reason; voided payouts shown struck through with badge/date/reason
+  and no void action; statement adds "earnings reversed" and "payouts voided"
+  sections (empty sections hidden) and a Download PDF button; new "Transactions"
+  tab inside the same workspace (type filter, signed amounts, balance after,
+  opens the sale or payout); negative balance shown as "owed to Miqwad"; admin
+  accounts list gains "View payouts"; 409 has its own message.
+- Validation: typecheck PASS, build PASS, focused ESLint/Prettier clean,
+  `check-dealer-finance.cjs` 23/23, `check-admin-workspace-navigation` 53/53.
+  Playwright with mocked §7 seed figures (ar, desktop): overview, payouts with a
+  voided row, transactions, December statement (all sections), admin accounts
+  with a negative balance, void dialog reason validation.
+- NOT verified live (cloud cannot reach the test API). Testing shares its DB with
+  Production: no payout was recorded or voided.
+
 ## Current work — Dealer Finance & Payouts, 2026-12-08
 
 - Branch `feat/dealer-finance-payouts` from `origin/main` `dce0cd6`.

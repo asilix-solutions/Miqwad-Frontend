@@ -8,20 +8,26 @@ interface FinanceMoneyProps {
   className?: string;
   /** Renders a leading minus for deductions (value stays positive). */
   negative?: boolean;
+  /** Also renders a leading plus for positive values (signed ledger amounts). */
+  signed?: boolean;
 }
 
 /** SAR amount with two decimals and the official riyal symbol. */
-export function FinanceMoney({ value, className, negative }: FinanceMoneyProps) {
+export function FinanceMoney({ value, className, negative, signed }: FinanceMoneyProps) {
   const { t, i18n } = useTranslation();
+  // A negative amount (e.g. a balance owed to Miqwad) gets the same accessible minus.
+  const showMinus = negative ? value >= 0 : value < 0;
+  const showPlus = signed && !showMinus && value !== 0;
   return (
     <bdi className={cn("inline-flex items-center gap-1 whitespace-nowrap tabular-nums", className)}>
-      {negative && (
+      {showMinus && (
         <>
           <span aria-hidden>−</span>
           <span className="sr-only">{t("dealerFinance.minus")}</span>
         </>
       )}
-      <span>{formatFinanceAmount(value, i18n.language)}</span>
+      {showPlus && <span aria-hidden>+</span>}
+      <span>{formatFinanceAmount(Math.abs(value), i18n.language)}</span>
       <SaudiRiyalIcon className="size-[0.85em] shrink-0" />
       <span className="sr-only">{t("dealerFinance.currency")}</span>
     </bdi>

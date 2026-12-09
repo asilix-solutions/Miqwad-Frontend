@@ -10,8 +10,9 @@ import { FinanceOverview } from "./FinanceOverview";
 import { FinanceSales } from "./FinanceSales";
 import { FinancePayouts } from "./FinancePayouts";
 import { FinanceStatement } from "./FinanceStatement";
+import { FinanceTransactions } from "./FinanceTransactions";
 
-const TABS = ["overview", "sales", "payouts", "statement"] as const;
+const TABS = ["overview", "sales", "payouts", "transactions", "statement"] as const;
 type FinanceTab = (typeof TABS)[number];
 
 function isFinanceTab(value: string | null): value is FinanceTab {
@@ -20,7 +21,7 @@ function isFinanceTab(value: string | null): value is FinanceTab {
 
 /**
  * The dealer-finance workspace shared by the Dealer page and the Admin dealer
- * view. One period filter drives overview, sales and payouts so every number
+ * view. One period filter drives overview, sales, payouts and transactions so every number
  * on screen describes the same period; the statement uses its own month.
  */
 export function FinanceWorkspace({
@@ -61,7 +62,7 @@ export function FinanceWorkspace({
             value={filters}
             onChange={setFilters}
             onReset={() => setFilters(currentMonthRange())}
-            showStatus={tab !== "payouts"}
+            showStatus={tab === "overview" || tab === "sales"}
           />
         </div>
       )}
@@ -72,6 +73,14 @@ export function FinanceWorkspace({
       {tab === "sales" && <FinanceSales scope={scope} filters={filters} enabled={filtersValid} />}
       {tab === "payouts" && (
         <FinancePayouts
+          scope={scope}
+          filters={filters}
+          enabled={filtersValid}
+          canManage={canManage}
+        />
+      )}
+      {tab === "transactions" && (
+        <FinanceTransactions
           scope={scope}
           filters={filters}
           enabled={filtersValid}
