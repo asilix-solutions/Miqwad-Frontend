@@ -8,6 +8,7 @@ import {
   useDealerSummaryQuery,
 } from "@modules/dealer-finance/hooks/useDealerFinanceQueries";
 import { currentMonthRange } from "@modules/dealer-finance/lib/financePeriods";
+import { useDealerCommercialRate } from "@modules/dealer-finance/hooks/useDealerCommercialRate";
 
 const DEALER_SCOPE = { kind: "dealer" } as const;
 
@@ -29,11 +30,17 @@ export function useDealerDashboardData() {
   const summary = useDealerDashboardQuery();
   const serviceCount =
     summary.data?.user.roleId === 2 ? summary.data.providerMetrics?.totalServices : undefined;
-  // Reuse the live catalog only when the summary cannot provide this metric.
+  // Reuse the live catalog only when the summary cannot provide this metric,
+  // and never before the backend confirms a Miqwad rate (no rate → no products).
+  const { status: rateStatus } = useDealerCommercialRate();
   const products = useQuery({
     queryKey: ["dealer", "dashboard", "products", user?.id],
     queryFn: async () => (await providerServicesApi.list()).total,
-    enabled: !!user && serviceCount == null && (summary.isError || summary.isSuccess),
+    enabled:
+      !!user &&
+      rateStatus === "set" &&
+      serviceCount == null &&
+      (summary.isError || summary.isSuccess),
     retry: false,
   });
   // Live Dealer Finance API (replaces the former DEV-only /dealer/dues mock).

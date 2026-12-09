@@ -10,8 +10,8 @@
  * below. The internal model keeps the dealer-flavoured field names / status
  * codes the screens already bind to — the mapping happens at the edge.
  *
- * Shipments + dues are still served by the always-mocked `/dealer/*` bridge
- * (no live endpoints yet) and keep their original shapes.
+ * Dues are still served by the always-mocked `/dealer/*` bridge (no live
+ * endpoint) and keep their original shape.
  */
 import type { ProviderService, ServiceCategoryRef, ServiceCatalogItem } from "@shared/provider-services";
 
@@ -199,29 +199,7 @@ export interface DealerOffersListParams {
   pageSize?: number;
 }
 
-// ── Shipments + dues (mock /dealer/* bridge — unchanged) ─────────────────────
-
-export type ShipmentStatus = "pending" | "in_transit" | "delivered" | "returned";
-
-export interface Shipment {
-  id: string;
-  orderId: string;
-  dealerId: string;
-  carrier?: string;
-  trackingNumber?: string;
-  status: ShipmentStatus;
-  shippedAt?: string;
-  deliveredAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** Typed params for the (still-mocked) shipments list query. */
-export interface DealerShipmentsListParams {
-  status?: string;
-  pageNumber?: number;
-  pageSize?: number;
-}
+// ── Dues (mock /dealer/* bridge — unchanged) ─────────────────────────────────
 
 /**
  * Financial summary.

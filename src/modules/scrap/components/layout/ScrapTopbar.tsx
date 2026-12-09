@@ -83,7 +83,7 @@ export function ScrapTopbar({ children }: ScrapTopbarProps) {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user.fullName}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/provider/account")}>
+              <DropdownMenuItem onClick={() => navigate("/provider/scrap/account")}>
                 <UserIcon />
                 {t("accountProfile.menuItem")}
               </DropdownMenuItem>

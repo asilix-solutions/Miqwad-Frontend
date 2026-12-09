@@ -82,7 +82,7 @@ export function ProviderSkeleton({
     background:
       "linear-gradient(90deg, var(--color-surface-2) 0%, var(--color-divider) 50%, var(--color-surface-2) 100%)",
     backgroundSize: "200% 100%",
-    animation: "provider-shimmer var(--dur-slow) linear infinite",
+    animation: "provider-shimmer var(--dur-shimmer) ease-in-out infinite",
   };
 
   return (

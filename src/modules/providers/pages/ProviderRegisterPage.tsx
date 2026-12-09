@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
  * /provider/register — entry point used both for first-time provider
  * signup AND for re-submission after a rejection.
  *
- * Approved providers are bounced to their services dashboard, since
- * the registration UI is meaningless to them.
+ * Approved providers are bounced to their own dashboard (via the
+ * `/provider` index redirect), since the registration UI is meaningless to them.
  */
 export function ProviderRegisterPage() {
   const { t } = useTranslation();
@@ -22,7 +22,7 @@ export function ProviderRegisterPage() {
 
   useEffect(() => {
     if (user?.role === "provider" && isProviderApproved(user)) {
-      navigate("/provider/services", { replace: true });
+      navigate("/provider", { replace: true });
     }
   }, [user, navigate]);
 

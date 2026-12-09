@@ -14,7 +14,7 @@ import type { ProviderType } from "@modules/providers/types";
  * For a "provider" we additionally honour `providerStatus`:
  *   - "pending"  → /provider/pending
  *   - "rejected" → /provider/pending (same screen, different copy)
- *   - "approved" → /provider/services
+ *   - "approved" → the provider type's own dashboard (`providerHomeFor`)
  *
  * This is the single source of truth for cross-role redirects.
  */
@@ -22,12 +22,16 @@ interface RoleGuardProps {
   allow: ReadonlyArray<UserRole>;
 }
 
-/** Maps a provider type to its primary dashboard. */
+/**
+ * Maps a provider type to its primary dashboard. Every provider type has its
+ * own dashboard shell; there is no generic provider area, so an unknown type
+ * lands on the restricted-access notice instead of an empty shell.
+ */
 export function providerHomeFor(type: import("@modules/providers/types").ProviderType | undefined): string {
   if (type === "dealer") return "/provider/dealer/dashboard";
   if (type === "workshop") return "/provider/workshop/dashboard";
   if (type === "scrap") return "/provider/scrap/dashboard";
-  return "/provider/services";
+  return "/unavailable";
 }
 
 

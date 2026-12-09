@@ -96,10 +96,3 @@ export interface ProviderService {
   categoryName?: string | null;
   subcategoryName?: string | null;
 }
-
-export type CreateProviderServiceRequest = Omit<
-  ProviderService,
-  "id" | "providerId" | "categoryName" | "subcategoryName"
->;
-
-export type UpdateProviderServiceRequest = CreateProviderServiceRequest;

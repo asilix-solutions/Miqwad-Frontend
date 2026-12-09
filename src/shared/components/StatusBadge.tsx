@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 
-export type StatusBadgeKind = "user" | "provider" | "subscription" | "notification" | "audit" | "complaint" | "order" | "shipment" | "productStatus";
+export type StatusBadgeKind = "user" | "provider" | "subscription" | "notification" | "audit" | "complaint" | "order" | "productStatus";
 
 export interface StatusBadgeProps {
   status: string;
@@ -56,13 +56,6 @@ const ORDER_STATUS_TONES: Record<string, BadgeTone> = {
   cancelled: "danger",
 };
 
-const SHIPMENT_STATUS_TONES: Record<string, BadgeTone> = {
-  pending: "warning",
-  in_transit: "info",
-  delivered: "success",
-  returned: "neutral",
-};
-
 const PRODUCT_STATUS_TONES: Record<string, BadgeTone> = {
   active: "success",
   draft: "neutral",
@@ -80,7 +73,6 @@ export function StatusBadge({ status, kind, className }: StatusBadgeProps) {
     : kind === "notification" ? NOTIFICATION_STATUS_TONES
     : kind === "complaint" ? COMPLAINT_STATUS_TONES
     : kind === "order" ? ORDER_STATUS_TONES
-    : kind === "shipment" ? SHIPMENT_STATUS_TONES
     : kind === "productStatus" ? PRODUCT_STATUS_TONES
     : AUDIT_ACTION_TONES;
     
@@ -99,8 +91,6 @@ export function StatusBadge({ status, kind, className }: StatusBadgeProps) {
       ? `superAdmin.complaints.status.${status}`
       : kind === "order"
       ? `dealer.status.order.${status}`
-      : kind === "shipment"
-      ? `dealer.status.shipment.${status}`
       : kind === "productStatus"
       ? `dealer.status.product.${status}`
       : `superAdmin.audit.actions.${status}`;

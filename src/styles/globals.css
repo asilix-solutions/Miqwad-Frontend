@@ -201,6 +201,8 @@
   --dur-fast:  150ms;
   --dur-base:  220ms;
   --dur-slow:  320ms;
+  /* Skeleton shimmer sweep: a calm, standard loading pace (1.5–2s). */
+  --dur-shimmer: 1.6s;
 }
 
 /* ---- Base resets / global rules ---- */

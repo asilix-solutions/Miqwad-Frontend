@@ -1,11 +1,8 @@
 import { apiClient } from "@shared/lib/axios";
 import type {
-  CreateProviderServiceRequest,
   ProviderDocument,
   ProviderProfile,
-  ProviderService,
   RegisterProviderRequest,
-  UpdateProviderServiceRequest,
 } from "../types";
 
 /**
@@ -51,40 +48,5 @@ export const providersApi = {
       { documents },
     );
     return data;
-  },
-
-  // ---- Provider's services -------------------------------------------------
-  listServices: async (providerId: number): Promise<ProviderService[]> => {
-    const { data } = await apiClient.get<ProviderService[]>(
-      `/providers/${providerId}/services`,
-    );
-    return data;
-  },
-
-  addService: async (
-    providerId: number,
-    payload: CreateProviderServiceRequest,
-  ): Promise<ProviderService> => {
-    const { data } = await apiClient.post<ProviderService>(
-      `/providers/${providerId}/services`,
-      payload,
-    );
-    return data;
-  },
-
-  updateService: async (
-    providerId: number,
-    serviceId: number,
-    payload: UpdateProviderServiceRequest,
-  ): Promise<ProviderService> => {
-    const { data } = await apiClient.put<ProviderService>(
-      `/providers/${providerId}/services/${serviceId}`,
-      payload,
-    );
-    return data;
-  },
-
-  removeService: async (providerId: number, serviceId: number): Promise<void> => {
-    await apiClient.delete(`/providers/${providerId}/services/${serviceId}`);
   },
 };
