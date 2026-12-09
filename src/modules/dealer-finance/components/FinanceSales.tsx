@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Eye, Receipt } from "lucide-react";
+import { Download, Eye, FileSpreadsheet, Receipt } from "lucide-react";
 import {
   ProviderCard,
   ProviderDataView,
@@ -16,6 +16,7 @@ import { useDealerSalesQuery } from "../hooks/useDealerFinanceQueries";
 import { formatFinanceCount, formatFinanceDate } from "../lib/financeFormat";
 import { financeErrorKey, financeServerMessages } from "../lib/financeErrors";
 import { downloadBlob } from "../lib/downloadBlob";
+import { csvBlobToXlsx, xlsxFileName } from "../lib/csvToXlsx";
 import { toApiDate } from "../lib/financePeriods";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceSaleStatus } from "./FinanceSaleStatus";
@@ -35,7 +36,7 @@ export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
   const { t, i18n } = useTranslation();
   const [pageState, setPageState] = useState({ filters, page: 1 });
   const [selected, setSelected] = useState<DealerSaleLine | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<"csv" | "xlsx" | null>(null);
   const toast = useToast();
   // A filter change always returns to the first page.
   const page = pageState.filters === filters ? pageState.page : 1;
@@ -53,17 +54,24 @@ export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
   const orderLabel = (row: DealerSaleLine) =>
     row.orderNumber ?? t("dealerFinance.sales.noOrderNumber", { id: row.orderId });
 
-  const exportCsv = async () => {
-    setExporting(true);
+  // Both formats come from the same backend export, so they always hold the same rows.
+  const exportSales = async (format: "csv" | "xlsx") => {
+    setExporting(format);
     try {
       const { blob, fileName } = await dealerFinanceApi.exportSales(scope, filters);
-      downloadBlob(blob, fileName ?? `dealer-sales-${toApiDate(new Date())}.csv`);
+      const csvName = fileName ?? `dealer-sales-${toApiDate(new Date())}.csv`;
+      if (format === "xlsx") {
+        const workbook = await csvBlobToXlsx(blob, i18n.dir() === "rtl");
+        downloadBlob(workbook, xlsxFileName(fileName, csvName));
+      } else {
+        downloadBlob(blob, csvName);
+      }
       toast.success(t("dealerFinance.sales.exported"));
     } catch (error) {
       const messages = financeServerMessages(error);
       toast.error(messages[0] ?? t(financeErrorKey(error)));
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -140,16 +148,32 @@ export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
               })
             : ""}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={exporting || !enabled || query.data?.sales.totalCount === 0}
-          onClick={() => void exportCsv()}
-        >
-          <Download aria-hidden className="size-4" />
-          {exporting ? t("dealerFinance.sales.exporting") : t("dealerFinance.sales.export")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exporting !== null || !enabled || query.data?.sales.totalCount === 0}
+            onClick={() => void exportSales("xlsx")}
+          >
+            <FileSpreadsheet aria-hidden className="size-4" />
+            {exporting === "xlsx"
+              ? t("dealerFinance.sales.exporting")
+              : t("dealerFinance.sales.exportExcel")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={exporting !== null || !enabled || query.data?.sales.totalCount === 0}
+            onClick={() => void exportSales("csv")}
+          >
+            <Download aria-hidden className="size-4" />
+            {exporting === "csv"
+              ? t("dealerFinance.sales.exporting")
+              : t("dealerFinance.sales.export")}
+          </Button>
+        </div>
       </div>
 
       {query.isError ? (

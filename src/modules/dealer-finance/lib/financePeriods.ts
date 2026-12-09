@@ -33,6 +33,14 @@ export function isDateRangeValid(from?: string, to?: string): boolean {
 }
 
 /** First day of the current local month → today (inclusive). */
+/** The calendar day before an API date (`YYYY-MM-DD`), or `null` if invalid. */
+export function previousApiDay(value: string): string | null {
+  if (!isApiDate(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const previous = new Date(Date.UTC(year, month - 1, day - 1));
+  return previous.toISOString().slice(0, 10);
+}
+
 export function currentMonthRange(now = new Date()): { from: string; to: string } {
   return {
     from: toApiDate(new Date(now.getFullYear(), now.getMonth(), 1)),

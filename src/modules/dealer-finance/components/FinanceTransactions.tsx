@@ -2,7 +2,9 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, History } from "lucide-react";
 import {
+  ProviderCard,
   ProviderDataView,
+  ProviderSkeleton,
   ProviderEmptyState,
   ProviderSelect,
   ProviderStatusPill,
@@ -18,7 +20,10 @@ import {
   type FinanceFilters,
   type FinanceScope,
 } from "../types";
-import { useAccountTransactionsQuery } from "../hooks/useDealerFinanceQueries";
+import {
+  useAccountPeriodBalancesQuery,
+  useAccountTransactionsQuery,
+} from "../hooks/useDealerFinanceQueries";
 import { formatFinanceCount, formatFinanceDateTime } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceErrorPanel } from "./FinanceErrorPanel";
@@ -82,6 +87,12 @@ export function FinanceTransactions({
     enabled,
   );
   const rows = query.data?.items ?? [];
+  // Period statement from the ledger: balance before `from` and after `to`.
+  const balances = useAccountPeriodBalancesQuery(
+    scope,
+    { from: filters.from, to: filters.to },
+    enabled,
+  );
 
   const open = (row: AccountTransaction) => {
     const target = rowTarget(row);
@@ -175,9 +186,49 @@ export function FinanceTransactions({
           />
         </div>
       </div>
-      <p className="text-xs text-[var(--color-muted)]">
-        {t("dealerFinance.transactions.balanceAfterHint")}
-      </p>
+      <ProviderCard
+        aria-label={t("dealerFinance.transactions.periodTitle")}
+        aria-busy={balances.isFetching}
+      >
+        {balances.isError ? (
+          <p role="alert" className="text-sm text-[var(--color-muted)]">
+            {t("dealerFinance.transactions.periodUnavailable")}
+          </p>
+        ) : !balances.data ? (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <ProviderSkeleton key={index} variant="block" width="100%" height={44} />
+            ))}
+          </div>
+        ) : (
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["openingBalance", balances.data.opening, false],
+                ["netChange", balances.data.closing - balances.data.opening, true],
+                ["closingBalance", balances.data.closing, false],
+              ] as const
+            ).map(([key, value, signed]) => (
+              <div key={key} className="space-y-1">
+                <dt className="text-xs text-[var(--color-muted)]">
+                  {t(`dealerFinance.transactions.${key}`)}
+                </dt>
+                <dd className="text-base font-semibold text-[var(--color-ink-body)]">
+                  <FinanceMoney
+                    value={value}
+                    signed={signed}
+                    className={!signed && value < 0 ? "text-[var(--color-danger-600)]" : undefined}
+                  />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <p className="mt-3 text-xs text-[var(--color-muted)]">
+          {t("dealerFinance.transactions.periodHint")}{" "}
+          {t("dealerFinance.transactions.balanceAfterHint")}
+        </p>
+      </ProviderCard>
       {query.isError ? (
         <FinanceErrorPanel error={query.error} onRetry={() => void query.refetch()} />
       ) : (

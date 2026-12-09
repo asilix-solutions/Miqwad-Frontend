@@ -64,6 +64,7 @@ const api = load("src/modules/dealer-finance/api/dealerFinanceApi.ts");
 const periods = load("src/modules/dealer-finance/lib/financePeriods.ts");
 const form = load("src/modules/dealer-finance/lib/payoutForm.ts");
 const errors = load("src/modules/dealer-finance/lib/financeErrors.ts");
+const xlsx = load("src/modules/dealer-finance/lib/csvToXlsx.ts");
 const { dealerFinanceAr, dealerFinanceEn } = load("src/modules/dealer-finance/i18n.ts");
 
 const ok = (data) => ({
@@ -529,6 +530,49 @@ async function test(name, fn) {
     const real404 = new AppError("الطلب غير موجود", "E", 404);
     assert.deepEqual(errors.financeServerMessages(real404), ["الطلب غير موجود"]);
     assert.equal(errors.financeErrorKey(real404), "dealerFinance.errors.notFound");
+  });
+
+  await test("CSV → Excel keeps the backend's rows; numbers become numbers", () => {
+    const rows = xlsx.parseCsv(
+      '\uFEFFالتاريخ,رقم الطلب,المنتج,المبلغ\r\n2026-11-04,SEED-D2-0001,"فحمات, أمامية",110.50\r\n2026-11-05,007,"قال ""ممتاز""",-40\r\n',
+    );
+    assert.deepEqual(rows[0], ["التاريخ", "رقم الطلب", "المنتج", "المبلغ"]);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[1][2], "فحمات, أمامية");
+    assert.equal(rows[2][2], 'قال "ممتاز"');
+    const cells = xlsx.toXlsxRows(rows);
+    assert.equal(cells[0][0].fontWeight, "bold");
+    assert.equal(cells[1][3].value, 110.5);
+    assert.equal(cells[1][3].format, "#,##0.00");
+    assert.equal(cells[2][3].value, -40);
+    // Leading zeros are identifiers, not numbers.
+    assert.equal(cells[2][1].value, "007");
+    assert.equal(xlsx.xlsxFileName("dealer-sales.csv", "x.csv"), "dealer-sales.xlsx");
+  });
+
+  await test("period balances read the ledger before `from` and up to `to`", async () => {
+    assert.equal(periods.previousApiDay("2026-12-01"), "2026-11-30");
+    assert.equal(periods.previousApiDay("2026-03-01"), "2026-02-28");
+    assert.equal(periods.previousApiDay("bad"), null);
+    respond = () =>
+      ok({
+        items: [
+          { id: 5, type: 1, amount: 10, balanceAfter: 827.2, effectiveAt: "2026-11-30T00:00:00Z" },
+        ],
+        pageNumber: 1,
+        pageSize: 1,
+        totalCount: 9,
+        totalPages: 9,
+      });
+    const value = await api.dealerFinanceApi.balanceAsOf({ kind: "dealer" }, "2026-11-30");
+    assert.equal(value, 827.2);
+    assert.equal(calls[0].url, "/financial-accounts/me/transactions");
+    assert.equal(calls[0].config.params.to, "2026-11-30");
+    assert.equal(calls[0].config.params.from, undefined);
+    assert.equal(calls[0].config.params.type, undefined);
+    assert.equal(calls[0].config.params.pageSize, 1);
+    respond = () => ok({ items: [], pageNumber: 1, pageSize: 1, totalCount: 0, totalPages: 0 });
+    assert.equal(await api.dealerFinanceApi.balanceAsOf({ kind: "dealer" }, "2026-08-31"), 0);
   });
 
   await test("ar/en dealerFinance dictionaries have identical keys", () => {

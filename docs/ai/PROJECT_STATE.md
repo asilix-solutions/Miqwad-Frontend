@@ -3,6 +3,22 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Accountant feedback on finance screens, 2026-12-09
+
+- Branch `feat/finance-accountant-feedback` from `origin/main` `b9b0592`.
+- Feedback: multi-select filters, Excel + PDF export, search by voucher number,
+  statement by any date range. Only what the API supports correctly was built;
+  the rest is a backend request (`/mnt/project-files/dealer-finance/backend-requests-accountant-feedback.md`).
+- Built: sales "Export Excel" converts the backend CSV to a real `.xlsx`
+  (`lib/csvToXlsx.ts`, `write-excel-file` loaded on demand, RTL, numeric cells);
+  Transactions tab shows opening / net change / closing balance of the selected
+  range from the ledger (`balanceAsOf` = newest `balanceAfter` with `to`, pageSize 1).
+- Backend needed: `status`/`type` arrays, sales PDF, `search` on payouts /
+  transactions / sales, statement `from`/`to` (+ PDF).
+- Validation: typecheck, build, focused ESLint/Prettier, `check-dealer-finance` 25/25;
+  Playwright with mocked API: real `.xlsx` download (RTL, numeric cells), period
+  balances render (Dec: 827.20 → 998.30). Not live-verified.
+
 ## Current work — Financial accounts API alignment, 2026-12-09
 
 - Branch `feat/financial-accounts-api` from `origin/main` `312f8e6`.
