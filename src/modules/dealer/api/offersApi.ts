@@ -26,11 +26,13 @@
  *   - CREATE + UPDATE share ONE DTO: `{ title, startDate, endDate, items:[
  *     { providerServiceId:number, discountAmount:number } ] }`.
  *   - `providerId` and all computed fields are OMITTED (server infers / fills).
- *   - Dates are sent BARE-LOCAL — no 'Z', no offset (isolated in `toBareLocal`).
+ *   - Dates are sent as UTC ISO 8601 with 'Z' (Discount API guide, 2026-12-09;
+ *     isolated in `localDayToUtcIso`).
  *   - PUT is a FULL REPLACE of `items`; the mutation response echoes a stale
  *     ghost of removed lines, so callers MUST re-GET (via query invalidation)
  *     and never render items from the write response.
- *   - DELETE is hard (`200` then `404`).
+ *   - DELETE is a soft delete: the discount stops appearing anywhere
+ *     (guide 2026-12-09).
  */
 import { apiClient } from "@shared/lib/axios";
 import { AppError } from "@shared/types/api";
@@ -121,23 +123,27 @@ function toUtcIso(value: string | null): string | null {
 }
 
 /**
- * Normalise a form date to the BARE-LOCAL string the write endpoints expect:
- * `"2026-09-05T00:00:00"` — NO trailing 'Z', NO offset. The backend stores and
- * returns the value verbatim. Accepts either a `YYYY-MM-DD` date-input value or
- * a fuller ISO string (only the date portion is used; time is pinned to
- * midnight, matching the probe).
+ * A `YYYY-MM-DD` form date → UTC ISO 8601 (Discount API guide: "Use UTC
+ * values"). The discount runs from the start of the dealer's chosen first day
+ * to the end of the chosen last day, in the dealer's own time zone, so a
+ * one-day discount (same start and end date) is valid (start < end).
  */
-function toBareLocal(value: string): string {
-  const datePart = value.slice(0, 10);
-  return `${datePart}T00:00:00`;
+function localDayToUtcIso(value: string, edge: "start" | "end"): string {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const date =
+    edge === "start"
+      ? new Date(year, month - 1, day, 0, 0, 0, 0)
+      : new Date(year, month - 1, day, 23, 59, 59, 0);
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 /** Build the confirmed write DTO — only the fields the probe accepted. */
 function toWriteBody(payload: OfferWritePayload) {
   return {
-    title: payload.title,
-    startDate: toBareLocal(payload.startDate),
-    endDate: toBareLocal(payload.endDate),
+    // Optional on the backend (max 250); omit instead of sending "".
+    title: payload.title?.trim() || undefined,
+    startDate: localDayToUtcIso(payload.startDate, "start"),
+    endDate: localDayToUtcIso(payload.endDate, "end"),
     items: payload.items.map((line) => ({
       providerServiceId: Number(line.providerServiceId),
       discountAmount: line.discountAmount,

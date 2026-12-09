@@ -19,7 +19,8 @@
  */
 import { z } from "zod";
 
-const TITLE_MAX = 150;
+/** Discount API guide (2026-12-09): title is optional, at most 250 characters. */
+const TITLE_MAX = 250;
 
 /** One discount line in the form. */
 export const offerLineSchema = z.object({
@@ -33,11 +34,7 @@ export const offerLineSchema = z.object({
 
 export const offerFormSchema = z
   .object({
-    title: z
-      .string()
-      .trim()
-      .min(1, "dealer.offers.form.validation.titleRequired")
-      .max(TITLE_MAX, "dealer.offers.form.validation.titleMax"),
+    title: z.string().trim().max(TITLE_MAX, "dealer.offers.form.validation.titleMax"),
     startDate: z.string().min(1, "dealer.offers.form.validation.startRequired"),
     endDate: z.string().min(1, "dealer.offers.form.validation.endRequired"),
     items: z
@@ -45,7 +42,8 @@ export const offerFormSchema = z
       .min(1, "dealer.offers.form.validation.itemsMin"),
   })
   .refine(
-    (v) => !v.startDate || !v.endDate || v.endDate > v.startDate,
+    // Same-day is valid: it runs from the start to the end of that day.
+    (v) => !v.startDate || !v.endDate || v.endDate >= v.startDate,
     {
       message: "dealer.offers.form.validation.endAfterStart",
       path: ["endDate"],

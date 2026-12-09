@@ -50,9 +50,13 @@ const emptyLine = (): OfferFormValues["items"][number] => ({
   discountAmount: Number.NaN,
 });
 
-/** `YYYY-MM-DD` slice of a (UTC-normalised) ISO string, for date-input prefill. */
+/** UTC ISO → the dealer's local `YYYY-MM-DD`, for date-input prefill. */
 function toDateInputValue(iso: string): string {
-  return iso ? iso.slice(0, 10) : "";
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function OfferFormDialog({ mode, offer, open, onOpenChange }: Props) {
@@ -225,7 +229,7 @@ export function OfferFormDialog({ mode, offer, open, onOpenChange }: Props) {
         {/* Title */}
         <ProviderInput
           id="offer-title"
-          label={`${t("dealer.offers.form.titleLabel")} *`}
+          label={t("dealer.offers.form.titleLabel")}
           placeholder={t("dealer.offers.form.titlePlaceholder")}
           leadingIcon={<Tag className="h-4 w-4" aria-hidden />}
           error={errors.title ? t(errors.title.message!) : undefined}
