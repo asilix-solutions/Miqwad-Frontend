@@ -554,6 +554,24 @@ export const dealerFinanceApi = {
     return parse(pageSchema(transactionSchema), data);
   },
 
+  /**
+   * Account balance at the end of a day (or now, without one): `balanceAfter`
+   * of the newest transaction on or before it (it counts every transaction,
+   * guide §3.10), or 0 when the account has none yet.
+   */
+  async balanceAsOf(
+    scope: FinanceScope,
+    day: string | undefined,
+    signal?: AbortSignal,
+  ): Promise<number> {
+    const page = await dealerFinanceApi.transactions(
+      scope,
+      { to: day, pageNumber: 1, pageSize: 1 },
+      signal,
+    );
+    return page.items[0]?.balanceAfter ?? 0;
+  },
+
   /** Admin only — accounts payable, oldest unpaid first, then highest balance. */
   async dealersToPay(
     page: { pageNumber: number; pageSize: number },

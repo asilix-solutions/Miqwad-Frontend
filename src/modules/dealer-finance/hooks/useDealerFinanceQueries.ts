@@ -6,6 +6,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { dealerFinanceApi } from "../api/dealerFinanceApi";
+import { previousApiDay } from "../lib/financePeriods";
 import type {
   DealerTrendGrouping,
   FinanceFilters,
@@ -145,6 +146,31 @@ export function useAccountTransactionsQuery(
   return useQuery({
     queryKey: [...key, "transactions", params],
     queryFn: ({ signal }) => dealerFinanceApi.transactions(scope, params, signal),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Opening (end of the day before `from`) and closing (end of `to`) balances of
+ * a period, from the ledger itself. With no `from`, the opening balance is 0.
+ */
+export function useAccountPeriodBalancesQuery(
+  scope: FinanceScope,
+  period: { from?: string; to?: string },
+  enabled = true,
+) {
+  const key = useScopeKey(scope);
+  return useQuery({
+    queryKey: [...key, "periodBalances", period.from, period.to],
+    queryFn: async ({ signal }) => {
+      const openingDay = period.from ? previousApiDay(period.from) : null;
+      const [opening, closing] = await Promise.all([
+        openingDay ? dealerFinanceApi.balanceAsOf(scope, openingDay, signal) : Promise.resolve(0),
+        dealerFinanceApi.balanceAsOf(scope, period.to, signal),
+      ]);
+      return { opening, closing };
+    },
     enabled,
     placeholderData: keepPreviousData,
   });
