@@ -533,7 +533,7 @@ export const router = createBrowserRouter([
                         },
                       },
                       {
-                        path: "offers",
+                        path: "discounts",
                         async lazy() {
                           const { DealerOffersPage } =
                             await import("@modules/dealer/pages/DealerOffersPage");
@@ -541,12 +541,17 @@ export const router = createBrowserRouter([
                         },
                       },
                       {
-                        path: "offers/:offerId",
+                        path: "discounts/:offerId",
                         async lazy() {
                           const { DealerOfferDetailPage } =
                             await import("@modules/dealer/pages/DealerOfferDetailPage");
                           return { Component: DealerOfferDetailPage };
                         },
+                      },
+                      // "Offers" became "Discounts" (2026-12-09); keep old links working.
+                      {
+                        path: "offers/*",
+                        element: <Navigate to="/provider/dealer/discounts" replace />,
                       },
                       {
                         path: "dues",

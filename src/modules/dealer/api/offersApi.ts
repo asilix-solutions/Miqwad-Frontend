@@ -4,11 +4,11 @@
  * Dealer Offers API client — READ ONLY (Stage 1 of a staged build).
  *
  * Endpoint truth is from LIVE GET probes, NOT Swagger:
- *   - `GET /api/Offers` is TOKEN-SCOPED — it returns only the logged-in
+ *   - `GET /api/Discounts` is TOKEN-SCOPED — it returns only the logged-in
  *     dealer's offers, so this is the dealer's "my offers" management list.
- *     We deliberately do NOT touch `/api/Offers/provider/{id}` or
- *     `/api/Offers/active` (those are un-scoped discovery endpoints).
- *   - `GET /api/Offers/{id}` — same `OfferResponseDto` shape as a list row.
+ *     We deliberately do NOT touch `/api/Discounts/provider/{id}` or
+ *     `/api/Discounts/active` (those are un-scoped discovery endpoints).
+ *   - `GET /api/Discounts/{id}` — same `OfferResponseDto` shape as a list row.
  *
  * Envelope: `{ success, message, data:{ items[], pageNumber, pageSize,
  * totalCount, totalPages }, errors }`. The `unwrap` + `fromRawPage` helpers
@@ -26,11 +26,13 @@
  *   - CREATE + UPDATE share ONE DTO: `{ title, startDate, endDate, items:[
  *     { providerServiceId:number, discountAmount:number } ] }`.
  *   - `providerId` and all computed fields are OMITTED (server infers / fills).
- *   - Dates are sent BARE-LOCAL — no 'Z', no offset (isolated in `toBareLocal`).
+ *   - Dates are sent as UTC ISO 8601 with 'Z' (Discount API guide, 2026-12-09;
+ *     isolated in `localDayToUtcIso`).
  *   - PUT is a FULL REPLACE of `items`; the mutation response echoes a stale
  *     ghost of removed lines, so callers MUST re-GET (via query invalidation)
  *     and never render items from the write response.
- *   - DELETE is hard (`200` then `404`).
+ *   - DELETE is a soft delete: the discount stops appearing anywhere
+ *     (guide 2026-12-09).
  */
 import { apiClient } from "@shared/lib/axios";
 import { AppError } from "@shared/types/api";
@@ -43,7 +45,7 @@ import type {
   OfferWritePayload,
 } from "../types";
 
-// ── Raw wire contract (GET /api/Offers — confirmed via live probe) ───────────
+// ── Raw wire contract (GET /api/Discounts — confirmed via live probe) ───────────
 
 interface RawOfferItem {
   id: number;
@@ -76,6 +78,13 @@ interface RawOffersPage {
 }
 
 const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * Backend resource for dealer discounts ("الخصومات"). The backend renamed
+ * `/api/Offers` to `/api/Discounts` (Swagger, 2026-12-09) with the same DTOs;
+ * the old path no longer answers, which caused "تعذّر تحميل العروض".
+ */
+const DISCOUNTS_PATH = "/Discounts";
 
 // ── Envelope + page helpers (mirrored from dealerApi.ts) ─────────────────────
 
@@ -114,23 +123,27 @@ function toUtcIso(value: string | null): string | null {
 }
 
 /**
- * Normalise a form date to the BARE-LOCAL string the write endpoints expect:
- * `"2026-09-05T00:00:00"` — NO trailing 'Z', NO offset. The backend stores and
- * returns the value verbatim. Accepts either a `YYYY-MM-DD` date-input value or
- * a fuller ISO string (only the date portion is used; time is pinned to
- * midnight, matching the probe).
+ * A `YYYY-MM-DD` form date → UTC ISO 8601 (Discount API guide: "Use UTC
+ * values"). The discount runs from the start of the dealer's chosen first day
+ * to the end of the chosen last day, in the dealer's own time zone, so a
+ * one-day discount (same start and end date) is valid (start < end).
  */
-function toBareLocal(value: string): string {
-  const datePart = value.slice(0, 10);
-  return `${datePart}T00:00:00`;
+function localDayToUtcIso(value: string, edge: "start" | "end"): string {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  const date =
+    edge === "start"
+      ? new Date(year, month - 1, day, 0, 0, 0, 0)
+      : new Date(year, month - 1, day, 23, 59, 59, 0);
+  return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
 /** Build the confirmed write DTO — only the fields the probe accepted. */
 function toWriteBody(payload: OfferWritePayload) {
   return {
-    title: payload.title,
-    startDate: toBareLocal(payload.startDate),
-    endDate: toBareLocal(payload.endDate),
+    // Optional on the backend (max 250); omit instead of sending "".
+    title: payload.title?.trim() || undefined,
+    startDate: localDayToUtcIso(payload.startDate, "start"),
+    endDate: localDayToUtcIso(payload.endDate, "end"),
     items: payload.items.map((line) => ({
       providerServiceId: Number(line.providerServiceId),
       discountAmount: line.discountAmount,
@@ -185,7 +198,7 @@ export const offersApi = {
   listMyOffers: async (
     params: DealerOffersListParams = {},
   ): Promise<PaginatedResponse<Offer>> => {
-    const { data } = await apiClient.get<ApiEnvelope<RawOffersPage | null>>("/Offers", {
+    const { data } = await apiClient.get<ApiEnvelope<RawOffersPage | null>>(DISCOUNTS_PATH, {
       params: {
         PageNumber: params.pageNumber ?? 1,
         PageSize: params.pageSize ?? DEFAULT_PAGE_SIZE,
@@ -197,34 +210,34 @@ export const offersApi = {
 
   /** Single offer by id (same DTO as a list row). */
   getOffer: async (id: string): Promise<Offer> => {
-    const { data } = await apiClient.get<ApiEnvelope<RawOffer>>(`/Offers/${id}`);
+    const { data } = await apiClient.get<ApiEnvelope<RawOffer>>(`${DISCOUNTS_PATH}/${id}`);
     return adaptOffer(unwrap(data));
   },
 
   /**
-   * Create an offer (`POST /api/Offers`). The response is adapted and returned
+   * Create an offer (`POST /api/Discounts`). The response is adapted and returned
    * for convenience, but callers MUST NOT render items from it — it can echo a
    * stale ghost. Re-GET via query invalidation instead.
    */
   createOffer: async (payload: OfferWritePayload): Promise<Offer> => {
-    const { data } = await apiClient.post<ApiEnvelope<RawOffer>>("/Offers", toWriteBody(payload));
+    const { data } = await apiClient.post<ApiEnvelope<RawOffer>>(DISCOUNTS_PATH, toWriteBody(payload));
     return adaptOffer(unwrap(data));
   },
 
   /**
-   * Update an offer (`PUT /api/Offers/{id}`) — FULL REPLACE, always send the
+   * Update an offer (`PUT /api/Discounts/{id}`) — FULL REPLACE, always send the
    * complete `items` array. Same ghost-response caveat as `createOffer`.
    */
   updateOffer: async (id: string, payload: OfferWritePayload): Promise<Offer> => {
     const { data } = await apiClient.put<ApiEnvelope<RawOffer>>(
-      `/Offers/${id}`,
+      `${DISCOUNTS_PATH}/${id}`,
       toWriteBody(payload),
     );
     return adaptOffer(unwrap(data));
   },
 
-  /** Hard-delete an offer (`DELETE /api/Offers/{id}`). */
+  /** Hard-delete an offer (`DELETE /api/Discounts/{id}`). */
   deleteOffer: async (id: string): Promise<void> => {
-    await apiClient.delete(`/Offers/${id}`);
+    await apiClient.delete(`${DISCOUNTS_PATH}/${id}`);
   },
 };

@@ -3,7 +3,7 @@
  *
  * Dealer offers list — READ-ONLY (Stage 1 of a staged build).
  *
- * `GET /api/Offers` is token-scoped, so every row belongs to the logged-in
+ * `GET /api/Discounts` is token-scoped, so every row belongs to the logged-in
  * dealer — no client-side owner filter. Search is a client-side filter over
  * the fetched page (offer title + any line's service name). Pagination uses
  * the same inline prev/next pattern as `DealerOrdersPage` (there is no shared

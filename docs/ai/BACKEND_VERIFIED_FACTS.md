@@ -1074,3 +1074,23 @@ ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi
 **Re-verification trigger:** first live GET with a dealer and an admin token
 against dealer 33's expected figures; check that `Content-Disposition` is exposed
 cross-origin in production (CSV and PDF filenames fall back if not).
+
+---
+
+## Dealer discounts (formerly Offers) — 2026-12-09
+
+- Live Swagger (shared by the owner): `GET/POST /api/Discounts`, `GET/PUT/DELETE
+  /api/Discounts/{id}`, `GET /api/Discounts/active`, `GET /api/Discounts/provider/{providerId}`.
+  Same DTOs as the old `/api/Offers` (`title, startDate, endDate, items[{providerServiceId,
+  discountAmount}]`); list supports the standard paging/sort/filter query params.
+  `/api/Offers` no longer serves the dealer list.
+- Backend "Discount API guide" (2026-12-09, document, not live-probed): route
+  `/api/discounts`; flat SAR `discountAmount` per item (not %); `title` optional,
+  max 250, no description; `startDate`/`endDate` are UTC ISO and `startDate <
+  endDate`; items must be the dealer's own active services, no duplicates;
+  `pageSize` default 10, max 100; DELETE is a soft delete; PUT soft-deletes
+  removed items, updates kept ones, adds new ones; errors in `errors[]`
+  (400/401/404/409, 201 on create); `/active` is anonymous. Storefront uses
+  `/api/public/discounts` with `activeDiscount {name, discountAmount}`, final
+  price `max(0, price - discountAmount)`; `/api/public/offers` and the `offer`
+  field are deprecated.

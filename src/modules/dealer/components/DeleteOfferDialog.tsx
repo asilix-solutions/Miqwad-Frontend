@@ -1,7 +1,7 @@
 /**
  * @file DeleteOfferDialog.tsx
  *
- * Danger-confirm dialog for hard-deleting a dealer offer (`DELETE /api/Offers/
+ * Danger-confirm dialog for hard-deleting a dealer offer (`DELETE /api/Discounts/
  * {id}` — `200` then `404`). Shows the offer title in the message, calls
  * `useDeleteOffer` (which invalidates the list + detail keys), toasts, then
  * closes. `onDeleted` lets the detail page navigate back to the list.

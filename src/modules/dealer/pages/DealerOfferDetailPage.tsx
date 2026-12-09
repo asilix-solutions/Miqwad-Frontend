@@ -3,7 +3,7 @@
  *
  * Dealer offer detail — READ-ONLY (Stage 1). A dedicated page (not a dialog)
  * because the discount-line breakdown is a table that deserves room and a
- * shareable URL. Backed by `GET /api/Offers/{id}`.
+ * shareable URL. Backed by `GET /api/Discounts/{id}`.
  *
  * Header: title + derived status pill + date window. Body: the fixed-SAR
  * discount lines — service name, original price, discount, final price (all
@@ -76,7 +76,7 @@ export function DealerOfferDetailPage() {
               <RotateCw className="me-2 h-4 w-4" aria-hidden />
               {t("common.retry")}
             </Button>
-            <Link to="/provider/dealer/offers">
+            <Link to="/provider/dealer/discounts">
               <Button variant="ghost">
                 <BackArrow className="me-2 h-4 w-4" aria-hidden />
                 {t("dealer.offers.backToOffers")}
@@ -139,7 +139,7 @@ export function DealerOfferDetailPage() {
   return (
     <div className="space-y-6">
       <Link
-        to="/provider/dealer/offers"
+        to="/provider/dealer/discounts"
         className="inline-flex items-center gap-1.5 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink-body)]"
       >
         <BackArrow className="h-4 w-4" aria-hidden />
@@ -183,7 +183,7 @@ export function DealerOfferDetailPage() {
           offer={offer}
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
-          onDeleted={() => navigate("/provider/dealer/offers")}
+          onDeleted={() => navigate("/provider/dealer/discounts")}
         />
       )}
 

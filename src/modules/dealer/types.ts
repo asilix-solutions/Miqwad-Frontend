@@ -102,13 +102,13 @@ export interface DealerOrdersListParams {
   orderType?: number;
 }
 
-// ── Offers (LIVE /api/Offers — token-scoped to the logged-in dealer) ─────────
+// ── Offers (LIVE /api/Discounts — token-scoped to the logged-in dealer) ─────────
 
 /**
  * A dealer "offer" is a titled, date-windowed bundle of 1..N fixed-SAR
  * discount lines. There is NO percentage, store-wide, or category discount —
- * do not add any. Backed by the token-scoped `GET /api/Offers` (list) and
- * `GET /api/Offers/{id}` (detail); the two responses share this shape.
+ * do not add any. Backed by the token-scoped `GET /api/Discounts` (list) and
+ * `GET /api/Discounts/{id}` (detail); the two responses share this shape.
  *
  * `providerId` / `providerName` are returned by the API but the dealer UI
  * never needs them (the server infers the owner from the JWT) — kept here
@@ -171,21 +171,23 @@ export interface OfferLineInput {
 }
 
 /**
- * The single request DTO shared by CREATE (`POST /api/Offers`) and UPDATE
- * (`PUT /api/Offers/{id}`) — confirmed by the Stage-2 write-probe.
+ * The single request DTO shared by CREATE (`POST /api/Discounts`) and UPDATE
+ * (`PUT /api/Discounts/{id}`) — confirmed by the Stage-2 write-probe.
  *
  *   - `providerId` is OMITTED — the server infers the owner from the JWT.
  *   - `originalPrice` / `discountedPrice` / `isActive` are OMITTED —
  *     server-computed.
- *   - Dates are sent BARE-LOCAL (no `Z`, no offset), e.g.
- *     `"2026-09-05T00:00:00"` — the api layer's `toBareLocal` does this.
+ *   - Dates are sent as UTC ISO 8601 (`...Z`), per the Discount API guide
+ *     (2026-12-09): the dealer's local start-of-day / end-of-day.
+ *   - `title` is optional (max 250); there is no description field.
  *   - PUT is a FULL REPLACE of `items` — always send the complete array.
  */
 export interface OfferWritePayload {
-  title: string;
-  /** `YYYY-MM-DD` from the form; normalised to bare-local in the api layer. */
+  /** Optional; omitted from the request when empty. */
+  title?: string;
+  /** `YYYY-MM-DD` from the form; sent as the local day's start in UTC. */
   startDate: string;
-  /** `YYYY-MM-DD` from the form; normalised to bare-local in the api layer. */
+  /** `YYYY-MM-DD` from the form; sent as the local day's end in UTC. */
   endDate: string;
   items: OfferLineInput[];
 }
