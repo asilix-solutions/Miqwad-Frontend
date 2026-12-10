@@ -1,13 +1,14 @@
 /**
  * @file AddUserDialog.tsx
  * @description Type-first "Add User" flow for the admin Users page.
- * Step 1 picks the user type (client/workshop/dealer/scrapyard); step 2
- * renders the matching field set. Validation runs against the discriminated
+ * Step 1 picks the user type (client/workshop/scrapyard); step 2
+ * renders the matching field set. Dealers are created on their own live
+ * page (AdminAddDealerPage, "Add dealer" button) because the backend needs
+ * the full business/tax/address/bank details for them. Validation runs against the discriminated
  * `userSchema` — the single source of truth shared with the API/mock layer.
- * All three provider subtypes now share `CategoryMultiSelectTree` for their
+ * Both provider subtypes share `CategoryMultiSelectTree` for their
  * "specialty" picker, each scoped to its own providerType: workshop keeps its
- * free-text specialization + workingHours alongside the tree; dealer uses the
- * tree only (no free text — a real closed taxonomy exists); scrapyard shows
+ * free-text specialization + workingHours alongside the tree; scrapyard shows
  * BOTH the category tree (part categories) and the ScrapVehicleBrand
  * multi-select (vehicle makes) — orthogonal concerns that coexist.
  *
@@ -25,7 +26,7 @@ import { useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { User, Wrench, Store, Recycle } from "lucide-react";
+import { User, Wrench, Recycle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -82,7 +83,6 @@ const resolver = zodResolver(userSchema) as unknown as Resolver<AddUserFormShape
 const TYPE_OPTIONS: { value: UserType; icon: typeof User; labelKey: string }[] = [
   { value: "client", icon: User, labelKey: "superAdmin.users.create.types.client" },
   { value: "workshop", icon: Wrench, labelKey: "superAdmin.users.create.types.workshop" },
-  { value: "dealer", icon: Store, labelKey: "superAdmin.users.create.types.dealer" },
   { value: "scrapyard", icon: Recycle, labelKey: "superAdmin.users.create.types.scrapyard" },
 ];
 
@@ -107,9 +107,6 @@ function defaultValuesFor(type: UserType): AddUserFormShape {
   };
   if (type === "workshop") {
     return { ...base, specialization: "", workingHours: "" };
-  }
-  if (type === "dealer") {
-    return base;
   }
   return { ...base, brandSpecialization: [] };
 }
@@ -381,21 +378,6 @@ export function AddUserDialog({ open, onOpenChange }: Props) {
                       <Input id="workingHours" {...register("workingHours")} disabled={isPending} />
                     </div>
                   </>
-                )}
-
-                {selectedType === "dealer" && (
-                  <div className="space-y-2">
-                    <Label>
-                      {t("superAdmin.users.form.categories")} ({t("common.optional")})
-                    </Label>
-                    <CategoryMultiSelectTree
-                      categories={categoriesQ.data ?? []}
-                      value={categoryIds}
-                      onChange={(ids) => setValue("categoryIds", ids, { shouldValidate: true })}
-                      providerType={toProviderType("dealer")}
-                      disabled={isPending}
-                    />
-                  </div>
                 )}
 
                 {selectedType === "scrapyard" && (

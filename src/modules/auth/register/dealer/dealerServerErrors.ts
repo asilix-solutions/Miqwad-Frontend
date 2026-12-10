@@ -1,5 +1,7 @@
 /**
- * @file Maps POST /api/auth/register/dealer error responses onto the wizard.
+ * @file Maps dealer-form error responses onto the wizard. Used by the
+ * public signup (POST /api/auth/register/dealer) and the admin "Add dealer"
+ * page (POST /api/Users, role 2), which share one error envelope.
  *
  * Backend contract (Dec 2026):
  *  - 400 validation → `errors`: FLAT list of already-localized strings
@@ -15,9 +17,10 @@
 
 import { AppError } from "@shared/types/api";
 import {
-  DEALER_REVIEW_STEP_INDEX,
+  DEALER_STEPS,
   dealerStepOfField,
   type DealerFieldName,
+  type DealerStepDefinition,
 } from "./dealerRegisterSchema";
 
 /**
@@ -55,17 +58,20 @@ export function matchDealerFieldFromMessage(message: string): DealerFieldName | 
 export interface DealerServerErrorResolution {
   /** Every server message, verbatim, for the error summary. */
   messages: string[];
-  /** Messages that could be tied to a field (first message per field). */
+  /** Messages tied to a field shown in this form (first message per field). */
   fieldErrors: Array<{ field: DealerFieldName; message: string }>;
   /**
    * Step the user should be moved to: the earliest step holding a matched
-   * field, else the review step (where submit happened).
+   * field, else the last (review) step, where submit happened.
    */
   targetStep: number;
   status: number | undefined;
 }
 
-export function resolveDealerServerError(err: unknown): DealerServerErrorResolution {
+export function resolveDealerServerError(
+  err: unknown,
+  steps: ReadonlyArray<DealerStepDefinition> = DEALER_STEPS,
+): DealerServerErrorResolution {
   const status = err instanceof AppError ? err.status : undefined;
   const list = err instanceof AppError && err.errors && err.errors.length > 0 ? err.errors : null;
 
@@ -76,14 +82,20 @@ export function resolveDealerServerError(err: unknown): DealerServerErrorResolut
   const fieldErrors: DealerServerErrorResolution["fieldErrors"] = [];
   for (const message of messages) {
     const field = matchDealerFieldFromMessage(message);
-    if (field && !fieldErrors.some((e) => e.field === field)) {
+    // A field this form doesn't show (e.g. password on the admin form) is
+    // left to the summary only.
+    if (
+      field &&
+      dealerStepOfField(field, steps) >= 0 &&
+      !fieldErrors.some((e) => e.field === field)
+    ) {
       fieldErrors.push({ field, message });
     }
   }
 
   const targetStep = fieldErrors.length
-    ? Math.min(...fieldErrors.map((e) => dealerStepOfField(e.field)))
-    : DEALER_REVIEW_STEP_INDEX;
+    ? Math.min(...fieldErrors.map((e) => dealerStepOfField(e.field, steps)))
+    : steps.length - 1;
 
   return { messages, fieldErrors, targetStep, status };
 }

@@ -241,6 +241,37 @@ Refetch/invalidate instead of depending on a rich mutation payload.
 
 ---
 
+### 3.4 Admin create user — Dealer (owner-provided contract, 2026-12-10 — NOT yet live-probed)
+
+`POST /api/Users` (admin bearer token; others 401/403). `201` →
+`{ success: true, message, data: { id, fullName, email, ... } }`. No password:
+the backend emails the new user a welcome message with a set-password link.
+
+For `role: 2` (Dealer) the nested `dealer` object is REQUIRED (400 without it):
+
+```text
+fullName (req, ≤100) · email (req, ≤150) · phoneNumber (opt, 009665XXXXXXXX)
+identityNumber (opt, ≤20; spelled correctly here) · role: 2
+dealer: companyName (≤200) · commercialRegister (^\d{10}$)
+        taxRegistrationStatus (1 Registered | 2 Not registered)
+        vatNumber (^3\d{13}3$, only when 1; ignored when 2)
+        city (≤100) · district (≤100) · street (≤150)
+        buildingNumber (^\d{4}$) · postalCode (^\d{5}$) · additionalNumber (^\d{4}$)
+        bankName (≤100) · bankAccountHolderName (≤200) · iban (^SA\d{22}$)
+```
+
+- Dealers: do NOT send top-level `address` / `city` (backend builds them from
+  the national address). Other roles: never send `dealer` (ignored).
+- Errors: 400 `errors` = flat list of localized strings; 400 business rule
+  (dealer missing, VAT missing while Registered) and 409 conflict (email,
+  phone, company name, VAT number, commercial register) → `message`.
+  Language follows `Accept-Language`.
+- Frontend: `adminApi.createDealer` + `/admin/users/new-dealer`.
+- Admin cannot edit dealer business/bank details yet (admin update endpoint
+  lacks these fields).
+
+---
+
 ## 4. Provider Profile
 
 ### 4.1 Profile image

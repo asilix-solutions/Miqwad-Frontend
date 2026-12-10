@@ -2,7 +2,7 @@ import { apiClient, rootApiClient } from "@shared/lib/axios";
 import { adaptLoginResponse, unwrapEnvelope, unwrapEnvelopeMessage } from "./auth.adapter";
 import { GENERIC_REGISTER_ROLE } from "../register/providerRole";
 import { toBackendPhone } from "../lib/phone";
-import { normalizeIban } from "../register/dealer/dealerRegisterFormat";
+import { toDealerDetailsBody } from "../register/dealer/dealerPayload";
 import type {
   ForgotPasswordRequest,
   LoginRequest,
@@ -31,9 +31,12 @@ import type {
 
 /** Shared adapter for both register endpoints' enveloped success body. */
 function adaptRegisterResponse(data: unknown): RegisterProviderResponse {
-  const result = unwrapEnvelope<{ id: string | number; fullName: string; email: string; userRole: number }>(
-    data,
-  );
+  const result = unwrapEnvelope<{
+    id: string | number;
+    fullName: string;
+    email: string;
+    userRole: number;
+  }>(data);
   return {
     id: String(result.id),
     fullName: result.fullName,
@@ -106,19 +109,7 @@ export const authApi = {
       confirmPassword: payload.confirmPassword,
       ...(identityNumber ? { identityNumber } : {}),
       termsOfServiceAccepted: payload.termsOfServiceAccepted,
-      companyName: payload.companyName.trim(),
-      commercialRegister: payload.commercialRegister.trim(),
-      taxRegistrationStatus: payload.taxRegistrationStatus,
-      ...(payload.taxRegistrationStatus === 1 ? { vatNumber: payload.vatNumber.trim() } : {}),
-      city: payload.city.trim(),
-      district: payload.district.trim(),
-      street: payload.street.trim(),
-      buildingNumber: payload.buildingNumber.trim(),
-      postalCode: payload.postalCode.trim(),
-      additionalNumber: payload.additionalNumber.trim(),
-      bankName: payload.bankName.trim(),
-      bankAccountHolderName: payload.bankAccountHolderName.trim(),
-      iban: normalizeIban(payload.iban),
+      ...toDealerDetailsBody(payload),
     });
     return adaptRegisterResponse(data);
   },

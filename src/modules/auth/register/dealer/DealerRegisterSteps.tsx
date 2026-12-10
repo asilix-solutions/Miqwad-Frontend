@@ -1,8 +1,13 @@
 /**
- * @file The five step bodies of the dealer signup wizard. Each reads the
- * wizard's RHF context; navigation lives in DealerRegisterWizard.
+ * @file The step bodies of the dealer form, shared by the public signup
+ * wizard and the admin "Add dealer" page. Each reads the wizard's RHF
+ * context; navigation lives in the page (DealerWizardActions).
+ *
+ * `variant="admin"`: no password fields (the backend emails the dealer a
+ * set-password link), phone optional, no terms checkbox.
  */
 
+import type { ReactNode } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, CircleSlash, MapPin, Pencil } from "lucide-react";
@@ -22,41 +27,53 @@ import {
   type DealerRegisterFormValues,
 } from "./dealerRegisterSchema";
 import { composeNationalAddress, formatIbanForDisplay } from "./dealerRegisterFormat";
+import type { DealerWizard } from "./useDealerWizard";
 
 const K = "auth.dealerSignup";
 
-export function DealerAccountStep() {
+export type DealerFormVariant = "signup" | "admin";
+
+export function DealerAccountStep({ variant = "signup" }: { variant?: DealerFormVariant }) {
   const { t } = useTranslation();
+  const isAdmin = variant === "admin";
   return (
     <div className="space-y-[var(--space-4)]">
       <DealerTextInput
         name="fullName"
         label={t(`${K}.account.fullName`)}
-        placeholder={t(`${K}.account.fullNamePlaceholder`)}
-        autoComplete="name"
+        placeholder={t(
+          isAdmin ? "admin.addDealer.fullNamePlaceholder" : `${K}.account.fullNamePlaceholder`,
+        )}
+        autoComplete={isAdmin ? "off" : "name"}
         maxLength={DEALER_LIMITS.fullName}
       />
       <DealerTextInput
         name="email"
         type="email"
         label={t("auth.providerSignup.emailLabel")}
-        placeholder={t("auth.providerSignup.emailPlaceholder")}
-        hint={t(`${K}.account.emailHint`)}
-        autoComplete="email"
+        placeholder={t(
+          isAdmin ? "admin.addDealer.emailPlaceholder" : "auth.providerSignup.emailPlaceholder",
+        )}
+        hint={t(isAdmin ? "admin.addDealer.emailHint" : `${K}.account.emailHint`)}
+        autoComplete={isAdmin ? "off" : "email"}
         maxLength={DEALER_LIMITS.email}
       />
-      <DealerPhoneInput label={t("auth.phoneLabel")} />
-      <DealerPasswordInput
-        name="password"
-        label={t("auth.providerSignup.passwordLabel")}
-        placeholder={t("auth.providerSignup.passwordPlaceholder")}
-        showStrength
-      />
-      <DealerPasswordInput
-        name="confirmPassword"
-        label={t("auth.register.confirmPasswordLabel")}
-        placeholder={t("auth.register.confirmPasswordPlaceholder")}
-      />
+      <DealerPhoneInput label={t("auth.phoneLabel")} optional={isAdmin} />
+      {!isAdmin && (
+        <>
+          <DealerPasswordInput
+            name="password"
+            label={t("auth.providerSignup.passwordLabel")}
+            placeholder={t("auth.providerSignup.passwordPlaceholder")}
+            showStrength
+          />
+          <DealerPasswordInput
+            name="confirmPassword"
+            label={t("auth.register.confirmPasswordLabel")}
+            placeholder={t("auth.register.confirmPasswordPlaceholder")}
+          />
+        </>
+      )}
       <DealerTextInput
         name="identityNumber"
         label={t(`${K}.account.identityNumber`)}
@@ -71,7 +88,7 @@ export function DealerAccountStep() {
 export function DealerBusinessStep({
   onTaxStatusChange,
 }: {
-  onTaxStatusChange: (status: 1 | 2) => void;
+  onTaxStatusChange: DealerWizard["setTaxStatus"];
 }) {
   const { t } = useTranslation();
   const { control, formState } = useFormContext<DealerRegisterFormValues>();
@@ -367,11 +384,17 @@ function ReviewSection({
   );
 }
 
-export function DealerReviewStep({ onEdit }: { onEdit: (step: number) => void }) {
+export function DealerReviewStep({
+  onEdit,
+  children,
+}: {
+  onEdit: (step: number) => void;
+  /** Rendered under the summary (e.g. the signup terms checkbox). */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
-  const { control, register, formState } = useFormContext<DealerRegisterFormValues>();
+  const { control } = useFormContext<DealerRegisterFormValues>();
   const v = useWatch({ control });
-  const termsError = registerFieldErrorText(formState.errors.termsOfServiceAccepted, t);
   const s = (value: string | undefined) => (value ?? "").trim();
   const registered = v.taxRegistrationStatus === TAX_STATUS_REGISTERED;
 
@@ -436,34 +459,69 @@ export function DealerReviewStep({ onEdit }: { onEdit: (step: number) => void })
         ]}
       />
 
-      <div className="pt-[var(--space-2)]">
-        <label
-          htmlFor="dealer-termsOfServiceAccepted"
-          className="flex cursor-pointer items-start gap-2"
-        >
-          <input
-            id="dealer-termsOfServiceAccepted"
-            type="checkbox"
-            aria-invalid={termsError ? true : undefined}
-            className="mt-0.5 h-4 w-4 shrink-0 rounded-[var(--radius-xs)] border-[#ECECF1] accent-[var(--color-brand-orange)]"
-            {...register("termsOfServiceAccepted")}
-          />
-          <span className="txt-caption font-main text-[#0F1222]">
-            {t("auth.register.termsLabel")}{" "}
-            <span className="font-[var(--fw-ibm-semibold)] text-[var(--color-brand-orange)] underline">
-              {t("auth.register.termsLink")}
-            </span>
-          </span>
-        </label>
-        {termsError && (
-          <p
-            role="alert"
-            className="txt-caption font-main mt-[var(--space-1)] text-start text-[#E3460F]"
-          >
-            {termsError}
-          </p>
-        )}
-      </div>
+      {children}
     </div>
   );
+}
+
+export function DealerTermsCheckbox() {
+  const { t } = useTranslation();
+  const { register, formState } = useFormContext<DealerRegisterFormValues>();
+  const termsError = registerFieldErrorText(formState.errors.termsOfServiceAccepted, t);
+  return (
+    <div className="pt-[var(--space-2)]">
+      <label
+        htmlFor="dealer-termsOfServiceAccepted"
+        className="flex cursor-pointer items-start gap-2"
+      >
+        <input
+          id="dealer-termsOfServiceAccepted"
+          type="checkbox"
+          aria-invalid={termsError ? true : undefined}
+          className="mt-0.5 h-4 w-4 shrink-0 rounded-[var(--radius-xs)] border-[#ECECF1] accent-[var(--color-brand-orange)]"
+          {...register("termsOfServiceAccepted")}
+        />
+        <span className="txt-caption font-main text-[#0F1222]">
+          {t("auth.register.termsLabel")}{" "}
+          <span className="font-[var(--fw-ibm-semibold)] text-[var(--color-brand-orange)] underline">
+            {t("auth.register.termsLink")}
+          </span>
+        </span>
+      </label>
+      {termsError && (
+        <p
+          role="alert"
+          className="txt-caption font-main mt-[var(--space-1)] text-start text-[#E3460F]"
+        >
+          {termsError}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Renders the body of the wizard's current step. */
+export function DealerStepBody({
+  wizard,
+  variant = "signup",
+}: {
+  wizard: DealerWizard;
+  variant?: DealerFormVariant;
+}) {
+  switch (wizard.stepKey) {
+    case "account":
+      return <DealerAccountStep variant={variant} />;
+    case "business":
+      return <DealerBusinessStep onTaxStatusChange={wizard.setTaxStatus} />;
+    case "address":
+      return <DealerAddressStep />;
+    case "bank":
+      return <DealerBankStep />;
+    case "review":
+      return (
+        <DealerReviewStep onEdit={wizard.jumpTo}>
+          {variant === "signup" && <DealerTermsCheckbox />}
+        </DealerReviewStep>
+      );
+  }
 }

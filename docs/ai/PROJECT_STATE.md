@@ -3,6 +3,29 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Admin "Add dealer", 2026-12-10 (depends on feat/dealer-registration-wizard)
+
+- Users page header: new "إضافة تاجر / Add Dealer" button next to "Add admin"
+  (gated by `users.create`, live — not behind the MOCK_ONLY `createUser` flag).
+  Opens `/admin/users/new-dealer` (`AdminAddDealerPage`): 5-step stepper
+  Account → Business & Tax → National Address → Bank → Review; no password
+  (set-password email notice), phone optional, no terms.
+- Posts `POST /api/Users` role 2 + nested `dealer` (BACKEND_VERIFIED_FACTS §3.4)
+  via `adminApi.createDealer` / `useCreateDealerMutation` (invalidates admin
+  users + providers + dealerFinance). 201 → toast + `/admin/users/{data.id}`.
+- Reuse: the signup wizard's engine was extracted to
+  `auth/register/dealer/useDealerWizard.ts` (steps + schemas + onSubmit);
+  `DealerStepBody` (variant signup|admin), `DealerWizardChrome` (error summary,
+  actions), `dealerPayload.ts` (`toDealerDetailsBody`, shared wire body),
+  `ADMIN_DEALER_STEPS` / `ADMIN_DEALER_STEP_SCHEMAS`. Business/address/bank
+  steps and schemas are the very same objects in both forms.
+- The mock-only generic "Add user" dialog no longer offers Dealer.
+- Checks: new `scripts/check-admin-add-dealer.cjs`; Playwright run with mocked
+  backend (Registered, Not-registered, 409 CR, 400 errors[], Add admin has no
+  `dealer`, mobile). NOT verified against the live API.
+- Noticed, not changed: `AddAdminDialog` sends `phoneNumber` as typed
+  (e.g. `5XXXXXXXX`), not `009665…`.
+
 ## Current work — Dealer registration via the new dealer endpoint, 2026-12-10
 
 - `/register/dealer` is now a 5-step wizard (`src/modules/auth/register/dealer/`):
