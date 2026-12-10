@@ -125,7 +125,7 @@ export function DealerDigitsInput({
 }
 
 /** Saudi mobile with a fixed +966 prefix; accepts pasted 05… / 9665… forms. */
-export function DealerPhoneInput({ label }: { label: string }) {
+export function DealerPhoneInput({ label, optional }: { label: string; optional?: boolean }) {
   const { t } = useTranslation();
   const { control } = useFormContext<DealerRegisterFormValues>();
   const id = fieldId("phone");
@@ -134,7 +134,7 @@ export function DealerPhoneInput({ label }: { label: string }) {
       control={control}
       name="phone"
       render={({ field, fieldState }) => (
-        <RegisterField id={id} label={label} error={fieldState.error}>
+        <RegisterField id={id} label={label} optional={optional} error={fieldState.error}>
           <div
             className={cn(
               "flex h-[var(--size-input-h)] items-center gap-3 rounded-[var(--radius-md)] bg-white px-[var(--space-4)] transition-all duration-200 focus-within:ring-2 focus-within:ring-[var(--color-brand-orange)]/20",

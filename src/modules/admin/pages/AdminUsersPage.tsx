@@ -12,7 +12,8 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, ShieldCheck } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, ShieldCheck, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppSelector } from "@app/store";
 import { usePermissions } from "@shared/auth/usePermissions";
@@ -31,6 +32,8 @@ export function AdminUsersPage() {
   // ([Authorize(Roles=Admin)] on POST /api/Users). See adminApi.createAdmin.
   const { isSuperAdmin, can } = usePermissions();
   const canCreateUser = isAdminFeatureAvailable("createUser") && can("users.create");
+  // Live: POST /api/Users with role 2 + nested `dealer` (AdminAddDealerPage).
+  const canCreateDealer = can("users.create");
   const currentUser = useAppSelector((s) => s.auth.user);
   const canManageAdmins =
     isSuperAdmin || currentUser?.role === "admin" || currentUser?.role === "super_admin";
@@ -44,7 +47,7 @@ export function AdminUsersPage() {
           </h1>
           <p className="text-muted-foreground">{t("superAdmin.users.subtitle")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {canCreateUser && (
             <Button
               onClick={() => setAddUserOpen(true)}
@@ -52,6 +55,17 @@ export function AdminUsersPage() {
             >
               <Plus className="h-4 w-4" aria-hidden />
               {t("superAdmin.users.create.trigger")}
+            </Button>
+          )}
+          {canCreateDealer && (
+            <Button
+              asChild
+              className="gap-2 bg-[var(--color-brand-orange)] text-white hover:bg-[var(--color-brand-orange-hover)]"
+            >
+              <Link to="/admin/users/new-dealer">
+                <Store className="h-4 w-4" aria-hidden />
+                {t("admin.addDealer.button")}
+              </Link>
             </Button>
           )}
           {canManageAdmins && (
