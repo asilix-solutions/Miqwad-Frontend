@@ -346,3 +346,32 @@ export interface SuppliersQueryParams {
   pageNumber: number;
   pageSize: number;
 }
+
+// ── Commercial rates (Miqwad commission) — `/api/CommercialRates` ───────────
+
+/**
+ * A dealer's Miqwad commission record. `rate` is a percentage (12.5 = 12.5%),
+ * 0..100 with at most 2 decimals; 0 is a real, configured rate. While
+ * `isActive` is false, checkout applies 0%. Changes apply to new orders only.
+ */
+export interface CommercialRate {
+  id: number;
+  dealerId: number;
+  dealerName: string | null;
+  rate: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface UpsertCommercialRateInput {
+  dealerId: number;
+  rate: number;
+  isActive: boolean;
+}
+
+export interface UpsertCommercialRateResult {
+  rate: CommercialRate;
+  /** Backend `message`, already localised via Accept-Language. */
+  message: string | null;
+}

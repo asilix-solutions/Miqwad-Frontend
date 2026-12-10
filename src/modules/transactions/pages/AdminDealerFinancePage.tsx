@@ -9,6 +9,7 @@ import { ArrowRight, HandCoins, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@shared/components/feedback/ErrorState";
 import { CommissionSetupAlert } from "@modules/dealer-finance/components/CommissionSetupAlert";
+import { CommercialRateCard } from "@modules/dealer-finance/components/CommercialRateCard";
 import { FinanceWorkspace } from "@modules/dealer-finance/components/FinanceWorkspace";
 import { RecordPayoutDialog } from "@modules/dealer-finance/components/RecordPayoutDialog";
 import { dealerDisplayName } from "@modules/dealer-finance/lib/dealerName";
@@ -64,6 +65,7 @@ export function AdminDealerFinancePage() {
         </Button>
       </header>
       <CommissionSetupAlert scope={{ kind: "admin", dealerId }} className="print:hidden" />
+      <CommercialRateCard dealerId={dealerId} dealerName={name} className="print:hidden" />
       <FinanceWorkspace key={dealerId} scope={{ kind: "admin", dealerId }} canManage />
       {recording && (
         <RecordPayoutDialog

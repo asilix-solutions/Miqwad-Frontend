@@ -3,6 +3,35 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Admin Miqwad commission management, 2026-12-10
+
+- Admin manages each dealer's commission on `/api/CommercialRates/dealer/{id}`
+  (BACKEND_VERIFIED_FACTS §23.2). `CommercialRateCard` sits in the supplier
+  drawer (`?supplier=<id>`) and on `/admin/transactions/dealers/:id`: skeleton,
+  not set (GET 404 with envelope — expected state), active (rate, badge, last
+  updated), inactive (muted rate + "0% at checkout"), error + retry.
+- `CommercialRateEditor`: dialog ≥640 px, bottom sheet on phones. Text input
+  with % suffix (Arabic digits accepted), 0..100, ≤2 decimals, active switch
+  (ON for a first rate), helper "new orders only", live example table for a
+  100 SAR dealer price. Changing an existing rate/status asks for a confirmation
+  showing old → new. PUT never replayed; success toast uses the backend
+  message; uncertain outcome re-reads and hides Save. Every finance query is
+  invalidated after settle.
+- Admin side of `useDealerCommercialRate` now reads the CommercialRates record
+  (404 → missing; an inactive record counts as configured), so the admin alert
+  disappears as soon as the rate is saved. Alert copy updated to the task-5
+  text ("each dealer", "View Dealers / عرض التجار").
+- Not done (owner decision 2026-12-10): a global "dealers without a rate" banner
+  waits for `/api/suppliers` to expose the rate status, a filter and a count.
+  `GET /api/CommercialRates` (list) is not used. Old MOCK_ONLY providers page
+  commission editor untouched.
+- Validation: typecheck PASS, build PASS, lint 125 = main, touched files
+  ESLint/Prettier clean, `check-commercial-rates.cjs` 15/15,
+  `check-commission-setup-alert.cjs` 14/14, other checks unchanged (tow
+  baseline). Browser (Playwright, Vite dev, backend mocked): ar/en desktop,
+  ar 390 px (no horizontal overflow), set/edit/confirm/deactivate/validation
+  flows. NOT verified: live backend.
+
 ## Current work — Merchant commission setup alert, 2026-12-10
 
 - One rule for "the dealer has no Miqwad commission": `useDealerCommercialRate`
