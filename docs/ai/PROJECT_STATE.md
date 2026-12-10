@@ -3,6 +3,32 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Admin Suppliers index (الموردين), 2026-12-10
+
+- The default view of "الموردين - التجار" (`/admin/transactions`) is now the
+  read-only Suppliers index (`SuppliersPanel`), on `/api/suppliers`
+  (BACKEND_VERIFIED_FACTS §23.1). It replaces the old "dealers to pay" panel
+  (`DealersToPayPanel`, `GET /financial-accounts` list), which was removed with
+  its hook/adapter to avoid two competing lists. Payouts are still recorded from
+  each dealer's finance page (`/admin/transactions/dealers/:id`). The manual
+  records view (`?view=manual`) is unchanged.
+- Page: 4 summary cards (own query; failure does not block the list), filters
+  (search debounced 400 ms, status, balance), table (sticky supplier column,
+  aging bar + chips, 90+ rows highlighted, negative balance in blue with
+  tooltip), pagination (numbers, prev/next, page size 10/25/50/100,
+  "Showing X–Y of N"). URL keeps `q`, `status`, `balance`, `page`, `size`;
+  `?supplier=<id>` opens the details drawer (full screen on phones), which links
+  to the existing Sales / Transactions / Payouts / Statement tabs.
+- Phones: card list, filters in a bottom sheet, prev/next pagination.
+- Validation: typecheck PASS, build PASS, lint total unchanged (125 = main),
+  touched files ESLint/Prettier clean, `scripts/check-admin-suppliers.cjs` 11/11,
+  `scripts/check-dealer-finance.cjs` 24/24 (dropped the removed list test).
+  Browser (Playwright, Vite dev, backend mocked): filters, debounce, URL/back/
+  refresh, negative balance, 90+ supplier, 404 drawer, summary 500, empty states,
+  1440/900/390 px in ar and en, no horizontal page scroll.
+- NOT verified: live backend (test API unreachable from the cloud sandbox).
+  5xx `message` text is shown as the generic error (existing finance rule).
+
 ## Current work — Admin "Add dealer", 2026-12-10 (depends on feat/dealer-registration-wizard)
 
 - Users page header: new "إضافة تاجر / Add Dealer" button next to "Add admin"

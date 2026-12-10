@@ -1,6 +1,6 @@
 /**
  * Admin payout writes. No optimistic updates: after the server confirms, every
- * finance query (balance, sales, payouts, transactions, statement, dealers-to-pay) is
+ * finance query (balance, sales, payouts, transactions, statement, suppliers) is
  * invalidated and re-read, because a payout moves money across all of them.
  * No automatic retries (mutations default to none; transport disables replay).
  */

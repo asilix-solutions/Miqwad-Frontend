@@ -23,8 +23,8 @@ export const dealerFinanceKeys = {
   all: ["dealerFinance"] as const,
   scope: (scope: FinanceScope, userId: string | undefined) =>
     [...dealerFinanceKeys.all, userId ?? "anonymous", scopeKey(scope)] as const,
-  dealersToPay: (userId: string | undefined, page: number, pageSize: number) =>
-    [...dealerFinanceKeys.all, userId ?? "anonymous", "dealersToPay", page, pageSize] as const,
+  suppliers: (userId: string | undefined) =>
+    [...dealerFinanceKeys.all, userId ?? "anonymous", "suppliers"] as const,
 };
 
 function useScopeKey(scope: FinanceScope) {
@@ -183,15 +183,5 @@ export function useDealerPayoutDetailQuery(scope: FinanceScope, payoutId: number
     queryFn: ({ signal }) => dealerFinanceApi.payoutDetail(scope, payoutId ?? 0, signal),
     enabled: payoutId !== null,
     retry: false,
-  });
-}
-
-/** Admin only. */
-export function useDealersToPayQuery(page: number, pageSize: number) {
-  const userId = useAppSelector((state) => state.auth.user?.id);
-  return useQuery({
-    queryKey: dealerFinanceKeys.dealersToPay(userId, page, pageSize),
-    queryFn: ({ signal }) => dealerFinanceApi.dealersToPay({ pageNumber: page, pageSize }, signal),
-    placeholderData: keepPreviousData,
   });
 }

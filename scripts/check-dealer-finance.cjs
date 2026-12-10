@@ -319,13 +319,6 @@ async function test(name, fn) {
     );
   });
 
-  await test("accounts list (admin dealers to pay) takes no dealerId", async () => {
-    respond = () => ok({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 });
-    await api.dealerFinanceApi.dealersToPay({ pageNumber: 1, pageSize: 20 });
-    assert.equal(calls[0].url, "/financial-accounts");
-    assert.deepEqual(calls[0].config.params, { pageNumber: 1, pageSize: 20 });
-  });
-
   await test("unknown sale status is not silently accepted", async () => {
     const line = {
       orderItemId: 1,
