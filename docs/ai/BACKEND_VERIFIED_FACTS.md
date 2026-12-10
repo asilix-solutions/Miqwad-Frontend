@@ -316,6 +316,19 @@ Do not send partial fields casually without checking the endpoint’s replacemen
 
 ---
 
+### 4.3 Dealer Miqwad percentage on the profile (owner-provided, 2026-12-10 — NOT live-probed)
+
+- Backend entity: `decimal? MiqwadPercentage` on the dealer. Expected on
+  `GET /api/profile` as `miqwadPercentage` for a Dealer token; `null` = not
+  assigned (products hidden from the storefront), `0` is a valid rate.
+- Local `swagger.json` (Sep 2026) `ProfileResponseDto` does not list it. The
+  adapter keeps `undefined` when the key is absent and the frontend then falls
+  back to `/financial-accounts/me/summary` → `currentCommercialRate`.
+
+**Re-verification trigger:** first live `GET /api/profile` with a dealer token.
+
+---
+
 ## 5. Working Days / Hours
 
 Verified:

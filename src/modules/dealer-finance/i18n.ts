@@ -271,6 +271,20 @@ export const dealerFinanceAr = {
     dealerSubtitle: "رصيد التاجر ومبيعاته ودفعاته وكشف حسابه.",
     invalidDealer: "رقم التاجر غير صالح.",
   },
+  commissionSetup: {
+    title: "مطلوب استكمال بيانات التاجر وتحديد نسبة العمولة",
+    admin: {
+      message: "لضمان عمل النظام بشكل صحيح، يجب على مدير النظام تحديد نسبة عمولة مقود لهذا التاجر.",
+      productsHidden:
+        "لن تظهر المنتجات التي يضيفها هذا التاجر في المتجر حتى يتم تحديد نسبة العمولة.",
+      action: "عرض التجار",
+    },
+    dealer: {
+      message: "لضمان عمل حسابك بشكل صحيح، يجب على مدير النظام تحديد نسبة عمولة مقود لحسابك.",
+      productsHidden: "لن تظهر المنتجات التي تضيفها في المتجر حتى يتم تحديد نسبة العمولة.",
+      action: "عرض الملف الشخصي",
+    },
+  },
   suppliers: {
     title: "الموردين",
     subtitle:
@@ -667,6 +681,23 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
     dealerTitle: "Dealer finance: {{name}}",
     dealerSubtitle: "The dealer's balance, sales, payouts and statement.",
     invalidDealer: "Invalid dealer id.",
+  },
+  commissionSetup: {
+    title: "Merchant Information and Commission Setup Required",
+    admin: {
+      message:
+        "To ensure the system operates correctly, the system administrator must assign a Miqwad commission percentage to this merchant.",
+      productsHidden:
+        "Products added by this merchant will not appear in the storefront until a commission percentage has been assigned.",
+      action: "View Merchants",
+    },
+    dealer: {
+      message:
+        "To ensure your account operates correctly, the system administrator must assign a Miqwad commission percentage to your account.",
+      productsHidden:
+        "Products you add will not appear in the storefront until a commission percentage has been assigned.",
+      action: "View profile",
+    },
   },
   suppliers: {
     title: "Suppliers",

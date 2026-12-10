@@ -24,7 +24,11 @@ import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
 import { formatFinanceCount, formatFinanceDate } from "@modules/dealer-finance/lib/financeFormat";
 import { useAppSelector } from "@app/store";
 import { useDealerCommercialRate } from "@modules/dealer-finance/hooks/useDealerCommercialRate";
+import { CommissionSetupAlert } from "@modules/dealer-finance/components/CommissionSetupAlert";
 import { Button } from "@shared/components/ui/button";
+import type { FinanceScope } from "@modules/dealer-finance/types";
+
+const DEALER_SCOPE: FinanceScope = { kind: "dealer" };
 
 export function DealerDashboardPage() {
   const { t, i18n } = useTranslation();
@@ -51,6 +55,8 @@ export function DealerDashboardPage() {
           subtitle={t("dealer.dashboard.title")}
         />
       </div>
+
+      <CommissionSetupAlert scope={DEALER_SCOPE} className="provider-fade-up" />
 
       {/* ── KPI cards ───────────────────────────────────────────────────── */}
       {/*

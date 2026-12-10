@@ -3,6 +3,32 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Merchant commission setup alert, 2026-12-10
+
+- One rule for "the dealer has no Miqwad commission": `useDealerCommercialRate`
+  (rule in `dealer-finance/lib/commercialRate.ts`). Dealer: `GET /api/profile`
+  → `miqwadPercentage` (`decimal?`, null ≠ 0); if the response does not carry
+  the field, falls back to `/financial-accounts/me/summary` →
+  `currentCommercialRate`. Admin (one dealer): `/financial-accounts/{id}/summary`.
+  Products gating, the profile rate card and the new alert all read this hook.
+- `CommissionSetupAlert` (warning tokens, role="alert"): dealer dashboard
+  (action → `/provider/dealer/profile`, the dealer cannot open admin pages) and
+  admin dealer page `/admin/transactions/dealers/:id` (action "View Merchants"
+  → `/admin/transactions`). Renders nothing while loading / on error / when set.
+- Owner chose "dealer dashboard + admin dealer page" (2026-12-10). The ask said
+  "Admin Dashboard", but `/api/profile` only describes the caller.
+- Backend gaps (owner to raise): (1) confirm `miqwadPercentage` in
+  `GET /api/profile` for Dealer (local swagger.json, Sep 2026, lacks it);
+  (2) no admin endpoint/UI to assign the rate exists (`PATCH
+/admin/providers/{id}/commission` is mock-only), so "View Merchants" lands on
+  a list where the rate cannot be set yet.
+- Validation: typecheck PASS, build PASS, lint total unchanged vs main, touched
+  files ESLint/Prettier clean, new `scripts/check-commission-setup-alert.cjs`
+  14/14, `check-provider-navigation-cleanup.cjs` 11/11 (assertion moved to the
+  new rule module), `check-dealer-finance.cjs` PASS; tow baseline failures
+  unchanged. Browser (Playwright, Vite dev, backend mocked): ar/en desktop,
+  ar 390 px. NOT verified: live backend.
+
 ## Current work — Admin Suppliers index (الموردين), 2026-12-10
 
 - The default view of "الموردين - التجار" (`/admin/transactions`) is now the
