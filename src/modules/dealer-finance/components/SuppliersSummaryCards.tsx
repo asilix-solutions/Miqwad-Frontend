@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { HandCoins, Receipt, ShoppingCart, Wallet } from "lucide-react";
+import { CircleCheck, HandCoins, Percent, Receipt, ShoppingCart, Wallet } from "lucide-react";
 import { ProviderStatCard } from "@shared/provider-ui";
 import { AppError } from "@shared/types/api";
 import { cn } from "@shared/lib/utils";
@@ -17,11 +17,21 @@ function CardValue({ children }: { children: ReactNode }) {
   );
 }
 
+interface SuppliersSummaryCardsProps {
+  /** The "Not set" Miqwad percentage filter is already applied. */
+  rateFilterOn: boolean;
+  onShowWithoutRate: () => void;
+}
+
 /**
- * The four headline figures from `GET /suppliers/summary`. Loads on its own:
- * a failure here never blocks the list below.
+ * The headline figures from `GET /suppliers/summary`. Loads on its own: a
+ * failure here never blocks the list below. The 5th card counts suppliers
+ * without an active Miqwad percentage; when any exist it filters the list.
  */
-export function SuppliersSummaryCards() {
+export function SuppliersSummaryCards({
+  rateFilterOn,
+  onShowWithoutRate,
+}: SuppliersSummaryCardsProps) {
   const { t, i18n } = useTranslation();
   const query = useSuppliersSummaryQuery();
 
@@ -48,7 +58,7 @@ export function SuppliersSummaryCards() {
 
   return (
     <section aria-label={t("dealerFinance.suppliers.summary.label")} className="space-y-2">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
         <ProviderStatCard
           label={t("dealerFinance.suppliers.summary.outstanding")}
           value={
@@ -123,8 +133,87 @@ export function SuppliersSummaryCards() {
           loading={loading}
           trend={t("dealerFinance.suppliers.summary.unpaidSalesHint")}
         />
+        <WithoutRateCard
+          count={summary ? summary.suppliersWithoutCommercialRate : undefined}
+          loading={loading}
+          filterOn={rateFilterOn}
+          onSelect={onShowWithoutRate}
+        />
       </div>
       {period && <p className="text-xs text-[var(--color-muted)]">{period}</p>}
     </section>
+  );
+}
+
+/**
+ * "Without Miqwad percentage": warning + clickable (applies `rate=notset`)
+ * when any supplier has no active rate; success style when none; "—" when the
+ * server does not send the count.
+ */
+function WithoutRateCard({
+  count,
+  loading,
+  filterOn,
+  onSelect,
+}: {
+  count: number | null | undefined;
+  loading: boolean;
+  filterOn: boolean;
+  onSelect: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const missing = typeof count === "number" && count > 0;
+  const card = (
+    <ProviderStatCard
+      label={t("dealerFinance.suppliers.summary.withoutRate")}
+      value={
+        count === undefined ? (
+          ""
+        ) : (
+          <CardValue>
+            <bdi className={cn("tabular-nums", missing && "text-warning-500")}>
+              {count === null ? "—" : formatFinanceCount(count, i18n.language)}
+            </bdi>
+          </CardValue>
+        )
+      }
+      icon={
+        count === 0 ? (
+          <CircleCheck className="h-5 w-5" aria-hidden />
+        ) : (
+          <Percent className="h-5 w-5" aria-hidden />
+        )
+      }
+      tone={missing ? "warning" : count === 0 ? "success" : "neutral"}
+      loading={loading}
+      trend={
+        missing
+          ? filterOn
+            ? t("dealerFinance.suppliers.summary.withoutRateFiltered")
+            : t("dealerFinance.suppliers.summary.withoutRateHint")
+          : count === 0
+            ? t("dealerFinance.suppliers.summary.withoutRateNone")
+            : undefined
+      }
+      className={cn(
+        "h-full",
+        missing &&
+          "bg-warning-50 ring-warning-500/30 ring-1 transition-shadow group-hover:shadow-[var(--shadow-provider-md)]",
+      )}
+    />
+  );
+  if (!missing || loading) return <div className="col-span-2 lg:col-span-1">{card}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={filterOn}
+      aria-label={t("dealerFinance.suppliers.summary.withoutRateAction", {
+        count: formatFinanceCount(count, i18n.language),
+      })}
+      className="group focus-visible:ring-warning-500/50 col-span-2 block rounded-[var(--radius-lg)] text-start outline-none focus-visible:ring-2 lg:col-span-1"
+    >
+      {card}
+    </button>
   );
 }

@@ -298,6 +298,12 @@ export interface SupplierListItem extends SupplierAging {
   /** `totalPurchases - totalPaid`. Negative = the dealer owes Miqwad (after a reversal). */
   outstandingBalance: number;
   currency: string;
+  /**
+   * The ACTIVE Miqwad percentage (12.5 = 12.5%). `null` = no active rate
+   * (never set, deactivated or deleted) → 0% at checkout. `undefined` = the
+   * server did not send the field (older backend build).
+   */
+  commercialRate: number | null | undefined;
 }
 
 export interface SupplierDetails extends SupplierListItem {
@@ -324,16 +330,21 @@ export interface SuppliersSummary {
   /** UTC month end (exclusive). */
   monthEnd: string;
   currency: string;
+  /** Dealers (incl. inactive accounts) with no active Miqwad rate; `null` if not sent. */
+  suppliersWithoutCommercialRate: number | null;
 }
 
 export type SupplierStatusFilter = "active" | "inactive";
 export type SupplierBalanceFilter = "due" | "settled";
+/** `hasCommercialRate=true|false` on the wire. */
+export type SupplierRateFilter = "set" | "notset";
 
-/** Filters + paging as kept in the URL (`?q=&status=&balance=&page=&size=`). */
+/** Filters + paging as kept in the URL (`?q=&status=&balance=&rate=&page=&size=`). */
 export interface SuppliersListState {
   search: string;
   status: SupplierStatusFilter | null;
   balance: SupplierBalanceFilter | null;
+  rate: SupplierRateFilter | null;
   page: number;
   pageSize: number;
 }
@@ -343,6 +354,36 @@ export interface SuppliersQueryParams {
   search?: string;
   isActive?: boolean;
   hasOutstandingBalance?: boolean;
+  hasCommercialRate?: boolean;
   pageNumber: number;
   pageSize: number;
+}
+
+// ── Commercial rates (Miqwad commission) — `/api/CommercialRates` ───────────
+
+/**
+ * A dealer's Miqwad commission record. `rate` is a percentage (12.5 = 12.5%),
+ * 0..100 with at most 2 decimals; 0 is a real, configured rate. While
+ * `isActive` is false, checkout applies 0%. Changes apply to new orders only.
+ */
+export interface CommercialRate {
+  id: number;
+  dealerId: number;
+  dealerName: string | null;
+  rate: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface UpsertCommercialRateInput {
+  dealerId: number;
+  rate: number;
+  isActive: boolean;
+}
+
+export interface UpsertCommercialRateResult {
+  rate: CommercialRate;
+  /** Backend `message`, already localised via Accept-Language. */
+  message: string | null;
 }

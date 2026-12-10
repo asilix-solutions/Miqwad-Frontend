@@ -28,6 +28,7 @@ import { Link } from "react-router-dom";
 import { QuickActions } from "../components/dashboard/QuickActions";
 import { Can } from "@shared/auth/Can";
 import { isAdminFeatureAvailable } from "../config/featureCapabilities";
+import { SuppliersWithoutRateAlert } from "@modules/dealer-finance/components/CommissionSetupAlert";
 /** Live widgets stay mounted independently of optional development previews. */
 export function AdminDashboardPage() {
   const { t } = useTranslation();
@@ -43,6 +44,8 @@ export function AdminDashboardPage() {
           </p>
         )}
       </header>
+
+      <SuppliersWithoutRateAlert />
 
       {isAdminFeatureAvailable("dashboardMetrics") && <MockDashboardOverview />}
       <div

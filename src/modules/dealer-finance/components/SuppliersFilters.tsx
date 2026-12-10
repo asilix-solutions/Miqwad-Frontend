@@ -13,12 +13,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SUPPLIER_SEARCH_MAX } from "../api/suppliersApi";
-import type { SupplierBalanceFilter, SupplierStatusFilter, SuppliersListState } from "../types";
+import type {
+  SupplierBalanceFilter,
+  SupplierRateFilter,
+  SupplierStatusFilter,
+  SuppliersListState,
+} from "../types";
 
 export const SUPPLIER_SEARCH_DEBOUNCE_MS = 400;
 const ALL = "all";
 
-type FilterChange = Partial<Pick<SuppliersListState, "search" | "status" | "balance">>;
+type FilterChange = Partial<Pick<SuppliersListState, "search" | "status" | "balance" | "rate">>;
 
 interface SuppliersFiltersProps {
   state: SuppliersListState;
@@ -27,8 +32,8 @@ interface SuppliersFiltersProps {
 }
 
 /**
- * Search (debounced) + status + balance. On phones the two selects move into a
- * bottom sheet behind a "Filters" button; search stays visible.
+ * Search (debounced) + status + balance + Miqwad percentage. On phones the
+ * selects move into a bottom sheet behind a "Filters" button; search stays visible.
  */
 export function SuppliersFilters({ state, onChange, onClear }: SuppliersFiltersProps) {
   const { t } = useTranslation();
@@ -66,7 +71,13 @@ export function SuppliersFilters({ state, onChange, onClear }: SuppliersFiltersP
     { value: "due", label: t("dealerFinance.suppliers.filters.withBalance") },
     { value: "settled", label: t("dealerFinance.suppliers.filters.settled") },
   ];
-  const activeSelects = Number(state.status !== null) + Number(state.balance !== null);
+  const rateOptions = [
+    { value: ALL, label: t("dealerFinance.suppliers.filters.all") },
+    { value: "set", label: t("dealerFinance.suppliers.filters.rateSet") },
+    { value: "notset", label: t("dealerFinance.suppliers.filters.rateNotSet") },
+  ];
+  const activeSelects =
+    Number(state.status !== null) + Number(state.balance !== null) + Number(state.rate !== null);
   const anyFilter = activeSelects > 0 || Boolean(state.search) || Boolean(searchInput.trim());
 
   const selects = (prefix: string) => (
@@ -93,6 +104,17 @@ export function SuppliersFilters({ state, onChange, onClear }: SuppliersFiltersP
           }
         />
       </div>
+      <div className="min-w-[10rem] flex-1 md:max-w-[13rem]">
+        <ProviderSelect
+          id={`${uid}-${prefix}-rate`}
+          label={t("dealerFinance.suppliers.filters.rate")}
+          value={state.rate ?? ALL}
+          options={rateOptions}
+          onValueChange={(value) =>
+            onChange({ rate: value === ALL ? null : (value as SupplierRateFilter) })
+          }
+        />
+      </div>
     </>
   );
 
@@ -114,7 +136,7 @@ export function SuppliersFilters({ state, onChange, onClear }: SuppliersFiltersP
           />
         </label>
 
-        <div className="hidden flex-[3_1_26rem] flex-wrap items-end gap-3 md:flex">
+        <div className="hidden flex-[3_1_36rem] flex-wrap items-end gap-3 md:flex">
           {selects("inline")}
           {anyFilter && (
             <Button type="button" variant="ghost" onClick={onClear}>

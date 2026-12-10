@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@shared/lib/utils";
 import type { SupplierAging } from "../types";
 import { AGING_BUCKETS, agingShares, type AgingBucket } from "../lib/supplierList";
-import { formatFinanceMoneyText } from "../lib/financeFormat";
+import { formatFinanceMoneyText, formatFinancePercent } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
 
 export function SupplierStatusBadge({ isActive }: { isActive: boolean }) {
@@ -207,5 +207,37 @@ export function SupplierOverdueFlag() {
       <AlertTriangle aria-hidden className="size-3" />
       {t("dealerFinance.suppliers.aging.over90Flag")}
     </span>
+  );
+}
+
+/**
+ * The supplier's ACTIVE Miqwad percentage from `/api/suppliers`. `null` = no
+ * active rate → a warning "Not set" badge whose tooltip says 0% is applied at
+ * checkout. `undefined` (field not sent by the server) shows a dash.
+ */
+export function SupplierCommercialRate({ rate }: { rate: number | null | undefined }) {
+  const { t, i18n } = useTranslation();
+  if (rate === undefined) return <span className="text-[var(--color-muted)]">—</span>;
+  if (rate === null) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={0}
+            className="bg-warning-50 text-warning-500 focus-visible:ring-warning-500/40 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap outline-none focus-visible:ring-2"
+          >
+            <AlertTriangle aria-hidden className="size-3" />
+            {t("dealerFinance.suppliers.rate.notSet")}
+            <span className="sr-only">: {t("dealerFinance.suppliers.rate.notSetTooltip")}</span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{t("dealerFinance.suppliers.rate.notSetTooltip")}</TooltipContent>
+      </Tooltip>
+    );
+  }
+  return (
+    <bdi className="font-semibold whitespace-nowrap text-[var(--color-ink-body)] tabular-nums">
+      {formatFinancePercent(rate, i18n.language)}
+    </bdi>
   );
 }

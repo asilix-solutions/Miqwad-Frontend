@@ -16,7 +16,7 @@ function useSuppliersKey() {
 }
 
 /** Retry once on network/5xx only; a 4xx (bad filter, 403, 404) will not change. */
-function retryTransient(failureCount: number, error: unknown): boolean {
+export function retryTransient(failureCount: number, error: unknown): boolean {
   if (error instanceof AppError && error.status !== undefined && error.status < 500) return false;
   return failureCount < 1;
 }

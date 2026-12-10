@@ -41,6 +41,11 @@ const summarySchema = z.object({
   monthStart: isoDate,
   monthEnd: isoDate,
   currency,
+  // Added 2026-12-10; tolerated as missing on older builds (card shows "—").
+  suppliersWithoutCommercialRate: count
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
 });
 
 const listItemSchema = z.object({
@@ -57,6 +62,15 @@ const listItemSchema = z.object({
   unpaid61To90Days: money,
   unpaidOver90Days: money,
   currency,
+  // Active Miqwad percentage; null = none (0% at checkout). Missing key = older build.
+  commercialRate: z
+    .number()
+    .finite()
+    .min(0)
+    .max(100)
+    .nullable()
+    .optional()
+    .transform((value): number | null | undefined => value),
 });
 
 const detailsSchema = listItemSchema.extend({
@@ -91,6 +105,7 @@ export function supplierListParams(params: SuppliersQueryParams): Record<string,
     search: search || undefined,
     isActive: params.isActive,
     hasOutstandingBalance: params.hasOutstandingBalance,
+    hasCommercialRate: params.hasCommercialRate,
     pageNumber: params.pageNumber,
     pageSize: params.pageSize,
   };

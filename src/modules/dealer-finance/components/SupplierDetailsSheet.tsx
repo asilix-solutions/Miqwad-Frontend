@@ -28,6 +28,7 @@ import { FinanceErrorPanel } from "./FinanceErrorPanel";
 import { SupplierAgingBar, SupplierBalance, SupplierStatusBadge } from "./SupplierFigures";
 import { supplierDisplayName as supplierName } from "../lib/dealerName";
 import { SupplierPhone } from "./SuppliersTable";
+import { CommercialRateCard } from "./CommercialRateCard";
 
 const PAGE_ICONS: Record<SupplierPage, ReactNode> = {
   sales: <ShoppingBag aria-hidden className="size-4" />,
@@ -93,6 +94,7 @@ function DetailsBody({ supplier }: { supplier: SupplierDetails }) {
 
   return (
     <div className="space-y-5">
+      <CommercialRateCard dealerId={supplier.id} dealerName={supplierName(supplier, t)} />
       <Section title={t("dealerFinance.suppliers.details.figures")}>
         <dl className="divide-y divide-[var(--color-divider)]">
           <FigureRow label={t("dealerFinance.suppliers.details.balanceDue")}>

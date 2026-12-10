@@ -47,6 +47,19 @@ export function financeErrorKey(error: unknown): string {
   return "dealerFinance.errors.generic";
 }
 
+/**
+ * A 404 that the backend answered with its envelope (a message or errors):
+ * the record does not exist. A bare 404 means the route is missing on the
+ * server and is not a "no record" answer.
+ */
+export function isRecordNotFound(error: unknown): boolean {
+  return (
+    error instanceof AppError &&
+    error.status === 404 &&
+    Boolean(serverMessage(error) || error.errors?.length)
+  );
+}
+
 export function isFinanceNotFound(error: unknown): boolean {
   return error instanceof AppError && error.status === 404;
 }

@@ -10,6 +10,7 @@ export const SUPPLIER_URL = {
   search: "q",
   status: "status",
   balance: "balance",
+  rate: "rate",
   page: "page",
   pageSize: "size",
   /** The supplier whose details drawer is open. */
@@ -28,11 +29,13 @@ function positiveInt(value: string | null): number | null {
 export function readSuppliersState(params: URLSearchParams): SuppliersListState {
   const status = params.get(SUPPLIER_URL.status);
   const balance = params.get(SUPPLIER_URL.balance);
+  const rate = params.get(SUPPLIER_URL.rate);
   const size = positiveInt(params.get(SUPPLIER_URL.pageSize));
   return {
     search: (params.get(SUPPLIER_URL.search) ?? "").trim().slice(0, SUPPLIER_SEARCH_MAX),
     status: status === "active" || status === "inactive" ? status : null,
     balance: balance === "due" || balance === "settled" ? balance : null,
+    rate: rate === "set" || rate === "notset" ? rate : null,
     page: positiveInt(params.get(SUPPLIER_URL.page)) ?? 1,
     pageSize:
       size !== null && (SUPPLIER_PAGE_SIZES as readonly number[]).includes(size)
@@ -56,10 +59,15 @@ export function writeSuppliersState(
     else next.set(key, value);
   };
   const filterChanged =
-    "search" in change || "status" in change || "balance" in change || "pageSize" in change;
+    "search" in change ||
+    "status" in change ||
+    "balance" in change ||
+    "rate" in change ||
+    "pageSize" in change;
   if ("search" in change) set(SUPPLIER_URL.search, change.search?.trim() || null);
   if ("status" in change) set(SUPPLIER_URL.status, change.status ?? null);
   if ("balance" in change) set(SUPPLIER_URL.balance, change.balance ?? null);
+  if ("rate" in change) set(SUPPLIER_URL.rate, change.rate ?? null);
   if ("pageSize" in change) {
     set(
       SUPPLIER_URL.pageSize,
@@ -77,7 +85,9 @@ export function writeSuppliersState(
 }
 
 export function hasSupplierFilters(state: SuppliersListState): boolean {
-  return Boolean(state.search) || state.status !== null || state.balance !== null;
+  return (
+    Boolean(state.search) || state.status !== null || state.balance !== null || state.rate !== null
+  );
 }
 
 export function toSuppliersQuery(state: SuppliersListState): SuppliersQueryParams {
@@ -85,6 +95,7 @@ export function toSuppliersQuery(state: SuppliersListState): SuppliersQueryParam
     search: state.search || undefined,
     isActive: state.status === null ? undefined : state.status === "active",
     hasOutstandingBalance: state.balance === null ? undefined : state.balance === "due",
+    hasCommercialRate: state.rate === null ? undefined : state.rate === "set",
     pageNumber: state.page,
     pageSize: state.pageSize,
   };

@@ -117,7 +117,7 @@ const read = (hasData, rate, isError = false) => ({ hasData, rate, isError });
     assert.equal(resolveCommercialRate(read(false, undefined), read(false)).status, "loading");
     assert.equal(resolveCommercialRate(read(false, undefined, true), read(false)).status, "error");
   });
-  await test("rule: admin scope reads the summary only", () => {
+  await test("rule: admin scope reads only its record (CommercialRates)", () => {
     assert.equal(needsSummaryFallback(null), true);
     assert.equal(resolveCommercialRate(null, read(true, null)).status, "missing");
     assert.equal(resolveCommercialRate(null, read(true, 0)).status, "set");
@@ -130,7 +130,8 @@ const read = (hasData, rate, isError = false) => ({ hasData, rate, isError });
       "utf8",
     );
     assert.match(src, /if \(status !== "missing"\) return null;/);
-    assert.match(src, /admin: "\/admin\/transactions"/);
+    assert.match(src, /WITHOUT_RATE_LIST = "\/admin\/transactions\?rate=notset"/);
+    assert.match(src, /admin: WITHOUT_RATE_LIST/);
     assert.match(src, /dealer: "\/provider\/dealer\/profile"/);
   });
   await test("alert is mounted on the dealer dashboard and the admin dealer page", () => {
@@ -154,7 +155,7 @@ const read = (hasData, rate, isError = false) => ({ hasData, rate, isError });
     const en = keys(dealerFinanceEn.commissionSetup).sort();
     assert.deepEqual(ar, en);
     assert.ok(ar.includes("admin.action") && ar.includes("dealer.productsHidden"));
-    assert.equal(dealerFinanceEn.commissionSetup.admin.action, "View Merchants");
+    assert.equal(dealerFinanceEn.commissionSetup.admin.action, "View Dealers");
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

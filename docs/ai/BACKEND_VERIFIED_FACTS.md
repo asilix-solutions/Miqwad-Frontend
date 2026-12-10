@@ -1172,9 +1172,39 @@ Implemented in `src/modules/dealer-finance/api/suppliersApi.ts`. Admin only
 - The adapter treats empty strings as missing and defaults a missing currency
   to SAR; any wrong type fails the parse (no silent zeros).
 
+- 2026-12-10 additions (owner-provided, live per backend, not probed here):
+  items and details carry `commercialRate` (active % or `null` = no active rate
+  → 0% at checkout; an inactive record still exists in CommercialRates but shows
+  `null` here); list filter `hasCommercialRate=true|false` (combines with the
+  others, `totalCount` respects it); summary `suppliersWithoutCommercialRate`
+  (non-deleted dealers incl. inactive accounts with no active rate). Missing keys
+  are tolerated (shown as "—").
+
 **Re-verification trigger:** first live GET with an admin token: check dealer 33
 appears with the figures of §23, a negative-balance dealer keeps its minus, and
 the 400 text for `pageSize=101`.
+
+### 23.2 Commercial rates / Miqwad commission (owner-provided contract, 2026-12-10 — NOT live-probed)
+
+Implemented in `src/modules/dealer-finance/api/commercialRatesApi.ts`. Admin,
+Bearer token, usual envelope with localised `message`.
+
+- `GET /api/CommercialRates/dealer/{dealerId}` → `{ id, dealerId, dealerName,
+  rate, isActive, createdAt, updatedAt }`. 404 = the dealer has no commission
+  record (expected "Not set" state). The adapter treats only a 404 carrying a
+  backend message/errors as "not set"; a bare 404 (route missing) stays an error.
+- `PUT /api/CommercialRates/dealer/{dealerId}` body `{ rate, isActive? }`
+  (isActive defaults true) creates or updates; 200 with the record. 404 here =
+  dealer not found. 400 validation errors come back in `errors[]`.
+- `GET /api/CommercialRates?pageNumber&pageSize` (paged list) exists; unused.
+- Rules: rate 0..100, ≤2 decimals; null/no record = not configured; 0 is valid;
+  inactive = 0% at checkout; Miqwad adds the rate on top of the dealer price;
+  a change applies to new orders only.
+- Open: whether the dealer profile `miqwadPercentage` is null or the value while
+  the record is inactive.
+
+**Re-verification trigger:** first live GET for a dealer with and without a
+record, then (with owner approval, test dealer only) one PUT.
 
 ---
 
