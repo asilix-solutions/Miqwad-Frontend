@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 
 interface AuthLayoutProps {
   children: ReactNode;
+  /**
+   * Wider form column (max-w-md instead of max-w-sm) for multi-field
+   * flows such as the dealer signup wizard. Brand panel is unchanged.
+   */
+  wide?: boolean;
 }
 
 /**
@@ -12,7 +17,7 @@ interface AuthLayoutProps {
  *
  * On screens < lg the left panel hides so the form stays the focus.
  */
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout({ children, wide = false }: AuthLayoutProps) {
   const { t } = useTranslation();
 
   return (
@@ -63,7 +68,9 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         className="w-full lg:w-1/2 min-h-screen flex items-center justify-center overflow-y-auto"
         style={{ backgroundColor: "#F5F6FA" }}
       >
-        <div className="relative w-full max-w-sm px-[var(--space-6)] py-[var(--space-10)]">
+        <div
+          className={`relative w-full ${wide ? "max-w-md" : "max-w-sm"} px-[var(--space-6)] py-[var(--space-10)]`}
+        >
           {children}
         </div>
       </main>

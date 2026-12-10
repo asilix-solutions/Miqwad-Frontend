@@ -139,6 +139,36 @@ Do not normalize this endpoint path into the standard API prefix unless the back
 
 ---
 
+### 2.4 Provider registration (owner-provided contract, 2026-12-10 — NOT yet live-probed)
+
+Source: backend contract shared by the owner ("already live on main"). The
+cloud sandbox cannot reach the test API, so treat this as unverified until a
+live sign-up confirms it.
+
+- `POST /api/auth/register/dealer` — dealers only. camelCase body: account
+  (`fullName` ≤100, `email` ≤150, `phoneNumber` `009665XXXXXXXX`, `password`
+  min 8 upper/lower/digit/special, `confirmPassword`, optional
+  `identityNumber` ≤20 — correct spelling, the old endpoint used
+  `idenityNumber`, `termsOfServiceAccepted: true`), business (`companyName`
+  ≤200, `commercialRegister` 10 digits), tax (`taxRegistrationStatus` 1 =
+  Registered / 2 = Not registered; `vatNumber` `^3\d{13}3$` required only when
+  1, ignored when 2), national address (`city`/`district` ≤100, `street` ≤150,
+  `buildingNumber` 4 digits, `postalCode` 5, `additionalNumber` 4), payout
+  bank (`bankName` ≤100, `bankAccountHolderName` ≤200, `iban` `^SA\d{22}$`).
+  Backend stores the address as "{building} {street}، {district}، {city}
+  {postal} - إضافي: {additional}، المملكة العربية السعودية".
+- `POST /api/auth/register` now REJECTS role 2 (Dealer) with 400 and no longer
+  defaults `role`; it must be sent: 3 WorkshopOwner, 4 SalvageSpecialist,
+  5 TowTruckDriver, 7 Driver (5/7 are mobile signups).
+- Errors (same envelope, `success:false`): 400 validation → `errors` is a FLAT
+  list of localized strings (no field keys); 400 business rule → `message`;
+  409 duplicate email / phone / company name / VAT / commercial register →
+  `message`. Language follows `Accept-Language`.
+- Success 200: `data` = `{ id, fullName, email, userRole, … }`, no token
+  (email OTP verification follows, as before).
+
+---
+
 ## 3. Users
 
 ### 3.1 User list shape

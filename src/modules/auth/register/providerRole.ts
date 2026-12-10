@@ -1,16 +1,16 @@
 /**
- * @file Maps a provider type to its backend `UserRole` number. Single
- * source of truth — every place that needs to turn a `ProviderType` into
- * the numeric role the backend expects (register, future admin creation,
- * etc.) should import this instead of re-declaring the mapping.
- * Backend enum: Dealer=2, WorkshopOwner=3, SalvageSpecialist=4.
- * (5=TowTruckDriver exists on the backend but is out of scope here.)
+ * @file Maps the provider types that register through POST
+ * /api/auth/register to the backend `UserRole` number sent as `role`.
+ * Since Dec 2026 that endpoint rejects Dealer (2) and no longer defaults
+ * `role`, so dealers are deliberately absent here — they register through
+ * POST /api/auth/register/dealer (see `register/dealer/`).
+ * Backend enum: Dealer=2, WorkshopOwner=3, SalvageSpecialist=4,
+ * TowTruckDriver=5, Driver=7 (5/7 sign up from the mobile apps).
  */
 
-import type { ProviderType } from "@modules/providers/types";
+import type { GenericRegisterProviderType } from "../types";
 
-export const PROVIDER_TYPE_TO_ROLE: Record<ProviderType, number> = {
-  dealer: 2,
+export const GENERIC_REGISTER_ROLE: Record<GenericRegisterProviderType, 3 | 4> = {
   workshop: 3,
   scrap: 4,
 };

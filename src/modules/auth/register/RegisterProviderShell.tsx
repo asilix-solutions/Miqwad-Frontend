@@ -1,9 +1,9 @@
 /**
  * @file Layer 1 engine (visual half) — renders one on-brand signup form
  * for a given per-type config (icon, accent, copy) inside <AuthLayout/>.
- * Fields are shared across all provider types this round (companyName,
- * email, phone, password, confirmPassword, termsOfServiceAccepted);
- * per-type field divergence is a config-file change, not a shell change.
+ * Used by workshop and scrap (POST /api/auth/register). Dealers have their
+ * own wizard (`dealer/DealerRegisterWizard.tsx`) because the dealer
+ * endpoint needs business, tax, address and bank details.
  *
  * After a successful register, the shell switches (no route change) to an
  * inline email-OTP verify phase — the backend issues no token on register,
@@ -18,49 +18,20 @@ import { AuthLayout } from "@shared/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { PasswordStrengthMeter } from "@shared/components/ui/PasswordStrengthMeter";
-import { useToast } from "@shared/components/ui/toastContext";
-import { OtpInput } from "../components/OtpInput";
-import { isInvalidOtpError } from "../api/auth.adapter";
-import { useVerifyEmailOtpMutation } from "../hooks/useAuthMutations";
 import { useRegisterProviderForm } from "./useRegisterProviderForm";
+import { RegisterVerifyEmailPanel } from "./components/RegisterVerifyEmailPanel";
+import { registerInputClass as fieldInputClass } from "./components/registerFieldStyles";
 import type { ProviderRegisterConfig } from "./config/types";
-
-const fieldInputClass =
-  "bg-white border-0 rounded-[var(--radius-md)] h-[var(--size-input-h)] px-[var(--space-4)] txt-body font-main text-[#0F1222] placeholder:text-[#7A7E95] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-orange)]/20 transition-all duration-200 w-full";
 
 export function RegisterProviderShell({ config }: { config: ProviderRegisterConfig }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const toast = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { form, onSubmit, isSubmitting, registeredEmail } = useRegisterProviderForm(config);
   const errors = form.formState.errors;
   const watchedPassword = form.watch("password");
   const Icon = config.icon;
-
-  const [otp, setOtp] = useState("");
-  const [otpError, setOtpError] = useState(false);
-  const verifyEmailOtpMutation = useVerifyEmailOtpMutation();
-
-  const onVerifySubmit = async (code: string) => {
-    if (!registeredEmail || code.length !== 6) return;
-    setOtpError(false);
-    try {
-      await verifyEmailOtpMutation.mutateAsync({ email: registeredEmail, otp: code });
-      toast.success(t("auth.verifyEmail.successToast"));
-      navigate("/login", { replace: true, state: { registeredEmail } });
-    } catch (err) {
-      if (isInvalidOtpError(err)) {
-        setOtpError(true);
-      } else {
-        toast.error(
-          t("auth.verifyEmail.title"),
-          err instanceof Error ? err.message : undefined,
-        );
-      }
-    }
-  };
 
   const phase = registeredEmail ? "verify" : "form";
 
@@ -274,56 +245,7 @@ export function RegisterProviderShell({ config }: { config: ProviderRegisterConf
           phase === "verify" ? "opacity-100" : "hidden opacity-0",
         )}
       >
-        {/* Title + subtitle (email shown read-only for confirmation) */}
-        <h2 className="txt-display-m font-main font-[var(--fw-ibm-bold)] text-[#0F1222] text-center">
-          {t("auth.verifyEmail.title")}
-        </h2>
-        <p className="txt-subtitle font-main text-[#7A7E95] text-center mt-[var(--space-2)]">
-          {t("auth.verifyEmail.subtitle", { email: registeredEmail ?? "" })}
-        </p>
-
-        <div className="mt-[var(--space-8)]">
-          <label className="block txt-caption font-main font-[var(--fw-ibm-medium)] text-[#0F1222] text-center mb-[var(--space-2)]">
-            {t("auth.verifyEmail.otpLabel")}
-          </label>
-          <OtpInput
-            length={6}
-            value={otp}
-            onChange={(next) => {
-              setOtp(next);
-              setOtpError(false);
-            }}
-            onComplete={onVerifySubmit}
-            disabled={verifyEmailOtpMutation.isPending}
-            invalid={otpError}
-            autoFocus
-          />
-          {otpError && (
-            <p className="txt-caption font-main text-[#E3460F] text-center mt-[var(--space-2)]">
-              {t("auth.verifyEmail.errors.invalidOtp")}
-            </p>
-          )}
-        </div>
-
-        <Button
-          type="button"
-          disabled={verifyEmailOtpMutation.isPending || otp.length !== 6}
-          onClick={() => void onVerifySubmit(otp)}
-          block
-          className="mt-[var(--space-6)]"
-        >
-          {verifyEmailOtpMutation.isPending && <Loader2 size={18} className="animate-spin" />}
-          {t("auth.verifyEmail.submitButton")}
-        </Button>
-
-        {/* Resend — rendered but disabled until the backend adds a resend endpoint. */}
-        {/* TODO: wire to backend resend-verification endpoint when it exists. */}
-        <Button type="button" variant="outline" disabled block className="mt-[var(--space-3)]">
-          {t("auth.verifyEmail.resendButton")}
-        </Button>
-        <p className="txt-caption font-main text-[#7A7E95] text-center mt-[var(--space-2)]">
-          {t("auth.verifyEmail.resendDisabledHint")}
-        </p>
+        <RegisterVerifyEmailPanel email={registeredEmail} />
       </div>
     </AuthLayout>
   );

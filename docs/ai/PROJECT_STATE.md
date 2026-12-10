@@ -3,6 +3,36 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer registration via the new dealer endpoint, 2026-12-10
+
+- `/register/dealer` is now a 5-step wizard (`src/modules/auth/register/dealer/`):
+  Account → Business & Tax → National Address → Bank Account → Review & Terms,
+  then the existing inline email-OTP phase (extracted to
+  `register/components/RegisterVerifyEmailPanel.tsx`, shared with the generic form).
+  Submits to `POST /api/auth/register/dealer` (contract: BACKEND_VERIFIED_FACTS §2.4).
+- One RHF form, per-step Zod schemas mirroring backend regexes/lengths; "Next"
+  validates only the step on screen. VAT field shows/required only for
+  Registered; Not registered never sends `vatNumber`. IBAN accepts spaces /
+  lowercase, displayed in groups of 4, sent normalized. Digit fields convert
+  Arabic-Indic digits and cap length. Live address preview in the backend format.
+- Server errors: 400 `errors[]` and 400/409 `message` are shown verbatim in a
+  summary at the top of the step; a keyword map (ar + en) ties messages to
+  fields and moves the user to the earliest affected step (409 email/phone →
+  Account, company/VAT/CR → Business). Values are always kept.
+- Workshop/scrap keep the generic form on `POST /api/auth/register` with an
+  explicit role (`GENERIC_REGISTER_ROLE`: 3/4). Dealer removed from that path
+  at the type level (`GenericRegisterProviderType`); `dealer.config.ts` deleted.
+- Shared touches: `Stepper` gained an opt-in `compact` prop; `AuthLayout`
+  gained an opt-in `wide` prop (form column only, brand panel unchanged).
+- Validation: typecheck PASS, build PASS, ESLint clean on touched files,
+  prettier clean on new files, new `scripts/check-dealer-registration.cjs` PASS,
+  other check scripts unchanged vs main (6 tow baseline failures identical).
+  Browser run (Playwright, Vite dev, backend responses mocked): Registered,
+  Not-registered (incl. 409 email → Account, 400 IBAN → Bank), workshop role 3.
+- NOT verified: live backend (test API unreachable from the cloud sandbox).
+  Out of scope: dealer profile `POST/PUT /api/profile/dealer` new shape, admin
+  create-user nested `dealer` object.
+
 ## Current work — Dealer "Offers" → "Discounts", 2026-12-09
 
 - Owner: the dealer "العروض" section is now "الخصومات". UI renamed (ar/en,
