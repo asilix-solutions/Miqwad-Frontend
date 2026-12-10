@@ -4,11 +4,11 @@
  * The `type` field is the single source of truth for both the type-first
  * stepper (AddUserDialog) and field validation. Per the SRS, "specialty"
  * means something different per provider subtype, so each provider variant
- * diverges from a shared base rather than sharing one field set:
+ * diverges from a shared base rather than sharing one field set. Dealers are
+ * not here: they are created live on AdminAddDealerPage (POST /api/Users,
+ * role 2, nested `dealer` details).
  *   - workshop: service categoryIds (via CategoryMultiSelectTree, providerType
  *               "workshop") + free-text specialization + workingHours.
- *   - dealer:   product categoryIds (via CategoryMultiSelectTree, providerType
- *               "dealer") — a real closed taxonomy exists, no free text.
  *   - scrapyard: BOTH categoryIds (part categories, providerType "scrap") AND
  *               brandSpecialization (vehicle makes the yard deals in, over the
  *               existing ScrapVehicleBrand enum) — orthogonal concerns.
@@ -74,12 +74,6 @@ const workshopSchema = z.object({
   workingHours: z.string().trim().optional().or(z.literal("")),
 });
 
-const dealerSchema = z.object({
-  type: z.literal("dealer"),
-  ...providerBaseFields,
-  categoryIds: z.array(z.number()).optional(),
-});
-
 const scrapyardSchema = z.object({
   type: z.literal("scrapyard"),
   ...providerBaseFields,
@@ -90,7 +84,6 @@ const scrapyardSchema = z.object({
 export const userSchema = z.discriminatedUnion("type", [
   clientSchema,
   workshopSchema,
-  dealerSchema,
   scrapyardSchema,
 ]);
 

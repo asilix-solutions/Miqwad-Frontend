@@ -22,6 +22,11 @@ import type { AuditLogEntry, AuditLogQuery } from "@modules/audit/types";
 import type { Complaint, ComplaintStatus, ComplaintsQuery } from "@modules/complaints/types";
 import type { UserFormValues } from "../schemas/userSchema";
 import { unwrapEnvelope } from "@modules/auth/api/auth.adapter";
+import { toBackendPhone } from "@modules/auth/lib/phone";
+import {
+  toDealerDetailsBody,
+  type DealerDetailsInput,
+} from "@modules/auth/register/dealer/dealerPayload";
 import { isAdminRole } from "../config/roleRegistry";
 import { adaptAuditLogsResponse, type RawAuditLogPage } from "./audit.adapter";
 
@@ -111,7 +116,21 @@ export interface AdminCreateRequest {
   role: 1;
 }
 
-/** Shape of the `data` field inside the backend's create-admin envelope. */
+/**
+ * Admin "Add dealer" (POST /api/Users, role 2). `phone` is the local 9-digit
+ * mobile ("" = not sent); `identityNumber` "" = not sent. No password: the
+ * backend emails the dealer a set-password link. No top-level address/city:
+ * the backend builds the dealer's address from the national address fields.
+ */
+export interface AdminCreateDealerRequest {
+  fullName: string;
+  email: string;
+  phone: string;
+  identityNumber: string;
+  dealer: DealerDetailsInput;
+}
+
+/** Shape of the `data` field inside the backend's create-user envelope (admin or dealer). */
 export interface AdminCreateResponseData {
   id: string;
   fullName?: string;
@@ -206,6 +225,24 @@ export const adminApi = {
   // endpoint alone — server-side role authorization is the real gate.
   createAdmin: async (payload: AdminCreateRequest): Promise<AdminCreateResponseData> => {
     const { data } = await apiClient.post("/Users", payload);
+    return unwrapEnvelope<AdminCreateResponseData>(data);
+  },
+
+  // BACKEND CONTRACT (Dec 2026, owner-provided; not live-probed from the
+  // cloud sandbox): role 2 REQUIRES the nested `dealer` object (400 without
+  // it). Errors: 400 `errors[]` (flat, localized) or `message`; 409 `message`
+  // for a duplicate email / phone / company / VAT / commercial register.
+  createDealer: async (payload: AdminCreateDealerRequest): Promise<AdminCreateResponseData> => {
+    const phone = payload.phone.trim();
+    const identityNumber = payload.identityNumber.trim();
+    const { data } = await apiClient.post("/Users", {
+      fullName: payload.fullName.trim(),
+      email: payload.email.trim(),
+      ...(phone ? { phoneNumber: toBackendPhone(phone) } : {}),
+      ...(identityNumber ? { identityNumber } : {}),
+      role: 2,
+      dealer: toDealerDetailsBody(payload.dealer),
+    });
     return unwrapEnvelope<AdminCreateResponseData>(data);
   },
 

@@ -831,6 +831,21 @@ export const router = createBrowserRouter([
                     element: <PermissionGuard permission="users.view" />,
                     children: [
                       { index: true, element: <AdminUsersPage /> },
+                      {
+                        // Static segment: ranks above ":id".
+                        path: "new-dealer",
+                        element: <PermissionGuard permission="users.create" />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: async () => {
+                              const { AdminAddDealerPage } =
+                                await import("@modules/admin/pages/AdminAddDealerPage");
+                              return { Component: AdminAddDealerPage };
+                            },
+                          },
+                        ],
+                      },
                       { path: ":id", element: <AdminUserDetailsPage /> },
                     ],
                   },

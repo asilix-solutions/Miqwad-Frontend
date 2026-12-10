@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
-import { adminApi, deactivateUser, activateUser, type CreateCategoryPayload, type AdminCreateRequest, type UsersSortField } from "../api/adminApi";
+import { adminApi, deactivateUser, activateUser, type CreateCategoryPayload, type AdminCreateRequest, type AdminCreateDealerRequest, type UsersSortField } from "../api/adminApi";
 import type { UserFormValues } from "../schemas/userSchema";
 import type { AdminProviderStatus } from "../types";
 import type { ProviderType } from "@modules/providers/types";
@@ -14,6 +14,7 @@ import type { SettingsSection } from "@modules/settings/types";
 import type { AuditLogQuery } from "@modules/audit/types";
 import type { ComplaintsQuery, ComplaintStatus } from "@modules/complaints/types";
 import { useToast } from "@shared/components/ui/toastContext";
+import { dealerFinanceKeys } from "@modules/dealer-finance/hooks/useDealerFinanceQueries";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -160,6 +161,21 @@ export function useCreateAdminMutation() {
 
 
 
+/**
+ * Admin "Add dealer" (POST /api/Users, role 2). Refreshes the users list and
+ * the dealer lists that may show the new account.
+ */
+export function useCreateDealerMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AdminCreateDealerRequest) => adminApi.createDealer(payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [...adminKeys.all, "users"] });
+      void qc.invalidateQueries({ queryKey: [...adminKeys.all, "providers"] });
+      void qc.invalidateQueries({ queryKey: dealerFinanceKeys.all });
+    },
+  });
+}
 
 // ── Categories ─────────────────────────────────────────────────────────────
 

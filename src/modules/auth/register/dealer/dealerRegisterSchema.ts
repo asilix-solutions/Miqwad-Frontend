@@ -1,6 +1,8 @@
 /**
- * @file Dealer signup wizard — form shape, step layout and per-step Zod
- * schemas for POST /api/auth/register/dealer.
+ * @file Dealer form — form shape, step layout and per-step Zod schemas.
+ * Shared by the public signup wizard (POST /api/auth/register/dealer) and
+ * the admin "Add dealer" page (POST /api/Users with role 2 and a nested
+ * `dealer` object) so both forms validate identically.
  *
  * Every pattern and length here mirrors the backend contract (Dec 2026,
  * live on main) so users see errors inline before submitting; the server
@@ -100,10 +102,13 @@ export const DEALER_REGISTER_DEFAULTS: DealerRegisterFormValues = {
 
 export type DealerStepKey = "account" | "business" | "address" | "bank" | "review";
 
-export const DEALER_STEPS: ReadonlyArray<{
+export interface DealerStepDefinition {
   key: DealerStepKey;
   fields: readonly DealerFieldName[];
-}> = [
+}
+
+/** Public signup steps (with password and terms). */
+export const DEALER_STEPS: ReadonlyArray<DealerStepDefinition> = [
   {
     key: "account",
     fields: ["fullName", "email", "phone", "password", "confirmPassword", "identityNumber"],
@@ -122,9 +127,25 @@ export const DEALER_STEPS: ReadonlyArray<{
 
 export const DEALER_REVIEW_STEP_INDEX = DEALER_STEPS.length - 1;
 
-/** Index of the wizard step that owns a field. */
-export function dealerStepOfField(field: DealerFieldName): number {
-  return DEALER_STEPS.findIndex((step) => step.fields.includes(field));
+/**
+ * Admin "Add dealer" steps: no password (the backend emails a set-password
+ * link) and no terms. The password/terms values stay at their defaults in
+ * the shared form shape and are never sent.
+ */
+export const ADMIN_DEALER_STEPS: ReadonlyArray<DealerStepDefinition> = [
+  { key: "account", fields: ["fullName", "email", "phone", "identityNumber"] },
+  DEALER_STEPS[1],
+  DEALER_STEPS[2],
+  DEALER_STEPS[3],
+  { key: "review", fields: [] },
+];
+
+/** Index of the step that owns a field, or -1 when the form has no such field. */
+export function dealerStepOfField(
+  field: DealerFieldName,
+  steps: ReadonlyArray<DealerStepDefinition> = DEALER_STEPS,
+): number {
+  return steps.findIndex((step) => step.fields.includes(field));
 }
 
 const MSG = "auth.dealerSignup.errors";
@@ -144,24 +165,28 @@ const exactDigits = (pattern: RegExp, message: string) =>
 // reported together with the rest instead of one round later.
 const alwaysCheck = () => true;
 
+const accountIdentityFields = {
+  fullName: requiredText(DEALER_LIMITS.fullName),
+  email: z
+    .string()
+    .trim()
+    .min(1, { message: "common.requiredField" })
+    .max(DEALER_LIMITS.email, { message: `${MSG}.tooLong` })
+    .email({ message: "common.invalidEmail" }),
+  identityNumber: z
+    .string()
+    .trim()
+    .max(DEALER_LIMITS.identityNumber, { message: `${MSG}.tooLong` }),
+};
+
 const accountSchema = z
   .object({
-    fullName: requiredText(DEALER_LIMITS.fullName),
-    email: z
-      .string()
-      .trim()
-      .min(1, { message: "common.requiredField" })
-      .max(DEALER_LIMITS.email, { message: `${MSG}.tooLong` })
-      .email({ message: "common.invalidEmail" }),
+    ...accountIdentityFields,
     phone: z.string().trim().regex(DEALER_PATTERNS.localMobile, { message: "auth.invalidPhone" }),
     password: z
       .string()
       .regex(DEALER_PATTERNS.password, { message: "auth.register.errors.passwordWeak" }),
     confirmPassword: z.string().min(1, { message: "auth.register.errors.confirmRequired" }),
-    identityNumber: z
-      .string()
-      .trim()
-      .max(DEALER_LIMITS.identityNumber, { message: `${MSG}.tooLong` }),
   })
   .refine((v) => v.confirmPassword === "" || v.password === v.confirmPassword, {
     message: "auth.register.errors.passwordMismatch",
@@ -215,11 +240,34 @@ const reviewSchema = z.object({
   }),
 });
 
+/** Admin account step: phone is optional (empty = not sent), no password. */
+const adminAccountSchema = z.object({
+  ...accountIdentityFields,
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || DEALER_PATTERNS.localMobile.test(v), {
+      message: "auth.invalidPhone",
+    }),
+});
+
+/** Any Zod schema that validates (part of) the dealer form. */
+export type DealerStepSchema = z.ZodType<unknown>;
+
 /** One schema per wizard step, in `DEALER_STEPS` order. */
-export const DEALER_STEP_SCHEMAS = [
+export const DEALER_STEP_SCHEMAS: ReadonlyArray<DealerStepSchema> = [
   accountSchema,
   businessSchema,
   addressSchema,
   bankSchema,
   reviewSchema,
-] as const;
+];
+
+/** One schema per admin step, in `ADMIN_DEALER_STEPS` order. */
+export const ADMIN_DEALER_STEP_SCHEMAS: ReadonlyArray<DealerStepSchema> = [
+  adminAccountSchema,
+  businessSchema,
+  addressSchema,
+  bankSchema,
+  z.object({}),
+];

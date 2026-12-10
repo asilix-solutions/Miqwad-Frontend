@@ -13,20 +13,13 @@ import { useEffect, useRef, type FormEvent } from "react";
 import { FormProvider } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Loader2, Store } from "lucide-react";
+import { ChevronRight, Store } from "lucide-react";
 import { AuthLayout } from "@shared/components/layout/AuthLayout";
-import { Button } from "@/components/ui/button";
 import { Stepper } from "@shared/components/ui/stepper";
 import { RegisterVerifyEmailPanel } from "../components/RegisterVerifyEmailPanel";
-import { DEALER_REVIEW_STEP_INDEX, DEALER_STEPS } from "./dealerRegisterSchema";
 import { useDealerRegisterWizard } from "./useDealerRegisterWizard";
-import {
-  DealerAccountStep,
-  DealerAddressStep,
-  DealerBankStep,
-  DealerBusinessStep,
-  DealerReviewStep,
-} from "./DealerRegisterSteps";
+import { DealerWizardActions, DealerWizardErrorSummary } from "./DealerWizardChrome";
+import { DealerStepBody } from "./DealerRegisterSteps";
 
 const K = "auth.dealerSignup";
 
@@ -34,12 +27,9 @@ export function DealerRegisterWizard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const wizard = useDealerRegisterWizard();
-  const { step, serverError, isSubmitting, registeredEmail } = wizard;
+  const { step, steps, stepKey, isReview, isSubmitting, registeredEmail } = wizard;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-
-  const isReview = step === DEALER_REVIEW_STEP_INDEX;
-  const stepKey = DEALER_STEPS[step].key;
 
   // On step change: bring the step into view and move focus to its title so
   // keyboard and screen-reader users land at the start of the new step.
@@ -99,7 +89,7 @@ export function DealerRegisterWizard() {
       <nav aria-label={t(`${K}.progressLabel`)} className="mt-[var(--space-6)]">
         <Stepper
           compact
-          steps={DEALER_STEPS.map((s) => ({ label: t(`${K}.steps.${s.key}`) }))}
+          steps={steps.map((s) => ({ label: t(`${K}.steps.${s.key}`) }))}
           currentStep={step}
           onStepClick={wizard.jumpTo}
         />
@@ -107,7 +97,7 @@ export function DealerRegisterWizard() {
 
       <div className="mt-[var(--space-6)]">
         <p className="txt-caption font-main text-start text-[#7A7E95]">
-          {t(`${K}.stepOf`, { current: step + 1, total: DEALER_STEPS.length })}
+          {t(`${K}.stepOf`, { current: step + 1, total: steps.length })}
         </p>
         <h3
           ref={headingRef}
@@ -121,81 +111,22 @@ export function DealerRegisterWizard() {
         </p>
       </div>
 
-      {serverError && (
-        <div
-          role="alert"
-          className="mt-[var(--space-4)] flex gap-2 rounded-[var(--radius-md)] bg-[#E3460F]/[0.06] p-[var(--space-3)] ring-1 ring-[#E3460F]/25"
-        >
-          <AlertCircle size={18} className="mt-0.5 shrink-0 text-[#E3460F]" aria-hidden />
-          <div className="min-w-0">
-            <p className="txt-caption font-main font-[var(--fw-ibm-semibold)] text-[#0F1222]">
-              {t(`${K}.serverErrorTitle`)}
-            </p>
-            {serverError.messages.length > 0 ? (
-              <ul className="mt-1 list-disc space-y-0.5 ps-4">
-                {serverError.messages.map((message) => (
-                  <li
-                    key={message}
-                    dir="auto"
-                    className="txt-caption font-main text-start text-[#0F1222]"
-                  >
-                    {message}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="txt-caption font-main mt-1 text-[#0F1222]">
-                {t("auth.providerSignup.createFailed")}
-                {serverError.detail ? ` (${serverError.detail})` : ""}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+      <DealerWizardErrorSummary
+        wizard={wizard}
+        fallbackMessage={t("auth.providerSignup.createFailed")}
+        className="mt-[var(--space-4)]"
+      />
 
       <FormProvider {...wizard.form}>
         <form onSubmit={onSubmit} noValidate className="mt-[var(--space-5)]">
-          {stepKey === "account" && <DealerAccountStep />}
-          {stepKey === "business" && <DealerBusinessStep onTaxStatusChange={wizard.setTaxStatus} />}
-          {stepKey === "address" && <DealerAddressStep />}
-          {stepKey === "bank" && <DealerBankStep />}
-          {stepKey === "review" && <DealerReviewStep onEdit={wizard.jumpTo} />}
+          <DealerStepBody wizard={wizard} />
 
-          <div className="mt-[var(--space-6)] flex items-center gap-[var(--space-3)]">
-            {step > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={wizard.back}
-                disabled={isSubmitting}
-                className="flex-1"
-              >
-                <ArrowRight size={16} className="ltr:rotate-180" aria-hidden />
-                {t(`${K}.back`)}
-              </Button>
-            )}
-            <Button type="submit" disabled={isSubmitting} className="flex-[2]">
-              {isSubmitting && <Loader2 size={18} className="animate-spin" />}
-              {isReview
-                ? t(
-                    isSubmitting
-                      ? "auth.providerSignup.submitting"
-                      : "auth.providerSignup.submitButton",
-                  )
-                : t(`${K}.next`)}
-              {!isReview && <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden />}
-            </Button>
-          </div>
-
-          {wizard.reviewReached && !isReview && (
-            <button
-              type="button"
-              onClick={() => void wizard.backToReview()}
-              className="txt-caption font-main mt-[var(--space-3)] w-full text-center font-[var(--fw-ibm-semibold)] text-[var(--color-brand-orange)] hover:underline"
-            >
-              {t(`${K}.backToReview`)}
-            </button>
-          )}
+          <DealerWizardActions
+            wizard={wizard}
+            submitLabel={t("auth.providerSignup.submitButton")}
+            submittingLabel={t("auth.providerSignup.submitting")}
+            className="mt-[var(--space-6)]"
+          />
         </form>
       </FormProvider>
 
