@@ -197,18 +197,6 @@ export interface DealerStatement {
   pendingDeliveryAtMonthEnd: number;
 }
 
-export interface DealerToPay {
-  dealerId: number;
-  dealerName: string | null;
-  balanceDue: number;
-  pendingDelivery: number;
-  unpaid0To30Days: number;
-  unpaid31To60Days: number;
-  unpaid61To90Days: number;
-  unpaidOver90Days: number;
-  oldestUnpaidSince: string | null;
-}
-
 export interface DealerPayout {
   id: number;
   dealerId: number;
@@ -284,4 +272,77 @@ export interface TransactionListParams {
 export interface FileDownload {
   blob: Blob;
   fileName: string | null;
+}
+
+// ── Admin Suppliers (/api/suppliers) ─────────────────────────────────────────
+// A supplier is a Dealer account seen from accounting: what Miqwad owes it,
+// what was paid, and how old the unpaid amounts are. All-time figures.
+
+export interface SupplierAging {
+  unpaid0To30Days: number;
+  unpaid31To60Days: number;
+  unpaid61To90Days: number;
+  unpaidOver90Days: number;
+}
+
+export interface SupplierListItem extends SupplierAging {
+  /** The dealer's user id (same id as `/financial-accounts/{id}`). */
+  id: number;
+  /** Company name, or the full name when there is none. */
+  name: string | null;
+  phoneNumber: string | null;
+  email: string | null;
+  isActive: boolean;
+  totalPurchases: number;
+  totalPaid: number;
+  /** `totalPurchases - totalPaid`. Negative = the dealer owes Miqwad (after a reversal). */
+  outstandingBalance: number;
+  currency: string;
+}
+
+export interface SupplierDetails extends SupplierListItem {
+  fullName: string | null;
+  companyName: string | null;
+  vatNumber: string | null;
+  commercialRegister: string | null;
+  address: string | null;
+  city: string | null;
+  /** Earnings on paid orders not yet received: not payable yet. */
+  pendingDelivery: number;
+  /** UTC ISO; null when everything is settled. */
+  oldestUnpaidSince: string | null;
+}
+
+export interface SuppliersSummary {
+  totalOutstandingPayables: number;
+  purchasesThisMonth: number;
+  paymentsThisMonth: number;
+  /** A count of received sale lines not fully paid out (not money). */
+  unpaidSales: number;
+  /** UTC month start (inclusive). */
+  monthStart: string;
+  /** UTC month end (exclusive). */
+  monthEnd: string;
+  currency: string;
+}
+
+export type SupplierStatusFilter = "active" | "inactive";
+export type SupplierBalanceFilter = "due" | "settled";
+
+/** Filters + paging as kept in the URL (`?q=&status=&balance=&page=&size=`). */
+export interface SuppliersListState {
+  search: string;
+  status: SupplierStatusFilter | null;
+  balance: SupplierBalanceFilter | null;
+  page: number;
+  pageSize: number;
+}
+
+/** Wire query for `GET /api/suppliers`; omitted keys mean "all". */
+export interface SuppliersQueryParams {
+  search?: string;
+  isActive?: boolean;
+  hasOutstandingBalance?: boolean;
+  pageNumber: number;
+  pageSize: number;
 }

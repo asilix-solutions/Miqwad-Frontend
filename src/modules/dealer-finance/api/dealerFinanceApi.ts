@@ -28,7 +28,6 @@ import {
   type DealerSaleLineDetail,
   type DealerSalesResult,
   type DealerStatement,
-  type DealerToPay,
   type DealerTrendGrouping,
   type FinanceFilters,
   type FinancePage,
@@ -227,18 +226,6 @@ const statementSchema = z.object({
   pendingDeliveryAtMonthEnd: money,
 });
 
-const dealerToPaySchema = z.object({
-  dealerId: id,
-  dealerName: text,
-  balanceDue: money,
-  pendingDelivery: money,
-  unpaid0To30Days: money,
-  unpaid31To60Days: money,
-  unpaid61To90Days: money,
-  unpaidOver90Days: money,
-  oldestUnpaidSince: isoDate.nullable(),
-});
-
 /**
  * Receipt links are opened in a new tab: resolve relative paths against the
  * API origin (not the dashboard origin) and accept only http(s) URLs.
@@ -339,7 +326,8 @@ function unwrap(raw: unknown): unknown {
   return envelope.data.data;
 }
 
-function parse<T extends z.ZodType>(schema: T, raw: unknown): z.output<T> {
+/** Unwraps the `{ success, message, data, errors }` envelope and validates `data`. */
+export function parse<T extends z.ZodType>(schema: T, raw: unknown): z.output<T> {
   const result = schema.safeParse(unwrap(raw));
   if (!result.success) throw contractError();
   return result.data;
@@ -573,17 +561,6 @@ export const dealerFinanceApi = {
   },
 
   /** Admin only — accounts payable, oldest unpaid first, then highest balance. */
-  async dealersToPay(
-    page: { pageNumber: number; pageSize: number },
-    signal?: AbortSignal,
-  ): Promise<FinancePage<DealerToPay>> {
-    const { data } = await apiClient.get<unknown>("/financial-accounts", {
-      params: page,
-      signal,
-    });
-    return parse(pageSchema(dealerToPaySchema), data);
-  },
-
   async payouts(
     scope: FinanceScope,
     params: PayoutListParams,

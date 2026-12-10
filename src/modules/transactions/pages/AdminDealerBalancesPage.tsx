@@ -1,13 +1,14 @@
 /**
  * Admin "الموردين - التجار" (Suppliers - Dealers; dealer balances), one sidebar entry with two views:
- * - `due` (default): balances calculated by the backend Dealer Finance API
- *   (`GET /financial-accounts`) — who Miqwad owes, with payout actions.
+ * - `due` (default): the read-only Suppliers index (`GET /suppliers`) — what
+ *   Miqwad owes each dealer, what was paid and how old the unpaid amounts are.
+ *   Payouts are recorded from each dealer's finance page.
  * - `manual`: the existing manual balance records (`/transaction`), unchanged.
  */
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { ProviderTabs } from "@shared/provider-ui";
-import { DealersToPayPanel } from "@modules/dealer-finance/components/DealersToPayPanel";
+import { SuppliersPanel } from "@modules/dealer-finance/components/SuppliersPanel";
 import { AdminTransactionsPage } from "./AdminTransactionsPage";
 
 const VIEWS = ["due", "manual"] as const;
@@ -37,7 +38,7 @@ export function AdminDealerBalancesPage() {
           }}
         />
       </nav>
-      {view === "due" ? <DealersToPayPanel /> : <AdminTransactionsPage />}
+      {view === "due" ? <SuppliersPanel /> : <AdminTransactionsPage />}
     </div>
   );
 }

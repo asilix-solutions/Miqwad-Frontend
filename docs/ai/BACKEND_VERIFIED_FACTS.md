@@ -1136,6 +1136,33 @@ ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi
 against dealer 33's expected figures; check that `Content-Disposition` is exposed
 cross-origin in production (CSV and PDF filenames fall back if not).
 
+### 23.1 Admin Suppliers (owner-provided contract, 2026-12-10 — NOT live-probed)
+
+Implemented in `src/modules/dealer-finance/api/suppliersApi.ts`. Admin only
+(401/403 otherwise), same envelope; `message` localised by `Accept-Language`.
+
+- `GET /api/suppliers/summary` → `totalOutstandingPayables` (sum of positive
+  balances due), `purchasesThisMonth` (net of reversals), `paymentsThisMonth`
+  (net of voids), `unpaidSales` (a COUNT of received sale lines), `monthStart`,
+  `monthEnd` (exclusive, UTC month), `currency`.
+- `GET /api/suppliers?search=&isActive=&hasOutstandingBalance=&pageNumber=&pageSize=`
+  → paged `{ items, pageNumber, pageSize, totalCount, totalPages }`. `search` ≤100
+  chars (company name / full name / phone, contains); `pageSize` 1..100;
+  out-of-range → 400 with `errors`. Ordered by name; no sort/period params;
+  figures all-time. Item: `id` (= dealer user id), `name` (company or full
+  name), `phoneNumber`, `email`, `isActive`, `totalPurchases`, `totalPaid`,
+  `outstandingBalance` (= purchases − paid, CAN be negative), `unpaid0To30Days`,
+  `unpaid31To60Days`, `unpaid61To90Days`, `unpaidOver90Days`, `currency`.
+- `GET /api/suppliers/{id}` → item fields + `fullName`, `companyName`,
+  `vatNumber`, `commercialRegister`, `address`, `city`, `pendingDelivery` (not
+  payable yet), `oldestUnpaidSince` (null when settled). 404 when not a dealer.
+- The adapter treats empty strings as missing and defaults a missing currency
+  to SAR; any wrong type fails the parse (no silent zeros).
+
+**Re-verification trigger:** first live GET with an admin token: check dealer 33
+appears with the figures of §23, a negative-balance dealer keeps its minus, and
+the 400 text for `pageSize=101`.
+
 ---
 
 ## Dealer discounts (formerly Offers) — 2026-12-09

@@ -15,14 +15,19 @@ export function formatFinanceAmount(value: number, language: string): string {
 }
 
 /** Plain-text money for sentences, toasts and aria labels (e.g. "120.00 SAR"). */
-export function formatFinanceMoneyText(value: number, language: string): string {
-  return new Intl.NumberFormat(numberLocale(language), {
-    style: "currency",
-    currency: "SAR",
-    currencyDisplay: language.startsWith("ar") ? "symbol" : "code",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+export function formatFinanceMoneyText(value: number, language: string, currency = "SAR"): string {
+  try {
+    return new Intl.NumberFormat(numberLocale(language), {
+      style: "currency",
+      currency,
+      currencyDisplay: language.startsWith("ar") ? "symbol" : "code",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    // Not an ISO 4217 code: keep the amount and show the code as sent.
+    return `${formatFinanceAmount(value, language)} ${currency}`;
+  }
 }
 
 export function formatFinanceCount(value: number, language: string): string {
