@@ -30,7 +30,20 @@ interface RawAccountProfile {
   idenityNumber?: string | null;
   workingDays?: string | null;
   workingHours?: string | null;
+  miqwadPercentage?: unknown;
   [key: string]: unknown;
+}
+
+/**
+ * `decimal? MiqwadPercentage`: keeps `null` (not assigned) apart from `0`.
+ * A missing key, or a value of another type, stays `undefined` so callers
+ * can tell "the backend did not send it" from "the admin has not set it".
+ */
+function adaptMiqwadPercentage(data: RawAccountProfile): number | null | undefined {
+  if (!("miqwadPercentage" in data)) return undefined;
+  const value = data.miqwadPercentage;
+  if (value === null) return null;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
 /**
@@ -50,6 +63,7 @@ function adaptProfile(raw: unknown): AccountProfile {
     identityNumber: data.identityNumber ?? data.idenityNumber ?? null,
     workingDays: data.workingDays ?? null,
     workingHours: data.workingHours ?? null,
+    miqwadPercentage: adaptMiqwadPercentage(data),
   };
 }
 

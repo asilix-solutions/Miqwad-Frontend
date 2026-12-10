@@ -8,6 +8,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowRight, HandCoins, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@shared/components/feedback/ErrorState";
+import { CommissionSetupAlert } from "@modules/dealer-finance/components/CommissionSetupAlert";
 import { FinanceWorkspace } from "@modules/dealer-finance/components/FinanceWorkspace";
 import { RecordPayoutDialog } from "@modules/dealer-finance/components/RecordPayoutDialog";
 import { dealerDisplayName } from "@modules/dealer-finance/lib/dealerName";
@@ -62,6 +63,7 @@ export function AdminDealerFinancePage() {
           {t("dealerFinance.actions.recordPayout")}
         </Button>
       </header>
+      <CommissionSetupAlert scope={{ kind: "admin", dealerId }} className="print:hidden" />
       <FinanceWorkspace key={dealerId} scope={{ kind: "admin", dealerId }} canManage />
       {recording && (
         <RecordPayoutDialog

@@ -151,9 +151,14 @@ check("retired /provider/* links fall back to the provider's own dashboard, neve
 
 // ── Dealer commercial rate ───────────────────────────────────────────────────
 check("dealer products are only fetched and shown with a backend commercial rate", () => {
+  // The null → "missing" rule moved to lib/commercialRate.ts (profile
+  // `miqwadPercentage` first, summary fallback); behaviour is covered by
+  // scripts/check-commission-setup-alert.cjs.
   const hook = read("src/modules/dealer-finance/hooks/useDealerCommercialRate.ts");
   assert.match(hook, /currentCommercialRate/);
-  assert.match(hook, /rate === null\s*\?\s*"missing"/);
+  assert.match(hook, /miqwadPercentage/);
+  const rule = read("src/modules/dealer-finance/lib/commercialRate.ts");
+  assert.match(rule, /rate === null\s*\?\s*"missing"/);
   assert.match(
     read("src/modules/dealer/hooks/useDealerQueries.ts"),
     /enabled: rateStatus === "set"/,

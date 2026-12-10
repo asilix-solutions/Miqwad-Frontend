@@ -14,10 +14,11 @@ export const profileKeys = {
   detail: () => [...profileKeys.all, "detail"] as const,
 };
 
-export function useAccountProfileQuery() {
+export function useAccountProfileQuery(enabled = true) {
   return useQuery({
     queryKey: profileKeys.detail(),
     queryFn: () => profileApi.getProfile(),
+    enabled,
   });
 }
 
