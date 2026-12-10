@@ -3,6 +3,31 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Miqwad percentage in the Suppliers index, 2026-12-10 (on top of the commission management commit)
+
+- `/api/suppliers` items/details now carry `commercialRate` (active % or null =
+  0% at checkout), the list takes `hasCommercialRate=true|false`, and the summary
+  returns `suppliersWithoutCommercialRate` (BACKEND_VERIFIED_FACTS §23.1).
+- 5th summary card "بدون نسبة مقود": warning + button (applies `?rate=notset`)
+  when > 0, success style when 0. Filter "نسبة مقود" (All / Set / Not set) kept in
+  the URL as `rate`, resets the page, combines with search/status/balance.
+- Table column "نسبة مقود" after Status (locale %, or a warning "غير محددة" badge
+  with "0% at checkout" tooltip) + pencil that opens `CommercialRateEditor`;
+  phone cards show it under the status badge and add "تحديد النسبة" to a ⋮ menu.
+  The drawer keeps the commission card (record-based, shows Inactive too).
+- Editor now loads the record itself (GET, 404 → empty), pre-fills an inactive
+  rate with Active ON (backend guidance), shows 400 `errors[]` under the input.
+  Saving invalidates every finance query → list page + summary refetch.
+- Admin dashboard: `SuppliersWithoutRateAlert` (count from the summary) links to
+  `/admin/transactions?rate=notset`; the per-dealer alert links there too.
+- Validation: typecheck/build PASS, lint 125 = main, touched files clean,
+  `check-admin-suppliers` 11/11 (rate filter cases added), `check-commercial-rates`
+  17/17, `check-commission-setup-alert` 14/14; tow baseline unchanged. Browser
+  (Playwright, mocked backend): card count + click, filter set/notset + search,
+  first set (badge gone, count 3→2), change 12.5→15 with confirm, deactivate →
+  Not set, -1/101/12.345 errors, ar/en 1440, ar 900, ar/en 390 (no overflow),
+  dashboard alert. NOT verified: live backend.
+
 ## Current work — Admin Miqwad commission management, 2026-12-10
 
 - Admin manages each dealer's commission on `/api/CommercialRates/dealer/{id}`

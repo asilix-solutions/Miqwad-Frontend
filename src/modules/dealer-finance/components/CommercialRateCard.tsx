@@ -130,11 +130,10 @@ export function CommercialRateCard({ dealerId, dealerName, className }: Commerci
         </Button>
       )}
 
-      {editing && record !== undefined && (
+      {editing && (
         <CommercialRateEditor
           dealerId={dealerId}
           dealerName={dealerName}
-          current={record}
           onClose={() => setEditing(false)}
         />
       )}

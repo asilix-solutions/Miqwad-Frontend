@@ -56,6 +56,7 @@ function load(file) {
 
 const { AppError } = load("src/shared/types/api.ts");
 const { commercialRatesApi } = load("src/modules/dealer-finance/api/commercialRatesApi.ts");
+const { suppliersApi } = load("src/modules/dealer-finance/api/suppliersApi.ts");
 const form = load("src/modules/dealer-finance/lib/commercialRateForm.ts");
 const { resolveCommercialRate } = load("src/modules/dealer-finance/lib/commercialRate.ts");
 const { dealerFinanceAr, dealerFinanceEn } = load("src/modules/dealer-finance/i18n.ts");
@@ -151,6 +152,58 @@ async function test(name, fn) {
       commercialRatesApi.upsertForDealer({ dealerId: 10, rate: 15, isActive: true }),
       (error) => error.status === 404,
     );
+  });
+
+  await test("suppliers: commercialRate number / null kept, missing → undefined", async () => {
+    const item = {
+      id: 10,
+      name: "Alpha",
+      phoneNumber: null,
+      email: null,
+      isActive: true,
+      totalPurchases: 0,
+      totalPaid: 0,
+      outstandingBalance: 0,
+      unpaid0To30Days: 0,
+      unpaid31To60Days: 0,
+      unpaid61To90Days: 0,
+      unpaidOver90Days: 0,
+      currency: "SAR",
+    };
+    respond = () =>
+      ok({
+        items: [
+          { ...item, commercialRate: 12.5 },
+          { ...item, id: 11, commercialRate: null },
+          { ...item, id: 12, commercialRate: 0 },
+          { ...item, id: 13 },
+        ],
+        pageNumber: 1,
+        pageSize: 10,
+        totalCount: 4,
+        totalPages: 1,
+      });
+    const page = await suppliersApi.list({ hasCommercialRate: false, pageNumber: 1, pageSize: 10 });
+    assert.deepEqual(
+      page.items.map((row) => row.commercialRate),
+      [12.5, null, 0, undefined],
+    );
+    assert.equal(calls[0].config.params.hasCommercialRate, false);
+  });
+  await test("summary: suppliersWithoutCommercialRate read, missing → null", async () => {
+    const base = {
+      totalOutstandingPayables: 0,
+      purchasesThisMonth: 0,
+      paymentsThisMonth: 0,
+      unpaidSales: 0,
+      monthStart: "2026-12-01T00:00:00Z",
+      monthEnd: "2027-01-01T00:00:00Z",
+      currency: "SAR",
+    };
+    respond = () => ok({ ...base, suppliersWithoutCommercialRate: 3 });
+    assert.equal((await suppliersApi.summary()).suppliersWithoutCommercialRate, 3);
+    respond = () => ok(base);
+    assert.equal((await suppliersApi.summary()).suppliersWithoutCommercialRate, null);
   });
 
   await test("validation: spec acceptance values", () => {

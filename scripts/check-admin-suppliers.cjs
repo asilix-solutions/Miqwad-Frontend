@@ -114,6 +114,7 @@ async function test(name, fn) {
       search: "  alpha ",
       isActive: false,
       hasOutstandingBalance: true,
+      hasCommercialRate: false,
       pageNumber: 2,
       pageSize: 25,
     });
@@ -121,6 +122,7 @@ async function test(name, fn) {
       search: "alpha",
       isActive: false,
       hasOutstandingBalance: true,
+      hasCommercialRate: false,
       pageNumber: 2,
       pageSize: 25,
     });
@@ -200,9 +202,21 @@ async function test(name, fn) {
 
   await test("URL state: invalid values fall back, filter changes reset the page", () => {
     const state = list.readSuppliersState(
-      new URLSearchParams("q=%20al%20&status=oops&balance=due&page=3&size=7&view=x"),
+      new URLSearchParams("q=%20al%20&status=oops&balance=due&rate=bad&page=3&size=7&view=x"),
     );
-    assert.deepEqual(state, { search: "al", status: null, balance: "due", page: 3, pageSize: 10 });
+    assert.deepEqual(state, {
+      search: "al",
+      status: null,
+      balance: "due",
+      rate: null,
+      page: 3,
+      pageSize: 10,
+    });
+    assert.equal(list.readSuppliersState(new URLSearchParams("rate=notset")).rate, "notset");
+    const rated = list.writeSuppliersState(new URLSearchParams("q=al&page=3"), { rate: "notset" });
+    assert.equal(rated.get("rate"), "notset");
+    assert.equal(rated.get("page"), null, "rate filter change resets the page");
+    assert.equal(rated.get("q"), "al", "rate combines with search");
     const current = new URLSearchParams("q=al&balance=due&page=3&size=25&supplier=10");
     const next = list.writeSuppliersState(current, { status: "inactive" });
     assert.equal(next.get("page"), null);
@@ -216,17 +230,30 @@ async function test(name, fn) {
     const sized = list.writeSuppliersState(paged, { pageSize: 10 });
     assert.equal(sized.get("size"), null);
     assert.equal(sized.get("page"), null);
-    const cleared = list.writeSuppliersState(current, { search: "", status: null, balance: null });
+    const cleared = list.writeSuppliersState(new URLSearchParams(`${current}&rate=set`), {
+      search: "",
+      status: null,
+      balance: null,
+      rate: null,
+    });
     assert.equal(cleared.toString(), "size=25&supplier=10");
   });
 
   await test("filters map to the wire params", () => {
     assert.deepEqual(
-      list.toSuppliersQuery({ search: "", status: null, balance: null, page: 1, pageSize: 10 }),
+      list.toSuppliersQuery({
+        search: "",
+        status: null,
+        balance: null,
+        rate: null,
+        page: 1,
+        pageSize: 10,
+      }),
       {
         search: undefined,
         isActive: undefined,
         hasOutstandingBalance: undefined,
+        hasCommercialRate: undefined,
         pageNumber: 1,
         pageSize: 10,
       },
@@ -235,11 +262,23 @@ async function test(name, fn) {
       search: "a",
       status: "inactive",
       balance: "settled",
+      rate: "notset",
       page: 2,
       pageSize: 50,
     });
     assert.equal(query.isActive, false);
     assert.equal(query.hasOutstandingBalance, false);
+    assert.equal(query.hasCommercialRate, false);
+    const withRate = {
+      search: "",
+      status: null,
+      balance: null,
+      rate: "set",
+      page: 1,
+      pageSize: 10,
+    };
+    assert.equal(list.toSuppliersQuery(withRate).hasCommercialRate, true);
+    assert.equal(list.hasSupplierFilters(withRate), true);
   });
 
   await test("aging shares, page bounds and page window", () => {

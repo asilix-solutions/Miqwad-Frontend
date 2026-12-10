@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ChevronDown, Eye } from "lucide-react";
+import { ChevronDown, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,6 +26,7 @@ import { FinanceMoney } from "./FinanceMoney";
 import {
   SupplierAgingBar,
   SupplierBalance,
+  SupplierCommercialRate,
   SupplierOverdueFlag,
   SupplierStatusBadge,
 } from "./SupplierFigures";
@@ -58,15 +59,22 @@ interface SuppliersTableProps {
   loading: boolean;
   skeletonRows: number;
   onView: (row: SupplierListItem) => void;
+  onEditRate: (row: SupplierListItem) => void;
 }
 
 /** Tablet/desktop table (≥768px). Phones use `SuppliersCardList`. */
-export function SuppliersTable({ rows, loading, skeletonRows, onView }: SuppliersTableProps) {
+export function SuppliersTable({
+  rows,
+  loading,
+  skeletonRows,
+  onView,
+  onEditRate,
+}: SuppliersTableProps) {
   const { t, i18n } = useTranslation();
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] shadow-[var(--shadow-1)]">
-      <Table className="min-w-[56rem]" aria-busy={loading}>
+      <Table className="min-w-[62rem]" aria-busy={loading}>
         <caption className="sr-only">{t("dealerFinance.suppliers.table.caption")}</caption>
         <TableHeader>
           <TableRow className="bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-2)]">
@@ -75,6 +83,9 @@ export function SuppliersTable({ rows, loading, skeletonRows, onView }: Supplier
             </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-start")}>
               {t("dealerFinance.suppliers.table.status")}
+            </TableHead>
+            <TableHead scope="col" className={cn(HEAD, "text-start")}>
+              {t("dealerFinance.suppliers.table.rate")}
             </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-end")}>
               {t("dealerFinance.suppliers.table.totalPurchases")}
@@ -103,6 +114,9 @@ export function SuppliersTable({ rows, loading, skeletonRows, onView }: Supplier
                   </TableCell>
                   <TableCell className={CELL}>
                     <Skeleton className="h-5 w-14 rounded-full" />
+                  </TableCell>
+                  <TableCell className={CELL}>
+                    <Skeleton className="h-5 w-16 rounded-full" />
                   </TableCell>
                   {[0, 1, 2].map((cell) => (
                     <TableCell key={cell} className={CELL}>
@@ -160,6 +174,26 @@ export function SuppliersTable({ rows, loading, skeletonRows, onView }: Supplier
                     </TableCell>
                     <TableCell className={CELL}>
                       <SupplierStatusBadge isActive={row.isActive} />
+                    </TableCell>
+                    <TableCell className={CELL}>
+                      <div className="flex items-center gap-1">
+                        <SupplierCommercialRate rate={row.commercialRate} />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 w-9 shrink-0 px-0 text-[var(--color-muted)] hover:text-[var(--color-ink-body)]"
+                          aria-label={t(
+                            row.commercialRate === null
+                              ? "dealerFinance.suppliers.rate.setFor"
+                              : "dealerFinance.suppliers.rate.changeFor",
+                            { name },
+                          )}
+                          onClick={() => onEditRate(row)}
+                        >
+                          <Pencil aria-hidden className="size-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                     <TableCell className={cn(CELL, "text-end")}>
                       <FinanceMoney value={row.totalPurchases} currency={row.currency} />

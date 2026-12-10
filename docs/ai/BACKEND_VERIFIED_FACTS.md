@@ -1172,6 +1172,14 @@ Implemented in `src/modules/dealer-finance/api/suppliersApi.ts`. Admin only
 - The adapter treats empty strings as missing and defaults a missing currency
   to SAR; any wrong type fails the parse (no silent zeros).
 
+- 2026-12-10 additions (owner-provided, live per backend, not probed here):
+  items and details carry `commercialRate` (active % or `null` = no active rate
+  → 0% at checkout; an inactive record still exists in CommercialRates but shows
+  `null` here); list filter `hasCommercialRate=true|false` (combines with the
+  others, `totalCount` respects it); summary `suppliersWithoutCommercialRate`
+  (non-deleted dealers incl. inactive accounts with no active rate). Missing keys
+  are tolerated (shown as "—").
+
 **Re-verification trigger:** first live GET with an admin token: check dealer 33
 appears with the figures of §23, a negative-balance dealer keeps its minus, and
 the 400 text for `pageSize=101`.

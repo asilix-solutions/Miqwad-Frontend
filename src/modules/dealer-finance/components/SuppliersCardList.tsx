@@ -1,12 +1,19 @@
 import { useTranslation } from "react-i18next";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MoreVertical, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@shared/lib/utils";
 import type { SupplierListItem } from "../types";
 import {
   SupplierAgingBar,
   SupplierBalance,
+  SupplierCommercialRate,
   SupplierOverdueFlag,
   SupplierStatusBadge,
 } from "./SupplierFigures";
@@ -18,11 +25,18 @@ interface SuppliersCardListProps {
   loading: boolean;
   skeletonRows: number;
   onView: (row: SupplierListItem) => void;
+  onEditRate: (row: SupplierListItem) => void;
 }
 
 /** Phone layout (<768px): one card per supplier instead of the table. */
-export function SuppliersCardList({ rows, loading, skeletonRows, onView }: SuppliersCardListProps) {
-  const { t } = useTranslation();
+export function SuppliersCardList({
+  rows,
+  loading,
+  skeletonRows,
+  onView,
+  onEditRate,
+}: SuppliersCardListProps) {
+  const { t, i18n } = useTranslation();
 
   if (loading) {
     return (
@@ -65,7 +79,13 @@ export function SuppliersCardList({ rows, loading, skeletonRows, onView }: Suppl
                   <SupplierPhone value={row.phoneNumber} />
                 </span>
               </div>
-              <SupplierStatusBadge isActive={row.isActive} />
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                <SupplierStatusBadge isActive={row.isActive} />
+                <span className="flex items-center gap-1 text-xs text-[var(--color-muted)]">
+                  <span className="sr-only">{t("dealerFinance.suppliers.table.rate")}:</span>
+                  <SupplierCommercialRate rate={row.commercialRate} />
+                </span>
+              </div>
             </div>
             <div>
               <p className="text-xs text-[var(--color-muted)]">
@@ -80,16 +100,43 @@ export function SuppliersCardList({ rows, loading, skeletonRows, onView }: Suppl
             <SupplierAgingBar aging={row} currency={row.currency} />
             <div className="flex items-center justify-between gap-3">
               {overdue ? <SupplierOverdueFlag /> : <span />}
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 min-w-24"
-                aria-label={t("dealerFinance.suppliers.actions.viewLabel", { name })}
-                onClick={() => onView(row)}
-              >
-                {t("dealerFinance.suppliers.actions.view")}
-                <ChevronLeft aria-hidden className="size-4 ltr:rotate-180" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <DropdownMenu dir={i18n.dir()}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 w-11 px-0"
+                      aria-label={t("dealerFinance.suppliers.actions.more", { name })}
+                    >
+                      <MoreVertical aria-hidden className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="bg-[var(--color-surface)]">
+                    <DropdownMenuItem
+                      className="min-h-11 cursor-pointer"
+                      onSelect={() => onEditRate(row)}
+                    >
+                      <Percent aria-hidden className="size-4" />
+                      {t(
+                        row.commercialRate === null
+                          ? "dealerFinance.suppliers.rate.set"
+                          : "dealerFinance.suppliers.rate.change",
+                      )}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 min-w-24"
+                  aria-label={t("dealerFinance.suppliers.actions.viewLabel", { name })}
+                  onClick={() => onView(row)}
+                >
+                  {t("dealerFinance.suppliers.actions.view")}
+                  <ChevronLeft aria-hidden className="size-4 ltr:rotate-180" />
+                </Button>
+              </div>
             </div>
           </li>
         );

@@ -130,7 +130,8 @@ const read = (hasData, rate, isError = false) => ({ hasData, rate, isError });
       "utf8",
     );
     assert.match(src, /if \(status !== "missing"\) return null;/);
-    assert.match(src, /admin: "\/admin\/transactions"/);
+    assert.match(src, /WITHOUT_RATE_LIST = "\/admin\/transactions\?rate=notset"/);
+    assert.match(src, /admin: WITHOUT_RATE_LIST/);
     assert.match(src, /dealer: "\/provider\/dealer\/profile"/);
   });
   await test("alert is mounted on the dealer dashboard and the admin dealer page", () => {

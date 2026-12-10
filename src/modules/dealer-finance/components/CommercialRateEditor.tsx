@@ -1,6 +1,7 @@
 /**
  * Admin editor for a dealer's Miqwad commission: a dialog on tablet/desktop,
- * a bottom sheet on phones. `PUT /CommercialRates/dealer/{id}` creates or
+ * a bottom sheet on phones. Opened from the commission card, the Suppliers
+ * table/cards and the details drawer. `PUT /CommercialRates/dealer/{id}` creates or
  * updates. Changing an existing rate or its status asks for confirmation
  * first (new orders only). No optimistic state: the card shows what the
  * server returns; an uncertain outcome re-reads instead of inviting a resubmit.
@@ -18,10 +19,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ProviderDialog, ProviderInput } from "@shared/provider-ui";
+import { ProviderDialog, ProviderInput, ProviderSkeleton } from "@shared/provider-ui";
+import { AppError } from "@shared/types/api";
 import { useToast } from "@shared/components/ui/toastContext";
 import type { CommercialRate } from "../types";
-import { useUpsertCommercialRateMutation } from "../hooks/useCommercialRateQueries";
+import {
+  useDealerCommercialRateRecordQuery,
+  useUpsertCommercialRateMutation,
+} from "../hooks/useCommercialRateQueries";
 import {
   PREVIEW_DEALER_PRICE,
   commissionPreview,
@@ -32,7 +37,7 @@ import {
 } from "../lib/commercialRateForm";
 import { formatFinanceMoneyText, formatFinancePercent } from "../lib/financeFormat";
 import { isUncertainWriteOutcome } from "../lib/financeErrors";
-import { FinanceInlineError } from "./FinanceErrorPanel";
+import { FinanceErrorPanel, FinanceInlineError } from "./FinanceErrorPanel";
 
 const PHONE_QUERY = "(max-width: 639px)";
 
@@ -58,31 +63,23 @@ interface FormValues {
 interface CommercialRateEditorProps {
   dealerId: number;
   dealerName: string;
-  /** `null` = no record yet (first configuration). */
-  current: CommercialRate | null;
   onClose: () => void;
 }
 
-export function CommercialRateEditor({
-  dealerId,
-  dealerName,
-  current,
-  onClose,
-}: CommercialRateEditorProps) {
+/**
+ * Loads the dealer's record (`GET`, shared cache with the card) to pre-fill:
+ * 404 starts empty. An inactive rate is pre-filled with "Active" ON (backend
+ * guidance: saving re-activates it unless the admin turns it off).
+ */
+export function CommercialRateEditor({ dealerId, dealerName, onClose }: CommercialRateEditorProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const isPhone = useIsPhone();
-  const uid = useId();
+  const record = useDealerCommercialRateRecordQuery(dealerId);
   const mutation = useUpsertCommercialRateMutation();
   const [pending, setPending] = useState<{ rate: number; isActive: boolean } | null>(null);
-  const form = useForm<FormValues>({
-    mode: "onChange",
-    defaultValues: { rate: rateInputDefault(current), isActive: current?.isActive ?? true },
-  });
-  const rateText = useWatch({ control: form.control, name: "rate" });
-  const isActive = useWatch({ control: form.control, name: "isActive" });
-  const typedRate = parseRateInput(rateText ?? "");
-  const outcomeUncertain = mutation.isError && isUncertainWriteOutcome(mutation.error);
+  const [draft, setDraft] = useState<FormValues | null>(null);
+  const current = record.data ?? null;
   const percent = (value: number) => formatFinancePercent(value, i18n.language);
 
   const close = () => {
@@ -102,45 +99,143 @@ export function CommercialRateEditor({
     );
   };
 
-  const submit = form.handleSubmit((values) => {
+  const onSubmit = (values: FormValues) => {
     const rate = parseRateInput(values.rate);
     if (rate === null) return;
     const next = { rate, isActive: values.isActive };
+    setDraft(values);
+    mutation.reset();
     if (needsChangeConfirmation(current, next)) setPending(next);
     else save(next);
-  });
+  };
 
-  const title = t(
-    current
-      ? "dealerFinance.commercialRate.editor.titleEdit"
-      : "dealerFinance.commercialRate.editor.titleSet",
-  );
+  let body: ReactNode;
+  if (record.isPending) {
+    body = (
+      <div className="space-y-3" role="status">
+        <span className="sr-only">{t("dealerFinance.commercialRate.loading")}</span>
+        <ProviderSkeleton variant="block" width="100%" height={56} />
+        <ProviderSkeleton variant="block" width="100%" height={44} />
+        <ProviderSkeleton variant="block" width="100%" height={120} />
+      </div>
+    );
+  } else if (record.isError) {
+    body = <FinanceErrorPanel error={record.error} onRetry={() => void record.refetch()} />;
+  } else if (pending) {
+    body = (
+      <ConfirmStep
+        lines={[
+          current && current.rate !== pending.rate
+            ? t("dealerFinance.commercialRate.editor.confirmRate", {
+                from: percent(current.rate),
+                to: percent(pending.rate),
+              })
+            : null,
+          current && current.isActive !== pending.isActive
+            ? pending.isActive
+              ? t("dealerFinance.commercialRate.editor.confirmActivate", {
+                  rate: percent(pending.rate),
+                })
+              : t("dealerFinance.commercialRate.editor.confirmDeactivate")
+            : null,
+        ]}
+        isSaving={mutation.isPending}
+        onBack={() => setPending(null)}
+        onConfirm={() => save(pending)}
+      />
+    );
+  } else {
+    body = (
+      <RateForm
+        dealerId={dealerId}
+        dealerName={dealerName}
+        current={current}
+        defaults={draft ?? { rate: rateInputDefault(current), isActive: true }}
+        isSaving={mutation.isPending}
+        error={mutation.isError ? mutation.error : null}
+        onCancel={close}
+        onSubmit={onSubmit}
+      />
+    );
+  }
+
+  const title = pending
+    ? t("dealerFinance.commercialRate.editor.confirmTitle")
+    : t(
+        current
+          ? "dealerFinance.commercialRate.editor.titleEdit"
+          : "dealerFinance.commercialRate.editor.titleSet",
+      );
   const description = t("dealerFinance.commercialRate.editor.description");
+
+  if (isPhone) {
+    return (
+      <Sheet open onOpenChange={(open) => !open && close()}>
+        <SheetContent
+          side="bottom"
+          dir={i18n.dir()}
+          className="max-h-[92vh] gap-4 overflow-y-auto px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        >
+          <SheetHeader className="pe-8">
+            <SheetTitle className="text-lg font-bold">{title}</SheetTitle>
+            <SheetDescription>{description}</SheetDescription>
+          </SheetHeader>
+          {body}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <ProviderDialog
+      open
+      onOpenChange={(open) => !open && close()}
+      title={title}
+      description={description}
+      size="md"
+      blurBackdrop
+    >
+      <div dir={i18n.dir()}>{body}</div>
+    </ProviderDialog>
+  );
+}
+
+function RateForm({
+  dealerId,
+  dealerName,
+  current,
+  defaults,
+  isSaving,
+  error,
+  onCancel,
+  onSubmit,
+}: {
+  dealerId: number;
+  dealerName: string;
+  current: CommercialRate | null;
+  defaults: FormValues;
+  isSaving: boolean;
+  error: unknown;
+  onCancel: () => void;
+  onSubmit: (values: FormValues) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const uid = useId();
+  const form = useForm<FormValues>({ mode: "onChange", defaultValues: defaults });
+  const rateText = useWatch({ control: form.control, name: "rate" });
+  const isActive = useWatch({ control: form.control, name: "isActive" });
+  const typedRate = parseRateInput(rateText ?? "");
+  const outcomeUncertain = error !== null && isUncertainWriteOutcome(error);
+  // 400 = the server rejected the value: its errors belong next to the input.
+  const inputRejected = error instanceof AppError && error.status === 400;
   const rateError = form.formState.errors.rate?.message;
 
-  const body: ReactNode = pending ? (
-    <ConfirmStep
-      lines={[
-        current && current.rate !== pending.rate
-          ? t("dealerFinance.commercialRate.editor.confirmRate", {
-              from: percent(current.rate),
-              to: percent(pending.rate),
-            })
-          : null,
-        current && current.isActive !== pending.isActive
-          ? pending.isActive
-            ? t("dealerFinance.commercialRate.editor.confirmActivate", {
-                rate: percent(pending.rate),
-              })
-            : t("dealerFinance.commercialRate.editor.confirmDeactivate")
-          : null,
-      ]}
-      isSaving={mutation.isPending}
-      onBack={() => setPending(null)}
-      onConfirm={() => save(pending)}
-    />
-  ) : (
-    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+      className="space-y-5"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--color-surface-2)] p-3 text-sm">
         <span className="min-w-0">
           <span className="block text-xs text-[var(--color-muted)]">
@@ -153,7 +248,9 @@ export function CommercialRateEditor({
         </span>
         {current && (
           <span className="w-full text-xs text-[var(--color-ink-secondary)]">
-            {t("dealerFinance.commercialRate.editor.currentRate", { rate: percent(current.rate) })}
+            {t("dealerFinance.commercialRate.editor.currentRate", {
+              rate: formatFinancePercent(current.rate, i18n.language),
+            })}
             {" · "}
             {t(
               current.isActive
@@ -164,25 +261,28 @@ export function CommercialRateEditor({
         )}
       </div>
 
-      <ProviderInput
-        id={`${uid}-rate`}
-        label={t("dealerFinance.commercialRate.editor.rateLabel")}
-        required
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder="15.00"
-        dir="ltr"
-        className="h-11 text-start tabular-nums"
-        trailingIcon={<span className="text-sm font-semibold text-[var(--color-muted)]">%</span>}
-        adornmentDir="ltr"
-        hint={t("dealerFinance.commercialRate.editor.helper")}
-        error={
-          rateError ? t(`dealerFinance.commercialRate.editor.validation.${rateError}`) : undefined
-        }
-        disabled={mutation.isPending}
-        {...form.register("rate", { validate: (value) => rateInputError(value) ?? true })}
-      />
+      <div className="space-y-2">
+        <ProviderInput
+          id={`${uid}-rate`}
+          label={t("dealerFinance.commercialRate.editor.rateLabel")}
+          required
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="15.00"
+          dir="ltr"
+          className="h-11 text-start tabular-nums"
+          trailingIcon={<span className="text-sm font-semibold text-[var(--color-muted)]">%</span>}
+          adornmentDir="ltr"
+          hint={t("dealerFinance.commercialRate.editor.helper")}
+          error={
+            rateError ? t(`dealerFinance.commercialRate.editor.validation.${rateError}`) : undefined
+          }
+          disabled={isSaving}
+          {...form.register("rate", { validate: (value) => rateInputError(value) ?? true })}
+        />
+        {inputRejected && <FinanceInlineError error={error} />}
+      </div>
 
       <label
         htmlFor={`${uid}-active`}
@@ -200,14 +300,15 @@ export function CommercialRateEditor({
           id={`${uid}-active`}
           checked={isActive}
           onCheckedChange={(value) => form.setValue("isActive", value, { shouldDirty: true })}
-          disabled={mutation.isPending}
+          disabled={isSaving}
           dir="ltr"
         />
       </label>
 
       <CommissionPreviewTable rate={typedRate} isActive={isActive} />
 
-      {mutation.isError &&
+      {error !== null &&
+        !inputRejected &&
         (outcomeUncertain ? (
           <p
             role="alert"
@@ -217,7 +318,7 @@ export function CommercialRateEditor({
             {t("dealerFinance.commercialRate.editor.uncertain")}
           </p>
         ) : (
-          <FinanceInlineError error={mutation.error} />
+          <FinanceInlineError error={error} />
         ))}
 
       <div className="flex flex-col-reverse gap-2 border-t border-[var(--color-divider)] pt-4 sm:flex-row sm:justify-end">
@@ -225,53 +326,20 @@ export function CommercialRateEditor({
           type="button"
           variant="outline"
           className="h-11"
-          disabled={mutation.isPending}
-          onClick={close}
+          disabled={isSaving}
+          onClick={onCancel}
         >
           {t("dealerFinance.commercialRate.editor.cancel")}
         </Button>
         {!outcomeUncertain && (
-          <Button type="submit" className="h-11" disabled={mutation.isPending}>
-            {mutation.isPending
+          <Button type="submit" className="h-11" disabled={isSaving}>
+            {isSaving
               ? t("dealerFinance.commercialRate.editor.saving")
               : t("dealerFinance.commercialRate.editor.save")}
           </Button>
         )}
       </div>
     </form>
-  );
-
-  const shownTitle = pending ? t("dealerFinance.commercialRate.editor.confirmTitle") : title;
-
-  if (isPhone) {
-    return (
-      <Sheet open onOpenChange={(open) => !open && close()}>
-        <SheetContent
-          side="bottom"
-          dir={i18n.dir()}
-          className="max-h-[92vh] gap-4 overflow-y-auto px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetHeader className="pe-8">
-            <SheetTitle className="text-lg font-bold">{shownTitle}</SheetTitle>
-            <SheetDescription>{description}</SheetDescription>
-          </SheetHeader>
-          {body}
-        </SheetContent>
-      </Sheet>
-    );
-  }
-
-  return (
-    <ProviderDialog
-      open
-      onOpenChange={(open) => !open && close()}
-      title={shownTitle}
-      description={description}
-      size="md"
-      blurBackdrop
-    >
-      <div dir={i18n.dir()}>{body}</div>
-    </ProviderDialog>
   );
 }
 

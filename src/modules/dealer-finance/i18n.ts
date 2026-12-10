@@ -278,6 +278,7 @@ export const dealerFinanceAr = {
       productsHidden:
         "لن تظهر المنتجات التي يضيفها التاجر في المتجر للعملاء إلا بعد تحديد نسبة العمولة الخاصة به.",
       action: "عرض التجار",
+      count: "عدد الموردين بدون نسبة مقود: {{formatted}}",
     },
     dealer: {
       message: "لضمان عمل حسابك بشكل صحيح، يجب على مدير النظام تحديد نسبة عمولة مقود لحسابك.",
@@ -354,6 +355,11 @@ export const dealerFinanceAr = {
       netOfVoids: "صافية بعد الدفعات الملغاة",
       unpaidSales: "مبيعات غير مدفوعة",
       unpaidSalesHint: "بنود بيع مستلمة لم تُدفع بالكامل",
+      withoutRate: "بدون نسبة مقود",
+      withoutRateHint: "لا تحقق مقود أي عمولة من مبيعاتهم · اضغط لعرضهم",
+      withoutRateFiltered: "لا تحقق مقود أي عمولة من مبيعاتهم · معروضون بالأسفل",
+      withoutRateNone: "جميع الموردين لديهم نسبة",
+      withoutRateAction: "عرض {{count}} من الموردين بدون نسبة مقود",
       period: "فترة الشهر الحالي: {{from}} – {{to}} (بتوقيت UTC)",
     },
     filters: {
@@ -367,6 +373,9 @@ export const dealerFinanceAr = {
       inactive: "غير نشط",
       withBalance: "عليه رصيد مستحق",
       settled: "مسدّد",
+      rate: "نسبة مقود",
+      rateSet: "محددة",
+      rateNotSet: "غير محددة",
       open: "الفلاتر",
       sheetTitle: "تصفية الموردين",
       apply: "عرض النتائج",
@@ -376,6 +385,7 @@ export const dealerFinanceAr = {
       caption: "قائمة الموردين",
       supplier: "المورد",
       status: "الحالة",
+      rate: "نسبة مقود",
       totalPurchases: "إجمالي المشتريات",
       totalPaid: "إجمالي المدفوع",
       balanceDue: "الرصيد المستحق",
@@ -385,6 +395,14 @@ export const dealerFinanceAr = {
     status: {
       active: "نشط",
       inactive: "غير نشط",
+    },
+    rate: {
+      notSet: "غير محددة",
+      notSetTooltip: "تُطبَّق 0% عند الدفع",
+      set: "تحديد النسبة",
+      change: "تغيير النسبة",
+      setFor: "تحديد نسبة مقود لـ {{name}}",
+      changeFor: "تغيير نسبة مقود لـ {{name}}",
     },
     balance: {
       owedToMiqwad: "التاجر مدين لمقود (بعد عكس عملية)",
@@ -744,6 +762,7 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       productsHidden:
         "Products added by a dealer will not appear in the storefront until a commission percentage has been assigned.",
       action: "View Dealers",
+      count: "Suppliers without a Miqwad percentage: {{formatted}}",
     },
     dealer: {
       message:
@@ -826,6 +845,11 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       netOfVoids: "Net of voided payouts",
       unpaidSales: "Unpaid sales",
       unpaidSalesHint: "Received sale lines not fully paid out",
+      withoutRate: "Without Miqwad percentage",
+      withoutRateHint: "Miqwad earns 0% on their sales · tap to show them",
+      withoutRateFiltered: "Miqwad earns 0% on their sales · shown below",
+      withoutRateNone: "All suppliers have a percentage",
+      withoutRateAction: "Show the {{count}} suppliers without a Miqwad percentage",
       period: "Current month: {{from}} – {{to}} (UTC)",
     },
     filters: {
@@ -839,6 +863,9 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       inactive: "Inactive",
       withBalance: "With balance due",
       settled: "Settled",
+      rate: "Miqwad percentage",
+      rateSet: "Set",
+      rateNotSet: "Not set",
       open: "Filters",
       sheetTitle: "Filter suppliers",
       apply: "Show results",
@@ -848,6 +875,7 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       caption: "Suppliers list",
       supplier: "Supplier",
       status: "Status",
+      rate: "Miqwad %",
       totalPurchases: "Total purchases",
       totalPaid: "Total paid",
       balanceDue: "Balance due",
@@ -857,6 +885,14 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
     status: {
       active: "Active",
       inactive: "Inactive",
+    },
+    rate: {
+      notSet: "Not set",
+      notSetTooltip: "0% is applied at checkout",
+      set: "Set percentage",
+      change: "Change percentage",
+      setFor: "Set the Miqwad percentage for {{name}}",
+      changeFor: "Change the Miqwad percentage for {{name}}",
     },
     balance: {
       owedToMiqwad: "Dealer owes Miqwad (after a reversal)",

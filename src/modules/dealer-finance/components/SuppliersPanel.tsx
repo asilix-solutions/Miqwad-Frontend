@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SearchX, Store } from "lucide-react";
@@ -16,6 +16,8 @@ import {
   toSuppliersQuery,
   writeSuppliersState,
 } from "../lib/supplierList";
+import { supplierDisplayName } from "../lib/dealerName";
+import { CommercialRateEditor } from "./CommercialRateEditor";
 import { FinanceErrorPanel } from "./FinanceErrorPanel";
 import { SupplierDetailsSheet } from "./SupplierDetailsSheet";
 import { SuppliersCardList } from "./SuppliersCardList";
@@ -38,7 +40,8 @@ function parseSupplierId(value: string | null): number | null {
 }
 
 /**
- * Admin Suppliers index (الموردين), read-only. Summary cards and the list load
+ * Admin Suppliers index (الموردين). Read-only except the Miqwad percentage,
+ * which opens `CommercialRateEditor` from a row, a card or the drawer. Summary cards and the list load
  * in parallel; filters, page and page size live in the URL; a row opens the
  * details drawer (`?supplier=<id>`), which links to the existing per-dealer
  * finance workspace for sales, transactions, payouts and statement.
@@ -66,11 +69,14 @@ export function SuppliersPanel() {
   );
   // Typing is debounced and replaces the entry, so Back does not replay keystrokes.
   const onFilterChange = useCallback(
-    (change: Partial<Pick<SuppliersListState, "search" | "status" | "balance">>) =>
+    (change: Partial<Pick<SuppliersListState, "search" | "status" | "balance" | "rate">>) =>
       update(change, { replace: "search" in change }),
     [update],
   );
-  const clearFilters = () => update({ search: "", status: null, balance: null });
+  const clearFilters = () => update({ search: "", status: null, balance: null, rate: null });
+  const [rateEditor, setRateEditor] = useState<{ id: number; name: string } | null>(null);
+  const editRate = (row: SupplierListItem) =>
+    setRateEditor({ id: row.id, name: supplierDisplayName(row, t) });
 
   // A shared link past the last page (e.g. after suppliers were removed) lands on the last page.
   useEffect(() => {
@@ -110,7 +116,10 @@ export function SuppliersPanel() {
           </div>
         </header>
 
-        <SuppliersSummaryCards />
+        <SuppliersSummaryCards
+          rateFilterOn={state.rate === "notset"}
+          onShowWithoutRate={() => update({ rate: "notset" })}
+        />
 
         <SuppliersFilters state={state} onChange={onFilterChange} onClear={clearFilters} />
 
@@ -150,6 +159,7 @@ export function SuppliersPanel() {
                 loading={loading}
                 skeletonRows={Math.min(state.pageSize, 8)}
                 onView={openDetails}
+                onEditRate={editRate}
               />
             </div>
             <div className="md:hidden">
@@ -158,6 +168,7 @@ export function SuppliersPanel() {
                 loading={loading}
                 skeletonRows={4}
                 onView={openDetails}
+                onEditRate={editRate}
               />
             </div>
             {data && (
@@ -186,6 +197,14 @@ export function SuppliersPanel() {
           fallbackName={fallbackName}
           onClose={closeDetails}
         />
+
+        {rateEditor && (
+          <CommercialRateEditor
+            dealerId={rateEditor.id}
+            dealerName={rateEditor.name}
+            onClose={() => setRateEditor(null)}
+          />
+        )}
       </div>
     </TooltipProvider>
   );
