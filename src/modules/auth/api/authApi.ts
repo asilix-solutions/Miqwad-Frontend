@@ -1,7 +1,8 @@
 import { apiClient, rootApiClient } from "@shared/lib/axios";
 import { adaptLoginResponse, unwrapEnvelope, unwrapEnvelopeMessage } from "./auth.adapter";
-import { PROVIDER_TYPE_TO_ROLE } from "../register/providerRole";
+import { GENERIC_REGISTER_ROLE } from "../register/providerRole";
 import { toBackendPhone } from "../lib/phone";
+import { normalizeIban } from "../register/dealer/dealerRegisterFormat";
 import type {
   ForgotPasswordRequest,
   LoginRequest,
@@ -9,6 +10,7 @@ import type {
   MessageResponse,
   PhoneLoginRequest,
   PhoneVerifyRequest,
+  RegisterDealerPayload,
   RegisterProviderPayload,
   RegisterProviderResponse,
   ResetPasswordRequest,
@@ -26,6 +28,20 @@ import type {
  * Endpoints not yet confirmed live are intercepted by the mock layer (see
  * `@shared/mocks`) so the UI is fully exercisable.
  */
+
+/** Shared adapter for both register endpoints' enveloped success body. */
+function adaptRegisterResponse(data: unknown): RegisterProviderResponse {
+  const result = unwrapEnvelope<{ id: string | number; fullName: string; email: string; userRole: number }>(
+    data,
+  );
+  return {
+    id: String(result.id),
+    fullName: result.fullName,
+    email: result.email,
+    userRole: result.userRole,
+    message: unwrapEnvelopeMessage(data),
+  };
+}
 
 export const authApi = {
   // REAL CONTRACT (confirmed live via Swagger, tag "Auth"): POST /phone/login
@@ -55,11 +71,12 @@ export const authApi = {
     return adaptLoginResponse(data);
   },
 
-  // REAL CONTRACT (confirmed live): POST /auth/register — single .NET swap
-  // point for per-type provider registration (see src/modules/auth/register/).
-  // Backend rejects role 1 (Admin) and 6 (Customer); PROVIDER_TYPE_TO_ROLE
-  // only ever produces 2/3/4. Response is enveloped and carries NO token —
-  // the account must verify its email before it can log in.
+  // REAL CONTRACT (confirmed live): POST /auth/register — workshop and
+  // scrap signup (see src/modules/auth/register/). Since Dec 2026 the
+  // backend REJECTS role 2 (Dealer) here and no longer defaults `role`, so
+  // it is always sent explicitly; GENERIC_REGISTER_ROLE only yields 3/4.
+  // Dealers use `registerDealer` below. Response is enveloped and carries
+  // NO token — the account must verify its email before it can log in.
   registerProvider: async (payload: RegisterProviderPayload): Promise<RegisterProviderResponse> => {
     const { data } = await apiClient.post<unknown>("/auth/register", {
       fullName: payload.companyName,
@@ -68,18 +85,42 @@ export const authApi = {
       password: payload.password,
       confirmPassword: payload.confirmPassword,
       termsOfServiceAccepted: payload.termsOfServiceAccepted,
-      role: PROVIDER_TYPE_TO_ROLE[payload.providerType],
+      role: GENERIC_REGISTER_ROLE[payload.providerType],
     });
-    const result = unwrapEnvelope<{ id: string | number; fullName: string; email: string; userRole: number }>(
-      data,
-    );
-    return {
-      id: String(result.id),
-      fullName: result.fullName,
-      email: result.email,
-      userRole: result.userRole,
-      message: unwrapEnvelopeMessage(data),
-    };
+    return adaptRegisterResponse(data);
+  },
+
+  // BACKEND CONTRACT (Dec 2026, owner-provided; not yet live-probed from
+  // the cloud sandbox): POST /auth/register/dealer — camelCase JSON with
+  // account + business + ZATCA tax + national address + payout bank fields.
+  // `identityNumber` is spelled correctly here (the old endpoint used
+  // `idenityNumber`). `vatNumber` is sent ONLY when Registered (1). Same
+  // response envelope as /auth/register (no token; email OTP follows).
+  registerDealer: async (payload: RegisterDealerPayload): Promise<RegisterProviderResponse> => {
+    const identityNumber = payload.identityNumber.trim();
+    const { data } = await apiClient.post<unknown>("/auth/register/dealer", {
+      fullName: payload.fullName.trim(),
+      email: payload.email.trim(),
+      phoneNumber: toBackendPhone(payload.phone),
+      password: payload.password,
+      confirmPassword: payload.confirmPassword,
+      ...(identityNumber ? { identityNumber } : {}),
+      termsOfServiceAccepted: payload.termsOfServiceAccepted,
+      companyName: payload.companyName.trim(),
+      commercialRegister: payload.commercialRegister.trim(),
+      taxRegistrationStatus: payload.taxRegistrationStatus,
+      ...(payload.taxRegistrationStatus === 1 ? { vatNumber: payload.vatNumber.trim() } : {}),
+      city: payload.city.trim(),
+      district: payload.district.trim(),
+      street: payload.street.trim(),
+      buildingNumber: payload.buildingNumber.trim(),
+      postalCode: payload.postalCode.trim(),
+      additionalNumber: payload.additionalNumber.trim(),
+      bankName: payload.bankName.trim(),
+      bankAccountHolderName: payload.bankAccountHolderName.trim(),
+      iban: normalizeIban(payload.iban),
+    });
+    return adaptRegisterResponse(data);
   },
 
   // REAL CONTRACT (confirmed live): POST /auth/login expects { email, password }

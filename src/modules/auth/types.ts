@@ -88,13 +88,53 @@ export interface UpdateProfileRequest {
  * numeric role in the api layer (see `register/providerRole.ts`).
  */
 export interface RegisterProviderPayload {
-  providerType: ProviderType;
+  /** Dealers never use this payload — they register via `RegisterDealerPayload`. */
+  providerType: GenericRegisterProviderType;
   companyName: string;
   email: string;
   phone: string;
   password: string;
   confirmPassword: string;
   termsOfServiceAccepted: boolean;
+}
+
+/**
+ * Provider types that still register through POST /api/auth/register.
+ * Since Dec 2026 that endpoint rejects role 2 (Dealer) with a 400, so the
+ * dealer type is excluded at the type level.
+ */
+export type GenericRegisterProviderType = Exclude<ProviderType, "dealer">;
+
+/** ZATCA VAT registration: 1 = Registered, 2 = Not registered. */
+export type TaxRegistrationStatus = 1 | 2;
+
+/**
+ * Domain payload for POST /api/auth/register/dealer. `phone` is the local
+ * 9-digit mobile and `iban` may still contain spaces/lowercase — the API
+ * layer normalizes both, omits `vatNumber` unless Registered and omits an
+ * empty `identityNumber`.
+ */
+export interface RegisterDealerPayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  identityNumber: string;
+  termsOfServiceAccepted: boolean;
+  companyName: string;
+  commercialRegister: string;
+  taxRegistrationStatus: TaxRegistrationStatus;
+  vatNumber: string;
+  city: string;
+  district: string;
+  street: string;
+  buildingNumber: string;
+  postalCode: string;
+  additionalNumber: string;
+  bankName: string;
+  bankAccountHolderName: string;
+  iban: string;
 }
 
 /**

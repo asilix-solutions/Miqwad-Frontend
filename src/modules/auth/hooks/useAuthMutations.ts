@@ -12,6 +12,7 @@ import type {
   LoginRequest,
   PhoneLoginRequest,
   PhoneVerifyRequest,
+  RegisterDealerPayload,
   RegisterProviderPayload,
   ResetPasswordRequest,
   UpdateProfileRequest,
@@ -84,6 +85,14 @@ export function useLoginMutation() {
 export function useRegisterProviderMutation() {
   return useMutation({
     mutationFn: (req: RegisterProviderPayload) => authApi.registerProvider(req),
+  });
+}
+
+// Dealer signup (POST /auth/register/dealer). Same session-less contract as
+// the generic provider signup: no token, email OTP verification follows.
+export function useRegisterDealerMutation() {
+  return useMutation({
+    mutationFn: (req: RegisterDealerPayload) => authApi.registerDealer(req),
   });
 }
 

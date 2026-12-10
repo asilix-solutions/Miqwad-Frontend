@@ -10,6 +10,10 @@ import { cn } from "@shared/lib/utils";
  *         is shown below the bar.
  *  - xs:  numbered pill summary "Step n of m — label".
  *
+ * `compact`: circles-only bar at every width, no labels — for narrow
+ * containers (e.g. the auth panel) where the page shows the current
+ * step's title itself.
+ *
  * RTL: the connecting line uses `inset-inline-*` so it flips
  * automatically based on `<html dir>`.
  */
@@ -22,14 +26,16 @@ interface StepperProps {
   currentStep: number;
   /** Allow non-linear navigation: e.g. clicking an earlier step. */
   onStepClick?: (index: number) => void;
+  /** Circles only at every width; the caller renders the step title. */
+  compact?: boolean;
   className?: string;
 }
 
-export function Stepper({ steps, currentStep, onStepClick, className }: StepperProps) {
+export function Stepper({ steps, currentStep, onStepClick, compact = false, className }: StepperProps) {
   return (
     <div className={cn("w-full", className)}>
       {/* Compact pill — visible on the smallest screens only. */}
-      <div className="sm:hidden text-center mb-3">
+      <div className={cn("sm:hidden text-center mb-3", compact && "hidden")}>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 text-brand-600 px-3 py-1 text-xs font-semibold">
           {currentStep + 1} / {steps.length}
         </span>
@@ -39,7 +45,7 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
       </div>
 
       {/* Full bar on sm+. */}
-      <ol className="hidden sm:flex items-center w-full">
+      <ol className={cn("items-center w-full", compact ? "flex" : "hidden sm:flex")}>
         {steps.map((step, i) => {
           const isComplete = i < currentStep;
           const isCurrent = i === currentStep;
@@ -69,7 +75,8 @@ export function Stepper({ steps, currentStep, onStepClick, className }: StepperP
                 </span>
                 <span
                   className={cn(
-                    "hidden lg:block text-xs font-medium whitespace-nowrap truncate max-w-[120px]",
+                    compact ? "sr-only" : "hidden lg:block",
+                    "text-xs font-medium whitespace-nowrap truncate max-w-[120px]",
                     isCurrent ? "text-brand-600" : isComplete ? "text-ink-700" : "text-ink-400",
                   )}
                 >
