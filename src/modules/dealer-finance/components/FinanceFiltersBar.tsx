@@ -1,12 +1,11 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
-import { ProviderCard, ProviderInput, ProviderSelect } from "@shared/provider-ui";
+import { ProviderCard, ProviderInput } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
 import { DEALER_SALE_STATUS, type DealerSaleStatus, type FinanceFilters } from "../types";
 import { isDateRangeValid } from "../lib/financePeriods";
-
-const ALL = "all";
+import { FinanceChoiceChips } from "./FinanceChoiceChips";
 
 interface FinanceFiltersBarProps {
   value: FinanceFilters;
@@ -17,7 +16,7 @@ interface FinanceFiltersBarProps {
   disabled?: boolean;
 }
 
-/** Inclusive `YYYY-MM-DD` date range (+ optional sale status) shared by finance views. */
+/** Inclusive `YYYY-MM-DD` date range (+ any number of sale statuses) shared by finance views. */
 export function FinanceFiltersBar({
   value,
   onChange,
@@ -28,14 +27,10 @@ export function FinanceFiltersBar({
   const { t } = useTranslation();
   const uid = useId();
   const rangeInvalid = !isDateRangeValid(value.from, value.to);
-  const statusOptions = [
-    { value: ALL, label: t("dealerFinance.filters.allStatuses") },
-    {
-      value: String(DEALER_SALE_STATUS.PendingDelivery),
-      label: t("dealerFinance.status.pendingDelivery"),
-    },
-    { value: String(DEALER_SALE_STATUS.Earned), label: t("dealerFinance.status.earned") },
-    { value: String(DEALER_SALE_STATUS.PaidOut), label: t("dealerFinance.status.paidOut") },
+  const statusOptions: { value: DealerSaleStatus; label: string }[] = [
+    { value: DEALER_SALE_STATUS.PendingDelivery, label: t("dealerFinance.status.pendingDelivery") },
+    { value: DEALER_SALE_STATUS.Earned, label: t("dealerFinance.status.earned") },
+    { value: DEALER_SALE_STATUS.PaidOut, label: t("dealerFinance.status.paidOut") },
   ];
   return (
     <ProviderCard className="space-y-3">
@@ -62,28 +57,23 @@ export function FinanceFiltersBar({
             onChange={(event) => onChange({ ...value, to: event.target.value || undefined })}
           />
         </div>
-        {showStatus && (
-          <div className="min-w-[10rem] flex-1">
-            <ProviderSelect
-              id={`${uid}-status`}
-              label={t("dealerFinance.filters.status")}
-              value={value.status ? String(value.status) : ALL}
-              options={statusOptions}
-              disabled={disabled}
-              onValueChange={(next) =>
-                onChange({
-                  ...value,
-                  status: next === ALL ? undefined : (Number(next) as DealerSaleStatus),
-                })
-              }
-            />
-          </div>
-        )}
         <Button type="button" variant="ghost" size="sm" onClick={onReset} disabled={disabled}>
           <RotateCcw aria-hidden className="size-4" />
           {t("dealerFinance.filters.reset")}
         </Button>
       </div>
+      {showStatus && (
+        <FinanceChoiceChips
+          label={t("dealerFinance.filters.status")}
+          allLabel={t("dealerFinance.filters.allStatuses")}
+          options={statusOptions}
+          value={value.statuses ?? []}
+          disabled={disabled}
+          onChange={(statuses) =>
+            onChange({ ...value, statuses: statuses.length ? statuses : undefined })
+          }
+        />
+      )}
       {rangeInvalid && (
         <p role="alert" className="text-sm text-[var(--color-danger-500)]">
           {t("dealerFinance.filters.invalidRange")}

@@ -4,6 +4,7 @@
  */
 import { AppError } from "@shared/types/api";
 import { FINANCE_CONTRACT_ERROR, FINANCE_REJECTED_ERROR } from "../api/dealerFinanceApi";
+import { FINANCE_TOO_MANY_ROWS } from "../api/financeMultiFilter";
 
 /**
  * When the response carries no backend envelope, the shared axios layer falls
@@ -22,7 +23,7 @@ function serverMessage(error: AppError): string | undefined {
 /** Server-provided, already-translated messages safe to show (400/404/business rules). */
 export function financeServerMessages(error: unknown): string[] {
   if (!(error instanceof AppError)) return [];
-  if (error.code === FINANCE_CONTRACT_ERROR) return [];
+  if (error.code === FINANCE_CONTRACT_ERROR || error.code === FINANCE_TOO_MANY_ROWS) return [];
   if (error.status !== undefined && error.status >= 500) return [];
   if (error.status === 401 || error.status === 403) return [];
   const messages = [serverMessage(error), ...(error.errors ?? [])];
@@ -33,6 +34,7 @@ export function financeServerMessages(error: unknown): string[] {
 export function financeErrorKey(error: unknown): string {
   if (error instanceof AppError) {
     if (error.code === FINANCE_CONTRACT_ERROR) return "dealerFinance.errors.contract";
+    if (error.code === FINANCE_TOO_MANY_ROWS) return "dealerFinance.errors.tooManyRows";
     if (error.status === 403) return "dealerFinance.errors.forbidden";
     // A 404 with no backend message means the route itself is missing on the
     // server (e.g. the finance API is not deployed there), not a missing record.

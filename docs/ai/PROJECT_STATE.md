@@ -3,7 +3,38 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Miqwad percentage in the Suppliers index, 2026-12-10 (on top of the commission management commit)
+## Current work — Finance multi-status filters + PDF exports, 2026-12-11
+
+- Owner asked for several statuses at once in finance filters (admin dealer
+  page in "الموردين - التجار" and dealer "المستحقات") and a sales PDF.
+  Both views share `FinanceWorkspace`, so one change covers admin and dealer.
+- Sale status (overview + sales) and transaction type are now toggle chips
+  (`FinanceChoiceChips`): "All" = nothing selected; selecting every value
+  folds back to "All". The Supplier index filters are two-valued (picking both
+  = all), so they stay single-select.
+- Backend binds ONE `status` / `type` (guide); a repeated key would silently
+  keep only the first value. `api/financeMultiFilter.ts` therefore sends one
+  request per selected value and combines: money summed, order counts
+  recomputed from rows (an order can span statuses), trend summed by period,
+  top-products merged from each status's top 50. Combined lists are read in
+  full (pages of 100) and paged locally; >10,000 rows → "choose a shorter
+  period" (same ceiling as the server export). CSV/Excel with several
+  statuses merge the per-status server CSVs under one header.
+- PDF: "تصدير PDF" on Sales and Transactions. No backend PDF exists for these
+  lists, so `lib/financePdf.ts` lays out A4-landscape pages in the DOM (app
+  fonts, browser bidi/shaping) and draws them with `html2canvas-pro` into
+  `jspdf` (both lazy chunks, loaded on click). Content = every row of the
+  current filter + totals (sales) / period balances (transactions), account
+  name, period, selected statuses, generated time, page x of y. Trade-off:
+  page text is an image (not selectable). jsPDF's own text/bidi was tested and
+  rejected: it mis-ordered dates and brackets in Arabic.
+- Validation: typecheck/build PASS, lint 125 = main, touched files clean,
+  `check-dealer-finance` 28/28 (4 multi-filter cases added). Browser
+  (Playwright, mocked backend): chips ar/en/390 px, request log (one status
+  per request), sales PDF ar (3 pages) and en, transactions PDF. NOT verified:
+  live backend.
+
+## Previous — Miqwad percentage in the Suppliers index, 2026-12-10 (on top of the commission management commit)
 
 - `/api/suppliers` items/details now carry `commercialRate` (active % or null =
   0% at checkout), the list takes `hasCommercialRate=true|false`, and the summary

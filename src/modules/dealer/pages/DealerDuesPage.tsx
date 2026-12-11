@@ -9,6 +9,7 @@
 
 import { useTranslation } from "react-i18next";
 import { Wallet } from "lucide-react";
+import { useAppSelector } from "@app/store";
 import { ProviderPageHeader } from "@shared/provider-ui";
 import { FinanceWorkspace } from "@modules/dealer-finance/components/FinanceWorkspace";
 
@@ -16,6 +17,7 @@ const DEALER_SCOPE = { kind: "dealer" } as const;
 
 export function DealerDuesPage() {
   const { t } = useTranslation();
+  const accountName = useAppSelector((state) => state.auth.user?.fullName?.trim() || undefined);
   return (
     <div className="space-y-8">
       <div className="provider-fade-up print:hidden">
@@ -25,7 +27,7 @@ export function DealerDuesPage() {
           subtitle={t("dealer.dues.subtitle")}
         />
       </div>
-      <FinanceWorkspace scope={DEALER_SCOPE} canManage={false} />
+      <FinanceWorkspace scope={DEALER_SCOPE} canManage={false} accountName={accountName} />
     </div>
   );
 }

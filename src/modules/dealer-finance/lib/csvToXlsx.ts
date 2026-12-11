@@ -48,6 +48,12 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((cells) => cells.some((cell) => cell.trim() !== ""));
 }
 
+/** RFC 4180 writer (the inverse of {@link parseCsv}); CRLF line ends like the server file. */
+export function toCsv(rows: string[][]): string {
+  const quote = (cell: string) => (/[",\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell);
+  return rows.map((cells) => cells.map(quote).join(",")).join("\r\n") + "\r\n";
+}
+
 /** Plain invariant numbers only (`1234`, `-40.5`); ids with leading zeros stay text. */
 const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
 

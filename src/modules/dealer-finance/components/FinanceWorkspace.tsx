@@ -27,9 +27,12 @@ function isFinanceTab(value: string | null): value is FinanceTab {
 export function FinanceWorkspace({
   scope,
   canManage,
+  accountName,
 }: {
   scope: FinanceScope;
   canManage: boolean;
+  /** Dealer / company name printed on exported PDFs. */
+  accountName?: string;
 }) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -70,7 +73,14 @@ export function FinanceWorkspace({
       {tab === "overview" && (
         <FinanceOverview scope={scope} filters={filters} enabled={filtersValid} />
       )}
-      {tab === "sales" && <FinanceSales scope={scope} filters={filters} enabled={filtersValid} />}
+      {tab === "sales" && (
+        <FinanceSales
+          scope={scope}
+          filters={filters}
+          enabled={filtersValid}
+          accountName={accountName}
+        />
+      )}
       {tab === "payouts" && (
         <FinancePayouts
           scope={scope}
@@ -85,6 +95,7 @@ export function FinanceWorkspace({
           filters={filters}
           enabled={filtersValid}
           canManage={canManage}
+          accountName={accountName}
         />
       )}
       {tab === "statement" && <FinanceStatement scope={scope} />}

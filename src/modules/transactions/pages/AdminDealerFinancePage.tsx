@@ -66,7 +66,12 @@ export function AdminDealerFinancePage() {
       </header>
       <CommissionSetupAlert scope={{ kind: "admin", dealerId }} className="print:hidden" />
       <CommercialRateCard dealerId={dealerId} dealerName={name} className="print:hidden" />
-      <FinanceWorkspace key={dealerId} scope={{ kind: "admin", dealerId }} canManage />
+      <FinanceWorkspace
+        key={dealerId}
+        scope={{ kind: "admin", dealerId }}
+        canManage
+        accountName={name}
+      />
       {recording && (
         <RecordPayoutDialog
           open
