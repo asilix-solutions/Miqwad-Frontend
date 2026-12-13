@@ -658,7 +658,7 @@ test("AR/EN operation messages are complete and do not advertise availability", 
   assert.match(en.opsAvailability, /unknown/);
   assert.match(ar.opsAvailability, /غير معروف/);
   const source = fs.readFileSync(
-    path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
+    path.join(root, "src/modules/tow-truck/components/TowTruckDriverRemoval.tsx"),
     "utf8",
   );
   assert.ok(source.includes("dir={i18n.dir()}"));
@@ -1034,7 +1034,7 @@ test("F1/F2: actual hook recovery, shared UI conflict predicate, tombstones and 
     else delete globalThis.sessionStorage;
   }
   const source = fs.readFileSync(
-    path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
+    path.join(root, "src/modules/tow-truck/components/TowTruckDriverRemoval.tsx"),
     "utf8",
   );
   assert.ok(source.includes("operations.mutationConflict("));

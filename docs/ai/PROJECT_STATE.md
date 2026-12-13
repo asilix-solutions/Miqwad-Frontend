@@ -3,7 +3,17 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Miqwad brand identity on exported finance PDFs, 2026-12-13
+## Current work — Tow order workspace redesign from Figma, 2026-12-13
+
+- Branch delivered as patch (`/mnt/project-files/tow-order-workspace-redesign/`);
+  cloud push still 403. See `TOW_TRUCK_KNOWN_ISSUES.md` T-12 for scope.
+- Validation: typecheck PASS, build PASS (baseline chunk warning), eslint clean on
+  touched tow files, tow scripts 8 PASS / 5 FAIL (all 5 pre-existing logic baselines).
+- Rendered with Playwright against mocked API responses (ar/en, 1440 and 390 px).
+  Not verified: live backend, real Google Maps route (key/Directions not available
+  in the cloud), real driver list.
+
+## Previous — Miqwad brand identity on exported finance PDFs, 2026-12-13
 
 - Owner asked for Miqwad branding on the sales / transactions PDFs (logo,
   watermark, professional statement layout). Source: owner's identity guide

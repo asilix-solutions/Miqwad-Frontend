@@ -448,11 +448,13 @@ test("Arabic/English message parity and InterCity controls gated in UI source", 
     assert.ok(en[k].trim());
   }
   const ui = fs.readFileSync(
-    path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
+    path.join(root, "src/modules/tow-truck/components/TowTruckOfferCard.tsx"),
     "utf8",
   );
-  assert.ok(ui.includes('dispatchDraftSchema(order.dispatchService === "intracity")'));
-  assert.ok(ui.includes("!order.isInterCity &&"));
+  // Dec 2026 redesign: the offer card owns the draft; cost/duration only for IntraCity.
+  assert.ok(ui.includes('const isIntra = order.dispatchService === "intracity";'));
+  assert.ok(ui.includes("dispatchDraftSchema(isIntra)"));
+  assert.ok(ui.includes('cost: isIntra ? normalizeArabicNumerals(price.trim()) : ""'));
   assert.ok(!ui.includes('type="hidden"'));
 });
 function hookHarness() {

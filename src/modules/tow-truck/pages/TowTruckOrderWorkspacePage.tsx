@@ -13,9 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useTowTruckDetail } from "../hooks/useTowTruckQueries";
 import { useDriverOperations } from "../hooks/useDriverOperations";
 import { useTowTruckCancellation } from "../hooks/useTowTruckCancellation";
-import { TowTruckInterCityWorkspace } from "../components/TowTruckInterCityWorkspace";
-import { TowTruckIntraCityWorkspace } from "../components/TowTruckIntraCityWorkspace";
-import { TowTruckUnknownServiceFallback } from "../components/TowTruckUnknownServiceFallback";
+import { TowTruckOrderWorkspace } from "../components/TowTruckOrderWorkspace";
 import { readFailureMessage } from "../lib/assignmentFeedback";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
 import { queueReturnDestination, readQueueReturn } from "../lib/queueContinuity";
@@ -24,19 +22,17 @@ import "../towTruck.css";
 function WorkspaceLoading() {
   const { t } = useTranslation();
   return (
-    <div className="animate-pulse space-y-6 py-4" role="status">
+    <div className="mx-auto max-w-[1200px] animate-pulse space-y-6 py-4" role="status">
       <span className="sr-only">{t("towTruck.loadingDetail")}</span>
-      <div className="border-ink-200 h-28 rounded-2xl border bg-white p-6" />
-      <div className="border-ink-200 h-24 rounded-2xl border bg-white p-6" />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-          <div className="border-ink-200 h-64 rounded-2xl border bg-white" />
-          <div className="border-ink-200 h-96 rounded-2xl border bg-white" />
+      <div className="bg-ink-100 h-10 w-56 rounded-xl" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,404px)_minmax(0,1fr)] lg:gap-12">
+        <div className="space-y-4">
+          <div className="border-ink-200 h-[520px] rounded-[20px] border bg-white" />
+          <div className="border-ink-200 h-44 rounded-[20px] border bg-white" />
         </div>
-        <div className="space-y-6 lg:col-span-5 xl:col-span-4">
-          <div className="border-ink-200 h-48 rounded-2xl border bg-white" />
-          <div className="border-ink-200 h-64 rounded-2xl border bg-white" />
-          <div className="border-ink-200 h-40 rounded-2xl border bg-white" />
+        <div className="space-y-4">
+          <div className="border-ink-200 h-64 rounded-[20px] border bg-white" />
+          <div className="border-ink-200 h-56 rounded-[20px] border bg-white" />
         </div>
       </div>
     </div>
@@ -58,10 +54,9 @@ export function TowTruckOrderWorkspacePage() {
 
   const [assignmentDirty, setAssignmentDirty] = useState(false);
   const [assignmentBusy, setAssignmentBusy] = useState(false);
-  const [accountDirty, setAccountDirty] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
 
-  const dirty = assignmentDirty || accountDirty;
+  const dirty = assignmentDirty;
   const busy = assignmentBusy || operations.busy || cancellation.busy;
 
   const stayButton = useRef<HTMLButtonElement>(null);
@@ -163,7 +158,6 @@ export function TowTruckOrderWorkspacePage() {
               disabled={busy}
               onClick={() => {
                 setAssignmentDirty(false);
-                setAccountDirty(false);
                 blocker.proceed();
               }}
               className="text-xs"
@@ -245,53 +239,20 @@ export function TowTruckOrderWorkspacePage() {
           </div>
         </div>
       ) : detail.data ? (
-        detail.data.serviceType === "intercity" ? (
-          <TowTruckInterCityWorkspace
-            order={detail.data}
-            operations={operations}
-            cancellation={cancellation}
-            isFetching={detail.isFetching}
-            stale={detail.isError || detail.isFetching}
-            dataUpdatedAt={detail.dataUpdatedAt}
-            onBack={handleBackToQueue}
-            onRefresh={handleRefresh}
-            onCancelOrder={() => setCancelDialogOpen(true)}
-            cancelDialogOpen={cancelDialogOpen}
-            setCancelDialogOpen={setCancelDialogOpen}
-            onAssignmentDirtyChange={setAssignmentDirty}
-            onAssignmentBusyChange={setAssignmentBusy}
-            onAccountDirtyChange={setAccountDirty}
-          />
-        ) : detail.data.serviceType === "intracity" ? (
-          <TowTruckIntraCityWorkspace
-            order={detail.data}
-            operations={operations}
-            cancellation={cancellation}
-            isFetching={detail.isFetching}
-            stale={detail.isError || detail.isFetching}
-            dataUpdatedAt={detail.dataUpdatedAt}
-            onBack={handleBackToQueue}
-            onRefresh={handleRefresh}
-            onCancelOrder={() => setCancelDialogOpen(true)}
-            cancelDialogOpen={cancelDialogOpen}
-            setCancelDialogOpen={setCancelDialogOpen}
-            onAssignmentDirtyChange={setAssignmentDirty}
-            onAssignmentBusyChange={setAssignmentBusy}
-            onAccountDirtyChange={setAccountDirty}
-          />
-        ) : (
-          <TowTruckUnknownServiceFallback
-            order={detail.data}
-            cancellation={cancellation}
-            isFetching={detail.isFetching}
-            dataUpdatedAt={detail.dataUpdatedAt}
-            onBack={handleBackToQueue}
-            onRefresh={handleRefresh}
-            onCancelOrder={() => setCancelDialogOpen(true)}
-            cancelDialogOpen={cancelDialogOpen}
-            setCancelDialogOpen={setCancelDialogOpen}
-          />
-        )
+        <TowTruckOrderWorkspace
+          order={detail.data}
+          operations={operations}
+          cancellation={cancellation}
+          isFetching={detail.isFetching}
+          stale={detail.isError || detail.isFetching}
+          dataUpdatedAt={detail.dataUpdatedAt}
+          onBack={handleBackToQueue}
+          onRefresh={handleRefresh}
+          cancelDialogOpen={cancelDialogOpen}
+          setCancelDialogOpen={setCancelDialogOpen}
+          onAssignmentDirtyChange={setAssignmentDirty}
+          onAssignmentBusyChange={setAssignmentBusy}
+        />
       ) : null}
     </div>
   );

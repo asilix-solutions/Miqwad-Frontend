@@ -161,6 +161,39 @@ the paid/accepted order kept status 2/3.
   (AcceptedAt/ArrivedAt/LoadedAt…, migration failures on test 2026-12-10)
   changes order-status meaning (see T-10).
 
+### T-12 Order workspace redesigned from Figma (2026-12-13 — UI only, logic unchanged)
+
+The order screen `/admin/tow-truck/:orderId` (IntraCity + InterCity) was
+replaced by the designer's Figma flow «من العرض إلى اكتمال النقل»:
+`TowTruckOrderWorkspace` (header, action column, details column),
+`TowTruckOfferCard` («تجهيز العرض» / «متابعة الطلب»), `TowTruckDriverPickerDialog`,
+`TowTruckDurationDialog`, `TowTruckDriverRemoval`, `TowTruckRouteMapDialog`,
+`TowTruckOrderDetails`; stage mapping in `lib/orderJourney.ts`. 21 old components
+(P4-R workspaces, dispatch, driver-operations section, decision evidence,
+supporting sheet, InterCity sections, unknown-service fallback, two already-dead
+files) and ~276 dead CSS rules were deleted.
+
+- Hooks and libs (`useInitialAssignment`, `useDriverOperations`,
+  `useTowTruckCancellation`, `dispatchModel`, `initialAssignment`,
+  `driverOperations`, journals) are untouched; PR #103/#104 removal behaviour holds.
+- «إرسال العرض للعميل» = the existing PUT (driver + cost + duration; InterCity
+  driver only) after a fresh GET review and a confirmation dialog.
+- Duration is composed as Arabic text (`formatDurationRange`, e.g. «من 1 إلى 2 ساعة»)
+  because the backend stores free text shown to the customer.
+- Not shown on purpose: «جارٍ التحقق من الدفع» (no backend signal), driver
+  «متاح · متصل» (T-7: only `isActive` exists), order history log (no events API),
+  driver account activate/deactivate (still in Admin → Users).
+- Map: Google Maps via the existing `VITE_GOOGLE_MAPS_API_KEY` loader; road route
+  needs the key to allow the Directions service, otherwise a dashed straight line
+  - "Open in Google Maps" link (no key) is shown; no key → Leaflet/OSM fallback.
+- Scripts: `check-tow-p4r-support` and `check-tow-truck-phase2d3-intercity-workspace`
+  were deleted (their components no longer exist) and replaced by
+  `check-tow-truck-order-workspace.cjs`; source paths in driver-operations,
+  phase2-workspace and reassignment-r2 point to the new files. Baseline after the
+  change: 8 PASS / 5 FAIL (same 5 logic failures as T-1; phase2d3 removed).
+- Follow-up: ~120 i18n keys used only by the deleted components remain in
+  `i18n.ts` (manual-edit rule); remove in a small chore PR.
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.

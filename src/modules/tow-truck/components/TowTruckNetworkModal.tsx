@@ -13,15 +13,7 @@
 
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
-  Info,
-  MapPin,
-  Network,
-  Route,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, ExternalLink, Info, MapPin, Network, Route } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -67,52 +59,52 @@ export function TowTruckNetworkModal({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         size="lg"
-        className="max-h-[88vh] overflow-y-auto sm:max-w-2xl p-0 gap-0 border-ink-200"
+        className="border-ink-200 max-h-[88vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl"
       >
         {/* Modal Header */}
-        <DialogHeader className="p-5 border-b border-ink-100 bg-ink-50/60 sticky top-0 z-10">
+        <DialogHeader className="border-ink-100 bg-ink-50/60 sticky top-0 z-10 border-b p-5">
           <div className="flex items-center gap-3">
             <div
-              className="w-10 h-10 rounded-xl bg-[var(--color-brand-blue)] text-white flex items-center justify-center shrink-0 shadow-2xs"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand-blue)] text-white shadow-2xs"
               aria-hidden="true"
             >
               <Network size={20} />
             </div>
             <div>
-              <DialogTitle className="text-base sm:text-lg font-bold text-[var(--color-brand-blue)]">
+              <DialogTitle className="text-base font-bold text-[var(--color-brand-blue)] sm:text-lg">
                 {t("towTruck.networkModalTitle")}
               </DialogTitle>
-              <DialogDescription className="text-xs text-ink-500 mt-0.5">
+              <DialogDescription className="text-ink-500 mt-0.5 text-xs">
                 {t("towTruck.networkModalDesc")}
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="p-5 space-y-4">
+        <div className="space-y-4 p-5">
           {/* Network Metrics Overview */}
           <div className="grid grid-cols-3 gap-2 text-center select-none">
-            <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80">
-              <span className="block text-lg sm:text-xl font-bold text-[var(--color-brand-blue)]">
+            <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 p-3">
+              <span className="block text-lg font-bold text-[var(--color-brand-blue)] sm:text-xl">
                 {activeRoads.length}
               </span>
-              <span className="text-[11px] text-blue-900 font-medium">
+              <span className="text-[11px] font-medium text-blue-900">
                 {t("towTruck.networkActiveCorridorsCount", { count: activeRoads.length })}
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
-              <span className="block text-lg sm:text-xl font-bold text-amber-900">
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3">
+              <span className="block text-lg font-bold text-amber-900 sm:text-xl">
                 {originCityIds.size}
               </span>
-              <span className="text-[11px] text-amber-800 font-medium">
+              <span className="text-[11px] font-medium text-amber-800">
                 {t("towTruck.networkOriginCitiesCount", { count: originCityIds.size })}
               </span>
             </div>
-            <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-              <span className="block text-lg sm:text-xl font-bold text-emerald-900">
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-3">
+              <span className="block text-lg font-bold text-emerald-900 sm:text-xl">
                 {destinationCityIds.size}
               </span>
-              <span className="text-[11px] text-emerald-800 font-medium">
+              <span className="text-[11px] font-medium text-emerald-800">
                 {t("towTruck.networkDestinationCitiesCount", { count: destinationCityIds.size })}
               </span>
             </div>
@@ -120,15 +112,15 @@ export function TowTruckNetworkModal({
 
           {/* Schematic Connection Principle Notice */}
           <div
-            className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/50 border border-blue-200/70 text-xs text-blue-950"
+            className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/50 p-3 text-xs text-blue-950"
             role="note"
           >
-            <Info size={16} className="shrink-0 text-blue-600 mt-0.5" aria-hidden="true" />
+            <Info size={16} className="mt-0.5 shrink-0 text-blue-600" aria-hidden="true" />
             <div className="space-y-0.5">
-              <span className="font-semibold block text-[12px] text-[var(--color-brand-blue)]">
+              <span className="block text-[12px] font-semibold text-[var(--color-brand-blue)]">
                 {t("towTruck.networkSchematicNoticeTitle")}
               </span>
-              <p className="text-[11px] text-blue-900 leading-relaxed">
+              <p className="text-[11px] leading-relaxed text-blue-900">
                 {t("towTruck.networkSchematicNotice")}
               </p>
             </div>
@@ -136,17 +128,17 @@ export function TowTruckNetworkModal({
 
           {/* Schematic Corridor Connections List */}
           <div className="space-y-2">
-            <h3 className="text-xs font-bold text-ink-800 flex items-center gap-1.5">
+            <h3 className="text-ink-800 flex items-center gap-1.5 text-xs font-bold">
               <Route size={14} className="text-[var(--color-brand-orange)]" aria-hidden="true" />
               <span>{t("towTruck.corridorsExplorerTitle")}</span>
             </h3>
 
             {activeRoads.length === 0 ? (
-              <div className="p-6 rounded-xl border border-dashed border-ink-200 text-center text-xs text-ink-500">
+              <div className="border-ink-200 text-ink-500 rounded-xl border border-dashed p-6 text-center text-xs">
                 {t("towTruck.noAvailableCorridors")}
               </div>
             ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {activeRoads.map((road) => {
                   const isSelected = selectedCorridorId === road.id;
                   const originName = road.originCityName ?? t("towTruck.unspecifiedCity");
@@ -156,45 +148,50 @@ export function TowTruckNetworkModal({
                     <div
                       key={road.id}
                       className={cn(
-                        "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border transition-colors",
+                        "flex flex-col justify-between gap-2.5 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center",
                         isSelected
                           ? "border-[var(--color-brand-blue)] bg-blue-50/50 shadow-2xs"
-                          : "border-ink-200 bg-white hover:border-ink-300",
+                          : "border-ink-200 hover:border-ink-300 bg-white",
                       )}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-900">
-                          <MapPin size={12} className="text-amber-600 shrink-0" aria-hidden="true" />
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="text-ink-900 inline-flex items-center gap-1 text-xs font-bold">
+                          <MapPin
+                            size={12}
+                            className="shrink-0 text-amber-600"
+                            aria-hidden="true"
+                          />
                           <span>{originName}</span>
                         </span>
                         <div
-                          className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-ink-100 text-ink-600 shrink-0"
+                          className="bg-ink-100 text-ink-600 flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
                           title={t("towTruck.corridorDirectionalNotice")}
                         >
                           <ArrowRight
                             size={11}
-                            className={cn(
-                              "text-ink-500 shrink-0",
-                              isAr && "rotate-180",
-                            )}
+                            className={cn("text-ink-500 shrink-0", isAr && "rotate-180")}
                             aria-hidden="true"
                           />
                           <span>{isAr ? "مسار اتجاهي" : "Directional"}</span>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-900">
-                          <MapPin size={12} className="text-emerald-600 shrink-0" aria-hidden="true" />
+                        <span className="text-ink-900 inline-flex items-center gap-1 text-xs font-bold">
+                          <MapPin
+                            size={12}
+                            className="shrink-0 text-emerald-600"
+                            aria-hidden="true"
+                          />
                           <span>{destinationName}</span>
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+                      <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
                         <div className="text-end">
-                          <span className="text-[10px] text-ink-500 block">
+                          <span className="text-ink-500 block text-[10px]">
                             {t("towTruck.referenceTariff")}
                           </span>
                           <span className="text-xs font-bold text-[var(--color-brand-blue)]">
                             {road.cost.toLocaleString()}{" "}
-                            <span className="text-[10px] font-medium text-ink-600">
+                            <span className="text-ink-600 text-[10px] font-medium">
                               {t("common.currency.sar") || (isAr ? "ر.س" : "SAR")}
                             </span>
                           </span>
@@ -204,8 +201,9 @@ export function TowTruckNetworkModal({
                           variant={isSelected ? "default" : "outline"}
                           size="sm"
                           className={cn(
-                            "h-7 text-xs px-2.5",
-                            isSelected && "bg-[var(--color-brand-blue)] text-white hover:bg-[var(--color-brand-blue)]/90",
+                            "h-7 px-2.5 text-xs",
+                            isSelected &&
+                              "bg-[var(--color-brand-blue)] text-white hover:bg-[var(--color-brand-blue)]/90",
                           )}
                           onClick={() => handleSelect(road.id)}
                         >
@@ -228,10 +226,10 @@ export function TowTruckNetworkModal({
         </div>
 
         {/* Modal Footer */}
-        <DialogFooter className="p-4 border-t border-ink-100 bg-ink-50/40 flex flex-row items-center justify-between sm:justify-between">
+        <DialogFooter className="border-ink-100 bg-ink-50/40 flex flex-row items-center justify-between border-t p-4 sm:justify-between">
           <Link
             to="/admin/reference?tab=routes"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--color-brand-blue)] hover:underline font-semibold"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-brand-blue)] hover:underline"
             onClick={onClose}
           >
             <ExternalLink size={13} aria-hidden="true" />
