@@ -684,6 +684,20 @@ async function test(name, fn) {
     assert.deepEqual(xlsx.parseCsv(xlsx.toCsv(table)), table);
   });
 
+  await test("PDF text: RTL brackets resolve like the bidi algorithm (pre-mirrored)", () => {
+    const bidi = load("src/modules/dealer-finance/lib/pdfBidiText.ts");
+    const idx = (text) => [...bidi.rtlBracketIndexes(text)].sort((a, b) => a - b);
+    assert.equal(bidi.autoDirection("Brake pads (أمامي)"), "ltr");
+    assert.equal(bidi.autoDirection("خدمات (24 ساعة)"), "rtl");
+    assert.equal(bidi.autoDirection("(24)"), "ltr");
+    // Arabic inside → both brackets RTL.
+    assert.deepEqual(idx("خدمات الطوارئ (24 ساعة)"), [14, 22]);
+    // Latin inside, Arabic before → RTL (N0 with context).
+    assert.deepEqual(idx("فلتر (Toyota) زيت"), [5, 12]);
+    // Latin inside, Latin before → LTR, not mirrored.
+    assert.deepEqual(idx("زيت Toyota (Camry) فلتر"), []);
+  });
+
   await test("ar/en dealerFinance dictionaries have identical keys", () => {
     const keys = (object, prefix = "") =>
       Object.entries(object).flatMap(([key, value]) =>
