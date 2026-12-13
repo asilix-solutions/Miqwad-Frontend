@@ -59,9 +59,8 @@ function periodText({ t, language, from: rawFrom, to: rawTo }: ReportContext): s
 }
 
 function baseMeta(context: ReportContext, rows: number, filterField: PdfField): PdfField[] {
-  const { t, language, accountName } = context;
+  const { t, language } = context;
   return [
-    ...(accountName ? [{ label: t("dealerFinance.pdf.account"), value: accountName }] : []),
     { label: t("dealerFinance.pdf.period"), value: periodText(context) },
     filterField,
     { label: t("dealerFinance.pdf.rows"), value: formatFinanceCount(rows, language) },
@@ -78,6 +77,12 @@ function common(context: ReportContext) {
     dir: context.dir,
     lang: context.language,
     brand: t("dealerFinance.pdf.brand"),
+    subtitle: t("dealerFinance.pdf.subtitle"),
+    account: context.accountName
+      ? { label: t("dealerFinance.pdf.account"), value: context.accountName }
+      : undefined,
+    totalsLabel: t("dealerFinance.pdf.totalsRow"),
+    issuer: t("dealerFinance.pdf.issuer"),
     footerNote: t("dealerFinance.pdf.currencyNote"),
     pageLabel: (page: number, pages: number) => t("dealerFinance.pdf.page", { page, pages }),
   };
@@ -123,12 +128,14 @@ export function buildSalesReport(
         width: "6%",
         align: "center",
         value: (row) => formatFinanceCount(row.quantity, language),
+        total: formatFinanceCount(totals.units, language),
       },
       {
         header: t("dealerFinance.sales.saleAmount"),
         width: "10%",
         align: "end",
         value: (row) => money(row.saleAmount),
+        total: money(totals.sales),
       },
       {
         header: t("dealerFinance.sales.miqwadFee"),
@@ -136,18 +143,21 @@ export function buildSalesReport(
         align: "end",
         value: (row) => money(row.miqwadFee),
         tone: () => "muted",
+        total: money(totals.miqwadFee),
       },
       {
         header: t("dealerFinance.sales.yourEarning"),
         width: "10%",
         align: "end",
         value: (row) => money(row.yourEarning),
+        total: money(totals.yourEarnings),
       },
       {
         header: t("dealerFinance.sales.paidOut"),
         width: "9%",
         align: "end",
         value: (row) => money(row.paidOutAmount),
+        total: money(totals.paidOut),
       },
       {
         header: t("dealerFinance.sales.status"),
@@ -156,15 +166,15 @@ export function buildSalesReport(
       },
     ],
     rows,
-    totals: {
-      title: t("dealerFinance.pdf.totals"),
+    summary: {
+      title: t("dealerFinance.pdf.summary"),
       fields: [
         { label: t("dealerFinance.sales.saleAmount"), value: money(totals.sales) },
         { label: t("dealerFinance.sales.miqwadFee"), value: money(totals.miqwadFee) },
         {
           label: t("dealerFinance.sales.yourEarning"),
           value: money(totals.yourEarnings),
-          tone: "success",
+          highlight: true,
         },
         { label: t("dealerFinance.sales.paidOut"), value: money(totals.paidOut) },
         {
@@ -202,16 +212,10 @@ export function buildTransactionsReport(
           label: t("dealerFinance.transactions.closingBalance"),
           value: money(balances.closing),
           tone: balances.closing < 0 ? "danger" : undefined,
+          highlight: balances.closing >= 0,
         },
       ]
     : [];
-  if (context.types.length > 0) {
-    fields.push({
-      label: t("dealerFinance.transactions.amount"),
-      value: signed(Math.round(listed * 100) / 100),
-      tone: listed < 0 ? "danger" : "success",
-    });
-  }
   return {
     ...common(context),
     title: t("dealerFinance.transactions.pdfTitle"),
@@ -243,15 +247,19 @@ export function buildTransactionsReport(
         align: "end",
         value: (row) => signed(row.amount),
         tone: (row) => (row.amount < 0 ? "danger" : "success"),
+        // Net of the listed rows (follows the type filter).
+        total: signed(Math.round(listed * 100) / 100),
       },
       {
         header: t("dealerFinance.transactions.balanceAfter"),
         width: "14%",
         align: "end",
         value: (row) => money(row.balanceAfter),
+        total: "",
       },
     ],
     rows,
-    totals: fields.length > 0 ? { title: t("dealerFinance.pdf.totals"), fields } : undefined,
+    summary:
+      fields.length > 0 ? { title: t("dealerFinance.pdf.periodSummary"), fields } : undefined,
   };
 }

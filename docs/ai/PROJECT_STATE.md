@@ -3,7 +3,30 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Finance multi-status filters + PDF exports, 2026-12-11
+## Current work — Miqwad brand identity on exported finance PDFs, 2026-12-13
+
+- Owner asked for Miqwad branding on the sales / transactions PDFs (logo,
+  watermark, professional statement layout). Source: owner's identity guide
+  (navy #043168 field, orange #F45E2B accent, white logo on navy, wheel mark as
+  graphic device) + logo SVGs, saved as `dealer-finance/assets/miqwad-logo-light.svg`
+  (original white/orange) and `miqwad-mark(-white).svg` (wheel only, navy/orange
+  and white).
+- Layout (`lib/financePdf.ts`): navy header band with white logo + title and an
+  orange rule (compact band on later pages, oversized faint wheel as device);
+  account card + details (period, statuses/types, rows, issue time); key-figure
+  cards (earnings / closing balance highlighted orange); navy table header,
+  translucent zebra, orange-ruled totals row (`column.total`) on the last page,
+  never alone; wheel watermark at 5% on every page; footer with mark, "issued
+  electronically by Miqwad", currency note, page x of y.
+- Fix: an owner export from Chrome on Windows showed reversed brackets in RTL
+  text. `lib/pdfBidiText.ts` writes every RTL-resolved bracket already mirrored
+  inside an LTR isolate (Unicode N0/N1 rules), so the canvas paints the visible
+  glyph on any platform. Covered in `check-dealer-finance` (29/29).
+- Validation: typecheck/build PASS, lint 125 = main, touched files clean.
+  Previews: Playwright, mocked API, ar (3-page sales, transactions) + en. NOT
+  verified: a Windows export of the new build (the bracket fix targets it).
+
+## Previous — Finance multi-status filters + PDF exports, 2026-12-11
 
 - Owner asked for several statuses at once in finance filters (admin dealer
   page in "الموردين - التجار" and dealer "المستحقات") and a sales PDF.
