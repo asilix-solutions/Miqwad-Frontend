@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Car, CircleHelp, Eye, MapPin, Route } from "lucide-react";
+import { Car, Eye } from "lucide-react";
 import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
 import { handleOrderLinkClick, safeQueueUrl } from "../lib/queueContinuity";
@@ -17,6 +17,7 @@ import { formatTowTruckOrderDate } from "../lib/towTruckDate";
 import { formatSar } from "../lib/orderJourney";
 import { queueRoute, queueRowModel, type QueueRowModel } from "../lib/queuePresentation";
 import type { TowTruckOrder } from "../lib/towTruckModel";
+import { TowTruckServiceIcon } from "./TowTruckServiceIcon";
 
 export interface TowTruckQueueListProps {
   orders: TowTruckOrder[];
@@ -35,12 +36,9 @@ interface CellProps {
 function ServiceTile({ order }: { order: TowTruckOrder }) {
   const { t } = useTranslation();
   const service = order.dispatchService;
-  const Icon = service === "intracity" ? MapPin : service === "intercity" ? Route : CircleHelp;
   return (
     <div className="tow-ql-service" data-service={service}>
-      <span className="tow-ql-service-icon" aria-hidden="true">
-        <Icon size={20} />
-      </span>
+      <TowTruckServiceIcon service={service} className="tow-ql-service-icon" />
       <span>{t(`towTruck.wsService_${service}`)}</span>
     </div>
   );

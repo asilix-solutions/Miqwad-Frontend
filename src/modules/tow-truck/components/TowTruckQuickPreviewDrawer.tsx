@@ -28,6 +28,7 @@ import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOper
 import { cancellationBlocks } from "../lib/cancellationJournal";
 import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
+import { TowTruckServiceIcon } from "./TowTruckServiceIcon";
 
 /** Local operation locks: the order must be reviewed in the workspace first. */
 const LOCK_KEYS = new Set(["p3rDriverLock", "p3rAssignmentLock", "p3rCancellationLock"]);
@@ -134,6 +135,7 @@ export function TowTruckQuickPreviewDrawer({
                     {t(`towTruck.wsStage_${row.stage}`)}
                   </span>
                   <span className="tow-qp-service" data-service={order.dispatchService}>
+                    <TowTruckServiceIcon service={order.dispatchService} className="h-4 w-3" />
                     {t(`towTruck.wsService_${order.dispatchService}`)}
                   </span>
                 </div>
@@ -187,7 +189,11 @@ export function TowTruckQuickPreviewDrawer({
                     {t(`towTruck.wsQAction_${row.action}`)}
                   </p>
                   <p className="text-ink-500 text-xs leading-5">
-                    {t(`towTruck.wsStageText_${row.stage}`)}
+                    {t(
+                      row.stage === "prepare" && row.fixedPrice
+                        ? "towTruck.wsPrepareHintInter"
+                        : `towTruck.wsStageText_${row.stage}`,
+                    )}
                   </p>
                 </section>
                 {shownWarnings.length > 0 && (

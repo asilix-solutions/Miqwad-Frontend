@@ -287,27 +287,15 @@
   color: var(--tow-orange);
 }
 .tow-ql-service-icon {
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: 12px;
-  color: var(--tow-orange);
-  background: color-mix(in srgb, var(--tow-orange) 10%, white);
+  inline-size: 28px;
+  block-size: 36px;
 }
-.tow-ql-service[data-service="intercity"],
-.tow-ql-service[data-service="intercity"] .tow-ql-service-icon {
-  color: var(--tow-blue);
-}
-.tow-ql-service[data-service="intercity"] .tow-ql-service-icon {
-  background: color-mix(in srgb, var(--tow-blue) 8%, white);
-}
-.tow-ql-service[data-service="unknown"],
-.tow-ql-service[data-service="unknown"] .tow-ql-service-icon {
+.tow-ql-service[data-service="unknown"] {
   color: var(--color-ink-500);
 }
 .tow-ql-service[data-service="unknown"] .tow-ql-service-icon {
-  background: var(--color-ink-100);
+  inline-size: 26px;
+  block-size: 26px;
 }
 .tow-ql-stage {
   padding: 4px 10px !important;
@@ -375,6 +363,7 @@
 }
 .tow-ql-card .tow-ql-service {
   flex-direction: row;
+  padding-block-start: 2px;
 }
 .tow-ql-card .tow-ql-service > span:last-child {
   display: none;
@@ -520,16 +509,13 @@
 .tow-qp-service {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 4px 10px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   color: var(--color-brand-orange-hover, #e3460f);
   background: color-mix(in srgb, var(--color-brand-orange) 10%, white);
-}
-.tow-qp-service[data-service="intercity"] {
-  color: var(--color-brand-blue);
-  background: color-mix(in srgb, var(--color-brand-blue) 8%, white);
 }
 .tow-qp-service[data-service="unknown"] {
   color: var(--color-ink-700);
