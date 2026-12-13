@@ -400,7 +400,7 @@ test("removal: driver gone is success even if the backend keeps Ready/Shipped (o
     };
     await submit(f.d, f.proposal);
     assert.equal(f.state.phase, "success", `status ${status}`);
-    assert.equal(f.state.message, "opsRemovedStatusNotWaiting");
+    assert.equal(f.state.message, undefined, "no result box");
     assert.equal(f.journal, null, "no lock remains");
   }
   // Payment changed by the server during removal: shown, but not a lock.

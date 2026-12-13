@@ -150,7 +150,8 @@ the paid/accepted order kept status 2/3.
 
 - Frontend (`fix/tow-driver-removal-confirmation`): removal is complete when the
   driver is gone; if status is not InWaiting the admin sees
-  `opsRemovedStatusNotWaiting` instead of a lock; a payment change during
+  no result box and no lock (owner asked to drop the box; dispatch shows
+  `initialNeedsWaiting`); a payment change during
   removal is shown (`observed`) without locking; driver operations gained a
   "Clear lock & continue" action like assignment.
 - Backend (open): DELETE should reset the order to InWaiting (1) when it clears

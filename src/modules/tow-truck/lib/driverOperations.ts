@@ -124,7 +124,8 @@ async function reconcile(d: OperationDependencies, state: DriverOperationState):
         throw new Error("Unverified order");
       // The driver being gone is the outcome of DELETE. The backend may keep a
       // paid/accepted order in Ready/Shipped after removal; that must not trap
-      // the order as "awaiting read" forever. Report it instead.
+      // the order as "awaiting read" forever. No result box is shown then: the
+      // dispatch section already explains why a new driver cannot be assigned.
       complete = order.assignment === "unassigned";
       statusNotWaiting = complete && order.statusCode !== 1;
       changed = order.assignment === "assigned" && order.driverId !== operation.driverId;
@@ -160,7 +161,7 @@ async function reconcile(d: OperationDependencies, state: DriverOperationState):
         message: complete
           ? accepted
             ? statusNotWaiting
-              ? "opsRemovedStatusNotWaiting"
+              ? undefined
               : `opsSuccess_${operation.kind}`
             : "opsObserved"
           : changed
