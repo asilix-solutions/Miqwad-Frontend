@@ -967,22 +967,36 @@ async function runAll() {
   // 14. Phase 2B.2: Purpose-Built InterCity Operations Queue Validation
   // ─────────────────────────────────────────────────────────────────────────────
 
-  await test("Phase 2B.2 (1/12): InterCity-only specialized rendering in TowTruckOperationsPage", () => {
-    const pageSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/pages/TowTruckOperationsPage.tsx"), "utf8");
-    assert.ok(pageSrc.includes('import { TowTruckInterCityTable } from "../components/TowTruckInterCityTable";'));
-    assert.ok(pageSrc.includes('import { TowTruckInterCityMobileList } from "../components/TowTruckInterCityMobileList";'));
-    assert.ok(pageSrc.includes('workspace === "intercity" ? ('));
-    assert.ok(pageSrc.includes("<TowTruckInterCityTable"));
-    assert.ok(pageSrc.includes("<TowTruckInterCityMobileList"));
+  // Dec 2026: the separate IntraCity/InterCity tables and mobile lists were replaced by
+  // one TowTruckQueueList (Figma «قائمة طلبات السطحات»). Assertions now target it.
+  const listPath = "src/modules/tow-truck/components/TowTruckQueueList.tsx";
+  const readList = () => fs.readFileSync(path.join(root, listPath), "utf8");
+  const readPage = () =>
+    fs.readFileSync(
+      path.join(root, "src/modules/tow-truck/pages/TowTruckOperationsPage.tsx"),
+      "utf8",
+    );
+  const readQueuePresentation = () =>
+    fs.readFileSync(path.join(root, "src/modules/tow-truck/lib/queuePresentation.ts"), "utf8");
+
+  await test("Phase 2B.2 (1/12): one queue list renders every service workspace", () => {
+    const pageSrc = readPage();
+    assert.ok(
+      pageSrc.includes('import { TowTruckQueueList } from "../components/TowTruckQueueList";'),
+    );
+    assert.equal((pageSrc.match(/<TowTruckQueueList\b/g) || []).length, 1);
+    assert.ok(
+      !/TowTruckInterCityTable|TowTruckInterCityMobileList|<TowTruckTable\b|TowTruckMobileList/.test(
+        pageSrc,
+      ),
+    );
   });
 
-  await test("Phase 2B.2 (2/12): Preservation of All/IntraCity rendering in TowTruckOperationsPage", () => {
+  await test("Phase 2B.2 (2/12): All/IntraCity/InterCity workspaces still resolve and filter by service", () => {
     assert.equal(resolveTowTruckWorkspace("/admin/tow-truck"), "all");
     assert.equal(resolveTowTruckWorkspace("/admin/tow-truck/intracity"), "intracity");
-    const pageSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/pages/TowTruckOperationsPage.tsx"), "utf8");
-    // When workspace is not "intercity", TowTruckTable and TowTruckMobileList are rendered
-    assert.ok(pageSrc.includes("<TowTruckTable"));
-    assert.ok(pageSrc.includes("<TowTruckMobileList"));
+    assert.equal(resolveTowTruckWorkspace("/admin/tow-truck/intercity"), "intercity");
+    assert.ok(readPage().includes("useTowTruckQueue(page, trackSearch, numericServiceType)"));
   });
 
   await test("Phase 2B.2 (3/12): Correct corridor data mapping from verified city snapshots", () => {
@@ -1021,11 +1035,9 @@ async function runAll() {
     assert.equal(adapted.hasInterCityRoute, false);
     // Generic addresses must NEVER be inferred as official verified cities
     assert.notEqual(adapted.intercityDetails.originCityName, "حي النخيل، الرياض");
-
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    assert.ok(tableSrc.includes("towTruck.intercityRouteDetailsMissing"));
-    assert.ok(mobileSrc.includes("towTruck.intercityRouteDetailsMissing"));
+    // InterCity rows use city names only; a missing city shows the neutral fallback.
+    assert.ok(readQueuePresentation().includes("from: order.intercityDetails.originCityName"));
+    assert.ok(readList().includes('route.from ?? t("towTruck.wsAddressMissing")'));
   });
 
   await test("Phase 2B.2 (5/12): Receiver-field absence handling without placeholder fabrication", () => {
@@ -1041,12 +1053,8 @@ async function runAll() {
     const adapted = adaptTowTruck(rawNoReceiver);
     assert.equal(adapted.intercityDetails.receiverName, null);
     assert.equal(adapted.intercityDetails.receiverPhone, null);
-
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    // Receiver UI must be conditionally guarded behind genuine data existence
-    assert.ok(tableSrc.includes("receiverName &&"));
-    assert.ok(mobileSrc.includes("receiverName &&"));
+    // The queue does not show receiver fields at all (they live in the order workspace).
+    assert.ok(!readList().includes("receiverName"));
   });
 
   await test("Phase 2B.2 (6/12): Amount and payment-status separation without pricing recalculation", () => {
@@ -1062,11 +1070,11 @@ async function runAll() {
     assert.equal(adapted.agreedPrice, 850.5);
     assert.equal(adapted.paymentStatus, "Pending");
     assert.equal(adapted.paymentPending, true);
-
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    // Amount must not alter or infer payment status
-    assert.ok(tableSrc.includes("order.total !== null"));
-    assert.ok(tableSrc.includes("<TowTruckPaymentStatusBadge"));
+    // Amount is displayed as sent; payment wording comes only from the payment code.
+    const listSrc = readList();
+    assert.ok(listSrc.includes("order.total !== null"));
+    assert.ok(listSrc.includes("towTruck.wsQPay_${row.payment}"));
+    assert.ok(readQueuePresentation().includes("switch (order.paymentCode)"));
   });
 
   await test("Phase 2B.2 (7/12): Driver-assignment display without direct assignment action in queue", () => {
@@ -1075,28 +1083,30 @@ async function runAll() {
     assert.equal(adaptedUnassigned.assignment, "unassigned");
     assert.equal(adaptedUnassigned.driverId, null);
 
-    const rawAssigned = { id: 306, orderType: 3, towTruckDriverId: 77, towTruckDriverFullName: "أحمد السائق" };
+    const rawAssigned = {
+      id: 306,
+      orderType: 3,
+      towTruckDriverId: 77,
+      towTruckDriverFullName: "أحمد السائق",
+    };
     const adaptedAssigned = adaptTowTruck(rawAssigned);
     assert.equal(adaptedAssigned.assignment, "assigned");
     assert.equal(adaptedAssigned.driverId, "77");
     assert.equal(adaptedAssigned.driverName, "أحمد السائق");
 
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    // Direct driver assignment buttons MUST NOT exist in queue
-    assert.ok(!tableSrc.includes("onAssignDriver"));
-    assert.ok(!mobileSrc.includes("onAssignDriver"));
-    assert.ok(!tableSrc.includes("chooseDriver"));
-    assert.ok(!mobileSrc.includes("chooseDriver"));
+    const listSrc = readList();
+    // The next-action is a link into the workspace; no mutation runs from the queue.
+    assert.ok(!listSrc.includes("onAssignDriver"));
+    assert.ok(!/useInitialAssignment|useDriverOperations|useMutation/.test(listSrc));
+    assert.ok(listSrc.includes("to={`/admin/tow-truck/${order.id}`}"));
   });
 
   await test("Phase 2B.2 (8/12): Preview-action behavior opening Quick Preview Drawer", () => {
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    assert.ok(tableSrc.includes("onSelectOrder?.(order.id)"));
-    assert.ok(mobileSrc.includes("onSelectOrder?.(order.id)"));
-    assert.ok(tableSrc.includes("towTruck.quickPreview"));
-    assert.ok(mobileSrc.includes("towTruck.quickPreview"));
+    const listSrc = readList();
+    assert.ok(listSrc.includes("onSelectOrder?.(order.id)"));
+    assert.ok(listSrc.includes("towTruck.quickPreview"));
+    assert.ok(listSrc.includes('data-queue-control="preview"'));
+    assert.ok(listSrc.includes('data-queue-control="details"'));
   });
 
   await test("Phase 2B.2 (9/12): URL state and query isolation for InterCity workspace", () => {
@@ -1111,56 +1121,62 @@ async function runAll() {
     assert.equal(urlClean, "/admin/tow-truck/intercity");
   });
 
-  await test("Phase 2B.2 (10/12): RTL/LTR and localization parity for Phase 2B.2 keys", () => {
-    const newKeys = [
-      "colCorridor",
-      "colAmountPayment",
-      "roadIdLabel",
-      "corridorMissing",
-      "recordedAmount",
-    ];
-    for (const k of newKeys) {
+  await test("Phase 2B.2 (10/12): RTL/LTR and localization parity for queue keys", () => {
+    const listSrc = readList();
+    const keys = [
+      ...new Set([...listSrc.matchAll(/towTruck\.(wsQ[A-Za-z_]+)/g)].map((m) => m[1])),
+    ].filter((k) => !k.endsWith("_")); // dynamic prefixes are checked below
+    for (const k of keys) {
       assert.ok(k in towTruckAr, `Missing ${k} in towTruckAr`);
       assert.ok(k in towTruckEn, `Missing ${k} in towTruckEn`);
-      assert.ok(towTruckAr[k].length > 0, `Empty ${k} in towTruckAr`);
-      assert.ok(towTruckEn[k].length > 0, `Empty ${k} in towTruckEn`);
     }
-
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    // RTL directional safety: ArrowRight has rtl:rotate-180
-    assert.ok(tableSrc.includes("rtl:rotate-180"));
-    assert.ok(mobileSrc.includes("rtl:rotate-180"));
+    for (const suffix of ["pending", "paid", "failed", "refunded", "unknown"])
+      assert.ok(`wsQPay_${suffix}` in towTruckAr && `wsQPay_${suffix}` in towTruckEn);
+    for (const suffix of ["selected", "assigned"])
+      assert.ok(`wsQDriver_${suffix}` in towTruckAr && `wsQDriver_${suffix}` in towTruckEn);
+    for (const action of [
+      "prepareOffer",
+      "chooseDriver",
+      "followPayment",
+      "checkPayment",
+      "followTransport",
+      "checkOrder",
+      "viewOrder",
+    ])
+      assert.ok(`wsQAction_${action}` in towTruckAr && `wsQAction_${action}` in towTruckEn);
+    // Logical spacing only.
+    assert.ok(!/\b(pl|pr|ml|mr)-\d/.test(listSrc));
   });
 
   await test("Phase 2B.2 (11/12): Responsive component structure and touch target compliance", () => {
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-
-    // Table must have scrollable region and role
-    assert.ok(tableSrc.includes('role="region"'));
-    assert.ok(tableSrc.includes("overflow-x-auto"));
-
-    // Mobile list must have min-h-[44px] touch target for primary preview action
-    assert.ok(mobileSrc.includes("min-h-[44px]"));
-
-    const pageSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/pages/TowTruckOperationsPage.tsx"), "utf8");
-    assert.ok(pageSrc.includes('className="hidden md:block"'));
-    assert.ok(pageSrc.includes('className="md:hidden"'));
+    const listSrc = readList();
+    assert.ok(listSrc.includes('className="tow-ql-desktop"'));
+    assert.ok(listSrc.includes('className="tow-ql-cards"'));
+    const css = fs.readFileSync(path.join(root, "src/modules/tow-truck/towTruck.css"), "utf8");
+    assert.match(
+      css,
+      /@container tow-queue \(max-width: 860px\)\s*\{\s*\.tow-ql-desktop\s*\{\s*display: none;/,
+    );
+    assert.match(css, /\.tow-ql-preview\s*\{[^}]*inline-size: 44px/s);
+    assert.match(css, /\.tow-ql-action\s*\{[^}]*min-block-size: 44px/s);
   });
 
   await test("Phase 2B.2 (12/12): Absence of additional per-row detail requests in queue", async () => {
     // InterCity queue query calls GET /Orders with ServiceType=2 once per page
-    const queueOptions = orderListOptions({ orderType: 3, serviceType: 2, pageNumber: 1, pageSize: 20 });
-    assert.deepEqual(queueOptions.queryKey, ["orders", "list", { orderType: 3, serviceType: 2, pageNumber: 1, pageSize: 20 }]);
-
-    const tableSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityTable.tsx"), "utf8");
-    const mobileSrc = fs.readFileSync(path.join(root, "src/modules/tow-truck/components/TowTruckInterCityMobileList.tsx"), "utf8");
-    // Ensure no useQuery or api.get calls inside table or mobile list components
-    assert.ok(!tableSrc.includes("useQuery"));
-    assert.ok(!tableSrc.includes("useTowTruckDetail"));
-    assert.ok(!mobileSrc.includes("useQuery"));
-    assert.ok(!mobileSrc.includes("useTowTruckDetail"));
+    const queueOptions = orderListOptions({
+      orderType: 3,
+      serviceType: 2,
+      pageNumber: 1,
+      pageSize: 20,
+    });
+    assert.deepEqual(queueOptions.queryKey, [
+      "orders",
+      "list",
+      { orderType: 3, serviceType: 2, pageNumber: 1, pageSize: 20 },
+    ]);
+    const listSrc = readList();
+    assert.ok(!listSrc.includes("useQuery"));
+    assert.ok(!listSrc.includes("useTowTruckDetail"));
   });
 
   console.log(`\nAll ${passedCount} tests passed successfully!`);

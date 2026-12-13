@@ -7,10 +7,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucid
 import { Button } from "@/components/ui/button";
 import { useTowTruckDetail, useTowTruckQueue, TOW_PAGE_SIZE } from "../hooks/useTowTruckQueries";
 import { TowTruckQuickPreviewDrawer } from "../components/TowTruckQuickPreviewDrawer";
-import { TowTruckTable, type TowTruckQueueDirection } from "../components/TowTruckTable";
-import { TowTruckMobileList } from "../components/TowTruckMobileList";
-import { TowTruckInterCityTable } from "../components/TowTruckInterCityTable";
-import { TowTruckInterCityMobileList } from "../components/TowTruckInterCityMobileList";
+import { TowTruckQueueList } from "../components/TowTruckQueueList";
 import { TowTruckCorridorExplorer } from "../components/TowTruckCorridorExplorer";
 import { TowTruckNetworkModal } from "../components/TowTruckNetworkModal";
 import { useAvailableRoadsQuery } from "@modules/admin/hooks/useRoadsQueries";
@@ -21,35 +18,8 @@ import { readFailureMessage } from "../lib/assignmentFeedback";
 import { driverOperationKey, readDriverJournal } from "../lib/driverOperationGuards";
 import { operationLocked, type DriverOperationState } from "../lib/driverOperations";
 import { cancellationBlocks } from "../lib/cancellationJournal";
-import type { TowTruckOrder } from "../lib/towTruckModel";
 import { readQueueReturn, safeQueueUrl, restoreQueuePosition } from "../lib/queueContinuity";
 import "../towTruck.css";
-
-// Advisory copy only. This function cannot authorize assignment or resolve an outcome.
-function queueAdvice(
-  order: TowTruckOrder,
-  held: boolean,
-): { title: string; reason: string; tone: TowTruckQueueDirection["tone"] } {
-  if (held) return { title: "qVerifyRecord", reason: "qSessionHold", tone: "warning" };
-  if (order.dispatchService === "unknown")
-    return { title: "qVerifyService", reason: "qUnverifiedService", tone: "warning" };
-  if (order.status === "Canceled" || order.status === "Received")
-    return { title: "qReviewClosed", reason: "qReadOnlyAdvice", tone: "muted" };
-  if (order.dispatchService === "intracity" && order.assignment === "unassigned")
-    return { title: "qAssignmentBlocked", reason: "qLocalEligibility", tone: "blocked" };
-  if (order.assignment === "unknown" || !order.status)
-    return { title: "qVerifyOrder", reason: "qIncompleteState", tone: "warning" };
-  if (order.isInterCity ? !order.hasInterCityRoute : order.stage === "checkDetails")
-    return { title: "qReviewLocation", reason: "qLocationEvidence", tone: "warning" };
-  if (!order.vehicle) return { title: "qReviewVehicle", reason: "qReadOnlyAdvice", tone: "review" };
-  if (order.assignment === "assigned")
-    return {
-      title: "qReviewState",
-      reason: order.dispatchService === "intracity" ? "qLocalReplacement" : "qDriverRecorded",
-      tone: "muted",
-    };
-  return { title: "qReviewAssignment", reason: "qEligibilityInDetails", tone: "review" };
-}
 
 function Loading() {
   const { t } = useTranslation();
@@ -261,7 +231,8 @@ export function TowTruckOperationsPage() {
     () => {
       if (!actor) return "";
       const driverState =
-        qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ?? readDriverJournal(actor);
+        qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ??
+        readDriverJournal(actor);
       const driverLockedOrderId = operationLocked(driverState)
         ? driverState.operation?.orderId
         : undefined;
@@ -289,22 +260,7 @@ export function TowTruckOperationsPage() {
     },
     () => "",
   );
-  const directions = useMemo(() => {
-    const held = new Set(heldIds.split(","));
-    return Object.fromEntries(
-      rawItems.map((order) => {
-        const advice = queueAdvice(order, held.has(order.id));
-        return [
-          order.id,
-          {
-            ...advice,
-            title: t(`towTruck.${advice.title}`),
-            reason: t(`towTruck.${advice.reason}`),
-          },
-        ];
-      }),
-    );
-  }, [rawItems, heldIds, t]);
+  const heldSet = useMemo(() => new Set(heldIds ? heldIds.split(",") : []), [heldIds]);
 
   const handleSelectOrder = (id: string) => {
     const context = {
@@ -333,32 +289,27 @@ export function TowTruckOperationsPage() {
           : null;
     navigate(queueUrl, { replace: true, state: { towQueueReturn: context } });
   };
-  const listProps = {
-    orders: rawItems,
-    directions,
-    fromQueue: queueUrl,
-    selectedOrderId: previewId ?? undefined,
-    onSelectOrder: handleSelectOrder,
-  };
   const queueTitle = t(
     `towTruck.${workspace === "all" ? "qAllRequests" : workspace === "intracity" ? "navIntraCityBadge" : "navInterCityBadge"}`,
   );
   return (
     <div className="tow-workspace tow-queue-page" dir={i18n.dir()}>
-      <header className="tow-q-heading">
-        <h1>{t("towTruck.qOperationsTitle")}</h1>
+      <header className="tow-ql-heading">
+        <h1>{t("towTruck.wsQTitle")}</h1>
+        <p>{t("towTruck.wsQSubtitle")}</p>
       </header>
 
       <div className="tow-workbench">
         <section ref={queueRef} className="tow-queue-panel" aria-labelledby="tow-queue-heading">
-          <div className="tow-q-tools">
-            <div>
+          <div className="tow-ql-toolbar">
+            <div className="min-w-0">
               <h2 id="tow-queue-heading" ref={queueHeading} tabIndex={-1}>
                 {queueTitle}
               </h2>
-              <p className="tow-q-minor">
-                {t("towTruck.qNewestFirst")} ·{" "}
-                <a href="#tow-queue-pages">{t("towTruck.qPageOptions")}</a>
+              <p className="tow-ql-minor">
+                {hasCurrentData && queue.data
+                  ? `${t("towTruck.wsQTotal", { total: queue.data.total })} · ${t("towTruck.qNewestFirst")}`
+                  : t("towTruck.qNewestFirst")}
               </p>
             </div>
             <TowTruckQueueSearchFilter
@@ -369,7 +320,7 @@ export function TowTruckOperationsPage() {
             />
           </div>
           {trackSearch && (
-            <p className="tow-q-search-context">
+            <p className="tow-ql-search-context">
               {t("towTruck.searchActiveNotice")} <bdi>{trackSearch}</bdi>
             </p>
           )}
@@ -384,17 +335,13 @@ export function TowTruckOperationsPage() {
             ) : queue.isPending ? (
               <Loading />
             ) : rawItems.length > 0 ? (
-              workspace === "intercity" ? (
-                <>
-                  <TowTruckInterCityTable {...listProps} />
-                  <TowTruckInterCityMobileList {...listProps} />
-                </>
-              ) : (
-                <>
-                  <TowTruckTable {...listProps} />
-                  <TowTruckMobileList {...listProps} />
-                </>
-              )
+              <TowTruckQueueList
+                orders={rawItems}
+                heldIds={heldSet}
+                fromQueue={queueUrl}
+                selectedOrderId={previewId ?? undefined}
+                onSelectOrder={handleSelectOrder}
+              />
             ) : (
               !queue.isError && (
                 <div className="tow-empty" role="status">
@@ -418,26 +365,31 @@ export function TowTruckOperationsPage() {
               )
             )}
           </div>
-          <footer className="tow-q-footer" id="tow-queue-pages" tabIndex={-1}>
-            <div className="tow-q-read-info">
+          <footer className="tow-ql-footer" id="tow-queue-pages" tabIndex={-1}>
+            <div className="tow-ql-read-info">
               <span role="status">
                 {hasCurrentData
                   ? t("towTruck.qLoadedBatch", { count: rawItems.length })
                   : t("towTruck.notUpdated")}
               </span>
+              <span aria-hidden="true">·</span>
               <span>{queue.isFetching ? t("towTruck.syncing") : updatedText}</span>
               <button
                 type="button"
-                className="tow-q-refresh"
+                className="tow-ql-refresh"
                 disabled={updating}
                 onClick={refresh}
                 aria-label={t("towTruck.refreshQueue")}
               >
-                <RefreshCw size={15} aria-hidden="true" />
+                <RefreshCw
+                  size={14}
+                  className={queue.isFetching ? "animate-spin" : ""}
+                  aria-hidden="true"
+                />
                 {t("towTruck.refresh")}
               </button>
             </div>
-            <nav className="tow-q-pagination" aria-label={t("towTruck.pagination")}>
+            <nav className="tow-ql-pagination" aria-label={t("towTruck.pagination")}>
               <span>{t("towTruck.qPageSize", { count: TOW_PAGE_SIZE })}</span>
               <button
                 type="button"
@@ -445,10 +397,10 @@ export function TowTruckOperationsPage() {
                 aria-label={t("towTruck.previous")}
                 onClick={() => changePage(page - 1)}
               >
-                <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+                <ChevronRight className="ltr:rotate-180" aria-hidden="true" />
               </button>
               <span aria-live="polite">
-                {hasCurrentData ? t("towTruck.qPageNumber", { page }) : "—"}
+                {hasCurrentData ? t("towTruck.wsQPageOf", { page, total: totalPages }) : "—"}
               </span>
               <button
                 type="button"
@@ -458,7 +410,7 @@ export function TowTruckOperationsPage() {
                 aria-label={t("towTruck.next")}
                 onClick={() => changePage(page + 1)}
               >
-                <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
+                <ChevronLeft className="ltr:rotate-180" aria-hidden="true" />
               </button>
             </nav>
           </footer>
@@ -476,13 +428,13 @@ export function TowTruckOperationsPage() {
           isRefreshing={detail.isFetching}
         />
       </div>
-      <div className="tow-q-secondary">
+      <div className="tow-ql-secondary">
         <Link to="/admin/reference?tab=routes">{t("towTruck.intercityRoutesAdmin")}</Link>
         <Link to="/admin/orders">{t("towTruck.allOrders")}</Link>
       </div>
       {workspace === "intercity" && (
         <details
-          className="tow-q-references"
+          className="tow-ql-references"
           onToggle={(event) => setReferencesOpen(event.currentTarget.open)}
         >
           <summary>{t("towTruck.qBrowseReference")}</summary>
