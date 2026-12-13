@@ -1145,6 +1145,12 @@ ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi
   (balanceDue 998.30 as of 2026-12-08). Never record or void payouts there
   without the backend team's go-ahead.
 
+- 2026-12-11: multi-status / multi-type filters are combined on the client
+  (one request per value, `api/financeMultiFilter.ts`) because the guide binds a
+  single `status` / `type`. If the backend starts accepting arrays (requested),
+  switch that one file. No list PDF on the server: sales/transactions PDFs are
+  built in the browser.
+
 **Re-verification trigger:** first live GET with a dealer and an admin token
 against dealer 33's expected figures; check that `Content-Disposition` is exposed
 cross-origin in production (CSV and PDF filenames fall back if not).

@@ -3,17 +3,44 @@
  * Keys are scoped by viewer (dealer vs admin+dealerId) so an Admin switching
  * dealers can never see a cached figure from another dealer.
  */
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { dealerFinanceApi } from "../api/dealerFinanceApi";
+import {
+  fetchAllSales,
+  fetchAllTransactions,
+  fetchSummary,
+  fetchTopProducts,
+  fetchTrend,
+  needsStatusFanOut,
+  needsTypeFanOut,
+  normalizeSelection,
+  ALL_SALE_STATUSES,
+  ALL_TRANSACTION_TYPES,
+  pageAllSales,
+  slicePage,
+} from "../api/financeMultiFilter";
 import { previousApiDay } from "../lib/financePeriods";
 import type {
   DealerTrendGrouping,
   FinanceFilters,
   FinanceScope,
   PayoutListParams,
-  TransactionListParams,
+  TransactionFilters,
 } from "../types";
+
+/**
+ * Query-key form of the filters: the same selection in any click order (or
+ * "all" vs nothing selected) must hit the same cache entry.
+ */
+function filtersKey(filters: FinanceFilters) {
+  return {
+    from: filters.from ?? null,
+    to: filters.to ?? null,
+    statuses: normalizeSelection(filters.statuses, ALL_SALE_STATUSES),
+    providerServiceId: filters.providerServiceId ?? null,
+  };
+}
 
 function scopeKey(scope: FinanceScope): string {
   return scope.kind === "admin" ? `admin:${scope.dealerId}` : "dealer";
@@ -48,8 +75,8 @@ export function useDealerSummaryQuery(
 ) {
   const key = useScopeKey(scope);
   return useQuery({
-    queryKey: [...key, "summary", filters],
-    queryFn: ({ signal }) => dealerFinanceApi.summary(scope, filters, signal),
+    queryKey: [...key, "summary", filtersKey(filters)],
+    queryFn: ({ signal }) => fetchSummary(scope, filters, signal),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -62,12 +89,46 @@ export function useDealerSalesQuery(
   enabled = true,
 ) {
   const key = useScopeKey(scope);
-  return useQuery({
-    queryKey: [...key, "sales", filters, page.pageNumber, page.pageSize],
-    queryFn: ({ signal }) => dealerFinanceApi.sales(scope, filters, page, signal),
-    enabled,
+  // Several statuses: every matching line is read once, then paged locally, so
+  // changing pages costs no request. One status or none: server paging.
+  const combined = needsStatusFanOut(filters);
+  const serverPage = useQuery({
+    queryKey: [...key, "sales", filtersKey(filters), page.pageNumber, page.pageSize],
+    queryFn: ({ signal }) =>
+      dealerFinanceApi.sales(
+        scope,
+        {
+          from: filters.from,
+          to: filters.to,
+          status: normalizeSelection(filters.statuses, ALL_SALE_STATUSES)[0],
+          providerServiceId: filters.providerServiceId,
+        },
+        page,
+        signal,
+      ),
+    enabled: enabled && !combined,
     placeholderData: keepPreviousData,
   });
+  const localPage = useQuery({
+    queryKey: [...key, "salesAll", filtersKey(filters)],
+    queryFn: ({ signal }) => fetchAllSales(scope, filters, signal),
+    select: (all) => pageAllSales(all, page.pageNumber, page.pageSize),
+    enabled: enabled && combined,
+    placeholderData: keepPreviousData,
+  });
+  return combined ? localPage : serverPage;
+}
+
+/** Every sale line for the filters (exports); fetched on demand, not on render. */
+export function useFetchAllSales(scope: FinanceScope) {
+  const queryClient = useQueryClient();
+  const key = useScopeKey(scope);
+  return (filters: FinanceFilters) =>
+    queryClient.fetchQuery({
+      queryKey: [...key, "salesAll", filtersKey(filters)],
+      queryFn: ({ signal }) => fetchAllSales(scope, filters, signal),
+      staleTime: 30_000,
+    });
 }
 
 export function useDealerSaleDetailQuery(scope: FinanceScope, orderItemId: number | null) {
@@ -88,8 +149,8 @@ export function useDealerTrendQuery(
 ) {
   const key = useScopeKey(scope);
   return useQuery({
-    queryKey: [...key, "trend", filters, groupBy],
-    queryFn: ({ signal }) => dealerFinanceApi.trend(scope, filters, groupBy, signal),
+    queryKey: [...key, "trend", filtersKey(filters), groupBy],
+    queryFn: ({ signal }) => fetchTrend(scope, filters, groupBy, signal),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -103,8 +164,8 @@ export function useDealerTopProductsQuery(
 ) {
   const key = useScopeKey(scope);
   return useQuery({
-    queryKey: [...key, "topProducts", filters, take],
-    queryFn: ({ signal }) => dealerFinanceApi.topProducts(scope, filters, take, signal),
+    queryKey: [...key, "topProducts", filtersKey(filters), take],
+    queryFn: ({ signal }) => fetchTopProducts(scope, filters, take, signal),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -137,18 +198,58 @@ export function useDealerPayoutsQuery(
   });
 }
 
+function transactionFiltersKey(filters: TransactionFilters) {
+  return {
+    from: filters.from ?? null,
+    to: filters.to ?? null,
+    types: normalizeSelection(filters.types, ALL_TRANSACTION_TYPES),
+  };
+}
+
 export function useAccountTransactionsQuery(
   scope: FinanceScope,
-  params: TransactionListParams,
+  filters: TransactionFilters,
+  page: { pageNumber: number; pageSize: number },
   enabled = true,
 ) {
   const key = useScopeKey(scope);
-  return useQuery({
-    queryKey: [...key, "transactions", params],
-    queryFn: ({ signal }) => dealerFinanceApi.transactions(scope, params, signal),
-    enabled,
+  const combined = needsTypeFanOut(filters);
+  const serverPage = useQuery({
+    queryKey: [...key, "transactions", transactionFiltersKey(filters), page],
+    queryFn: ({ signal }) =>
+      dealerFinanceApi.transactions(
+        scope,
+        {
+          from: filters.from,
+          to: filters.to,
+          type: normalizeSelection(filters.types, ALL_TRANSACTION_TYPES)[0],
+          ...page,
+        },
+        signal,
+      ),
+    enabled: enabled && !combined,
     placeholderData: keepPreviousData,
   });
+  const localPage = useQuery({
+    queryKey: [...key, "transactionsAll", transactionFiltersKey(filters)],
+    queryFn: ({ signal }) => fetchAllTransactions(scope, filters, signal),
+    select: (rows) => slicePage(rows, page.pageNumber, page.pageSize),
+    enabled: enabled && combined,
+    placeholderData: keepPreviousData,
+  });
+  return combined ? localPage : serverPage;
+}
+
+/** Every ledger row for the filters (exports); fetched on demand. */
+export function useFetchAllTransactions(scope: FinanceScope) {
+  const queryClient = useQueryClient();
+  const key = useScopeKey(scope);
+  return (filters: TransactionFilters) =>
+    queryClient.fetchQuery({
+      queryKey: [...key, "transactionsAll", transactionFiltersKey(filters)],
+      queryFn: ({ signal }) => fetchAllTransactions(scope, filters, signal),
+      staleTime: 30_000,
+    });
 }
 
 /**

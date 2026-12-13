@@ -33,6 +33,19 @@ export interface FinanceFilters {
   from?: string;
   /** Inclusive whole day, `YYYY-MM-DD`. */
   to?: string;
+  /** Any of these sale statuses; empty / missing = every status. */
+  statuses?: readonly DealerSaleStatus[];
+  providerServiceId?: number;
+}
+
+/**
+ * One request's filters as the backend accepts them: at most ONE `status`
+ * (the guide binds a single value). Several statuses are combined on the
+ * client — see `api/financeMultiFilter.ts`.
+ */
+export interface FinanceWireFilters {
+  from?: string;
+  to?: string;
   status?: DealerSaleStatus;
   providerServiceId?: number;
 }
@@ -261,12 +274,20 @@ export interface AccountTransaction {
   reason: string | null;
 }
 
+/** One `/transactions` request: the backend binds a single `type`. */
 export interface TransactionListParams {
   from?: string;
   to?: string;
   type?: AccountTransactionType;
   pageNumber: number;
   pageSize: number;
+}
+
+/** `/transactions` as the UI asks for it: any of several types (empty = all). */
+export interface TransactionFilters {
+  from?: string;
+  to?: string;
+  types?: readonly AccountTransactionType[];
 }
 
 export interface FileDownload {

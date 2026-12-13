@@ -29,7 +29,7 @@ import {
   type DealerSalesResult,
   type DealerStatement,
   type DealerTrendGrouping,
-  type FinanceFilters,
+  type FinanceWireFilters,
   type FinancePage,
   type FinanceScope,
   type FinanceSummary,
@@ -344,7 +344,7 @@ function payoutScopeParams(scope: FinanceScope): { dealerId?: number } {
   return scope.kind === "admin" ? { dealerId: id.parse(scope.dealerId) } : {};
 }
 
-function filterParams(filters: FinanceFilters) {
+function filterParams(filters: FinanceWireFilters) {
   return {
     from: filters.from || undefined,
     to: filters.to || undefined,
@@ -432,7 +432,7 @@ export const dealerFinanceApi = {
 
   async summary(
     scope: FinanceScope,
-    filters: FinanceFilters,
+    filters: FinanceWireFilters,
     signal?: AbortSignal,
   ): Promise<FinanceSummary> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/summary"), {
@@ -444,7 +444,7 @@ export const dealerFinanceApi = {
 
   async sales(
     scope: FinanceScope,
-    filters: FinanceFilters,
+    filters: FinanceWireFilters,
     page: { pageNumber: number; pageSize: number },
     signal?: AbortSignal,
   ): Promise<DealerSalesResult> {
@@ -468,13 +468,13 @@ export const dealerFinanceApi = {
   },
 
   /** CSV with a BOM; must be fetched with the auth header (a plain link would not send it). */
-  exportSales(scope: FinanceScope, filters: FinanceFilters): Promise<FileDownload> {
+  exportSales(scope: FinanceScope, filters: FinanceWireFilters): Promise<FileDownload> {
     return getFile(accountPath(scope, "/sales/export"), filterParams(filters), "text/csv");
   },
 
   async trend(
     scope: FinanceScope,
-    filters: FinanceFilters,
+    filters: FinanceWireFilters,
     groupBy: DealerTrendGrouping,
     signal?: AbortSignal,
   ): Promise<FinanceTrendPoint[]> {
@@ -487,7 +487,7 @@ export const dealerFinanceApi = {
 
   async topProducts(
     scope: FinanceScope,
-    filters: FinanceFilters,
+    filters: FinanceWireFilters,
     take: number,
     signal?: AbortSignal,
     sortBy: TopProductSort = TOP_PRODUCT_SORT.Earnings,

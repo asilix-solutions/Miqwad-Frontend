@@ -1,17 +1,17 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, History } from "lucide-react";
+import { Eye, FileText, History } from "lucide-react";
 import {
   ProviderCard,
   ProviderDataView,
   ProviderSkeleton,
   ProviderEmptyState,
-  ProviderSelect,
   ProviderStatusPill,
   type ColumnDef,
   type StatusPillTone,
 } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@shared/components/ui/toastContext";
 import { TransactionPagination } from "@modules/transactions/components/TransactionPagination";
 import {
   ACCOUNT_TRANSACTION_TYPE,
@@ -23,7 +23,14 @@ import {
 import {
   useAccountPeriodBalancesQuery,
   useAccountTransactionsQuery,
+  useFetchAllTransactions,
 } from "../hooks/useDealerFinanceQueries";
+import { ALL_TRANSACTION_TYPES, normalizeSelection } from "../api/financeMultiFilter";
+import { financeErrorKey, financeServerMessages } from "../lib/financeErrors";
+import { downloadBlob } from "../lib/downloadBlob";
+import { financePdfFileName, renderFinancePdf } from "../lib/financePdf";
+import { buildTransactionsReport } from "../lib/financeReports";
+import { FinanceChoiceChips } from "./FinanceChoiceChips";
 import { formatFinanceCount, formatFinanceDateTime } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceErrorPanel } from "./FinanceErrorPanel";
@@ -31,7 +38,6 @@ import { FinanceSaleDetailDialog } from "./FinanceSaleDetailDialog";
 import { FinancePayoutDetailDialog } from "./FinancePayoutDetailDialog";
 
 const PAGE_SIZE = 20;
-const ALL = "all";
 
 const TYPE_META: Record<AccountTransactionType, { key: string; tone: StatusPillTone }> = {
   [ACCOUNT_TRANSACTION_TYPE.Earning]: { key: "earning", tone: "success" },
@@ -39,8 +45,6 @@ const TYPE_META: Record<AccountTransactionType, { key: string; tone: StatusPillT
   [ACCOUNT_TRANSACTION_TYPE.Payout]: { key: "payout", tone: "info" },
   [ACCOUNT_TRANSACTION_TYPE.PayoutVoided]: { key: "payoutVoided", tone: "warning" },
 };
-
-const TYPES = Object.values(ACCOUNT_TRANSACTION_TYPE);
 
 function isSaleEntry(row: AccountTransaction): boolean {
   return (
@@ -60,30 +64,38 @@ function rowTarget(
 /**
  * Account history with the running balance after each row (guide §3.10).
  * Rows are append-only: a correction is a new row, never an edit. The date
- * range comes from the shared period filter; the type filter is local.
+ * range comes from the shared period filter; the type filter (any number of
+ * types) is local to this tab.
  */
 export function FinanceTransactions({
   scope,
   filters,
   enabled,
   canManage,
+  accountName,
 }: {
   scope: FinanceScope;
   filters: FinanceFilters;
   enabled: boolean;
   canManage: boolean;
+  /** Printed on the PDF (dealer or company name). */
+  accountName?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const typeId = useId();
-  const [type, setType] = useState<AccountTransactionType | undefined>(undefined);
-  const [pageState, setPageState] = useState({ filters, type, page: 1 });
+  const toast = useToast();
+  const [types, setTypes] = useState<AccountTransactionType[]>([]);
+  const [pageState, setPageState] = useState({ filters, types, page: 1 });
   const [saleId, setSaleId] = useState<number | null>(null);
   const [payoutId, setPayoutId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const fetchAllTransactions = useFetchAllTransactions(scope);
   // Any filter change returns to the first page.
-  const page = pageState.filters === filters && pageState.type === type ? pageState.page : 1;
+  const page = pageState.filters === filters && pageState.types === types ? pageState.page : 1;
+  const transactionFilters = { from: filters.from, to: filters.to, types };
   const query = useAccountTransactionsQuery(
     scope,
-    { from: filters.from, to: filters.to, type, pageNumber: page, pageSize: PAGE_SIZE },
+    transactionFilters,
+    { pageNumber: page, pageSize: PAGE_SIZE },
     enabled,
   );
   const rows = query.data?.items ?? [];
@@ -104,6 +116,36 @@ export function FinanceTransactions({
     isSaleEntry(row)
       ? [row.orderNumber, row.productName].filter(Boolean).join(" · ") || "—"
       : (row.payoutReference ?? t("dealerFinance.payouts.noReference"));
+
+  // The PDF holds every row of the filter (all pages), plus the period balances.
+  const exportPdf = async () => {
+    setExporting(true);
+    try {
+      const rows = await fetchAllTransactions(transactionFilters);
+      const report = buildTransactionsReport(
+        {
+          t,
+          language: i18n.language,
+          dir: i18n.dir() === "rtl" ? "rtl" : "ltr",
+          accountName,
+          from: filters.from,
+          to: filters.to,
+          types: normalizeSelection(types, ALL_TRANSACTION_TYPES),
+          balances: balances.data,
+          describe,
+        },
+        rows,
+      );
+      const pdf = await renderFinancePdf(report);
+      downloadBlob(pdf, financePdfFileName("account-transactions", filters.from, filters.to));
+      toast.success(t("dealerFinance.transactions.exportedPdf"));
+    } catch (error) {
+      const messages = financeServerMessages(error);
+      toast.error(messages[0] ?? t(financeErrorKey(error)));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const columns: ColumnDef<AccountTransaction>[] = [
     {
@@ -162,7 +204,19 @@ export function FinanceTransactions({
 
   return (
     <section className="space-y-4" aria-label={t("dealerFinance.transactions.title")}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <ProviderCard>
+        <FinanceChoiceChips
+          label={t("dealerFinance.transactions.type")}
+          allLabel={t("dealerFinance.transactions.allTypes")}
+          options={ALL_TRANSACTION_TYPES.map((value) => ({
+            value,
+            label: t(`dealerFinance.transactions.types.${TYPE_META[value].key}`),
+          }))}
+          value={types}
+          onChange={setTypes}
+        />
+      </ProviderCard>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p role="status" className="text-sm text-[var(--color-muted)]">
           {query.data
             ? t("dealerFinance.transactions.results", {
@@ -170,21 +224,18 @@ export function FinanceTransactions({
               })
             : ""}
         </p>
-        <div className="w-56">
-          <ProviderSelect
-            id={typeId}
-            label={t("dealerFinance.transactions.type")}
-            value={type ? String(type) : ALL}
-            options={[
-              { value: ALL, label: t("dealerFinance.transactions.allTypes") },
-              ...TYPES.map((value) => ({
-                value: String(value),
-                label: t(`dealerFinance.transactions.types.${TYPE_META[value].key}`),
-              })),
-            ]}
-            onValueChange={(next) => setType(TYPES.find((value) => String(value) === next))}
-          />
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={exporting || !enabled || !query.data || query.data.totalCount === 0}
+          onClick={() => void exportPdf()}
+        >
+          <FileText aria-hidden className="size-4" />
+          {exporting
+            ? t("dealerFinance.transactions.exporting")
+            : t("dealerFinance.transactions.exportPdf")}
+        </Button>
       </div>
       <ProviderCard
         aria-label={t("dealerFinance.transactions.periodTitle")}
@@ -270,7 +321,7 @@ export function FinanceTransactions({
           page={query.data.pageNumber}
           totalPages={query.data.totalPages}
           busy={query.isFetching}
-          onPage={(next) => setPageState({ filters, type, page: next })}
+          onPage={(next) => setPageState({ filters, types, page: next })}
         />
       )}
       <FinanceSaleDetailDialog

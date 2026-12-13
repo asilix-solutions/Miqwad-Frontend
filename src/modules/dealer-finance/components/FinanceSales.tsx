@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Eye, FileSpreadsheet, Receipt } from "lucide-react";
+import { Download, Eye, FileSpreadsheet, FileText, Receipt } from "lucide-react";
 import {
   ProviderCard,
   ProviderDataView,
@@ -11,13 +11,15 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
 import { TransactionPagination } from "@modules/transactions/components/TransactionPagination";
 import type { DealerSaleLine, FinanceFilters, FinanceScope } from "../types";
-import { dealerFinanceApi } from "../api/dealerFinanceApi";
-import { useDealerSalesQuery } from "../hooks/useDealerFinanceQueries";
+import { ALL_SALE_STATUSES, exportSalesCsv, normalizeSelection } from "../api/financeMultiFilter";
+import { useDealerSalesQuery, useFetchAllSales } from "../hooks/useDealerFinanceQueries";
 import { formatFinanceCount, formatFinanceDate } from "../lib/financeFormat";
 import { financeErrorKey, financeServerMessages } from "../lib/financeErrors";
 import { downloadBlob } from "../lib/downloadBlob";
 import { csvBlobToXlsx, xlsxFileName } from "../lib/csvToXlsx";
 import { toApiDate } from "../lib/financePeriods";
+import { financePdfFileName, renderFinancePdf } from "../lib/financePdf";
+import { buildSalesReport } from "../lib/financeReports";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceSaleStatus } from "./FinanceSaleStatus";
 import { FinanceErrorPanel } from "./FinanceErrorPanel";
@@ -29,14 +31,22 @@ interface FinanceSalesProps {
   scope: FinanceScope;
   filters: FinanceFilters;
   enabled: boolean;
+  /** Printed on the PDF (dealer or company name). */
+  accountName?: string;
 }
 
-/** Sales table with filtered totals, CSV export and per-line breakdown (guide §3.3–§3.5). */
-export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
+type ExportFormat = "csv" | "xlsx" | "pdf";
+
+/**
+ * Sales table with filtered totals, CSV / Excel / PDF export and per-line
+ * breakdown (guide §3.3–§3.5). Every export covers all pages of the filter.
+ */
+export function FinanceSales({ scope, filters, enabled, accountName }: FinanceSalesProps) {
   const { t, i18n } = useTranslation();
   const [pageState, setPageState] = useState({ filters, page: 1 });
   const [selected, setSelected] = useState<DealerSaleLine | null>(null);
-  const [exporting, setExporting] = useState<"csv" | "xlsx" | null>(null);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const fetchAllSales = useFetchAllSales(scope);
   const toast = useToast();
   // A filter change always returns to the first page.
   const page = pageState.filters === filters ? pageState.page : 1;
@@ -54,11 +64,32 @@ export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
   const orderLabel = (row: DealerSaleLine) =>
     row.orderNumber ?? t("dealerFinance.sales.noOrderNumber", { id: row.orderId });
 
-  // Both formats come from the same backend export, so they always hold the same rows.
-  const exportSales = async (format: "csv" | "xlsx") => {
+  // CSV and Excel come from the backend export; the PDF is laid out from the
+  // same filtered rows (all pages) with the same totals as the screen.
+  const exportSales = async (format: ExportFormat) => {
     setExporting(format);
     try {
-      const { blob, fileName } = await dealerFinanceApi.exportSales(scope, filters);
+      if (format === "pdf") {
+        const all = await fetchAllSales(filters);
+        const report = buildSalesReport(
+          {
+            t,
+            language: i18n.language,
+            dir: i18n.dir() === "rtl" ? "rtl" : "ltr",
+            accountName,
+            from: filters.from,
+            to: filters.to,
+            statuses: normalizeSelection(filters.statuses, ALL_SALE_STATUSES),
+          },
+          all.rows,
+          all.totals,
+        );
+        const pdf = await renderFinancePdf(report);
+        downloadBlob(pdf, financePdfFileName("dealer-sales", filters.from, filters.to));
+        toast.success(t("dealerFinance.sales.exportedPdf"));
+        return;
+      }
+      const { blob, fileName } = await exportSalesCsv(scope, filters);
       const csvName = fileName ?? `dealer-sales-${toApiDate(new Date())}.csv`;
       if (format === "xlsx") {
         const workbook = await csvBlobToXlsx(blob, i18n.dir() === "rtl");
@@ -149,6 +180,18 @@ export function FinanceSales({ scope, filters, enabled }: FinanceSalesProps) {
             : ""}
         </p>
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exporting !== null || !enabled || query.data?.sales.totalCount === 0}
+            onClick={() => void exportSales("pdf")}
+          >
+            <FileText aria-hidden className="size-4" />
+            {exporting === "pdf"
+              ? t("dealerFinance.sales.exporting")
+              : t("dealerFinance.sales.exportPdf")}
+          </Button>
           <Button
             type="button"
             variant="outline"
