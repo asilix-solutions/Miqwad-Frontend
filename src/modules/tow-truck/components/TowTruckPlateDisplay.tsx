@@ -15,7 +15,7 @@ export function TowTruckPlateDisplay({ plate, className = "" }: Props) {
 
   if (!plate || !plate.trim()) {
     return (
-      <span className={`text-xs text-ink-400 italic ${className}`}>
+      <span className={`text-ink-400 text-xs italic ${className}`}>
         {t("towTruck.plateMissing")}
       </span>
     );
@@ -23,7 +23,7 @@ export function TowTruckPlateDisplay({ plate, className = "" }: Props) {
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded border border-ink-200 bg-ink-50/70 text-ink-800 font-mono text-xs tracking-wider font-semibold shadow-2xs select-all ${className}`}
+      className={`border-ink-200 bg-ink-50/70 text-ink-800 inline-flex items-center rounded border px-2 py-0.5 font-mono text-xs font-semibold tracking-wider shadow-2xs select-all ${className}`}
       title={plate}
     >
       <bdi>{plate.trim()}</bdi>

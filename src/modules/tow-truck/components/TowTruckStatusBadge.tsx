@@ -9,7 +9,7 @@
  * All badges separate color from meaning, providing explicit text labels and visual dots/icons.
  */
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CheckCircle2, Clock, Truck, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Truck, XCircle } from "lucide-react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { orderStatusToI18nKey, paymentStatusToI18nKey } from "@modules/orders/lib/orderEnums";
 import type { OrderStatus, PaymentStatus } from "@modules/orders/types";
@@ -105,7 +105,7 @@ export function TowTruckAssignmentBadge({
     return (
       <Badge tone="brand" className={`gap-1.5 font-medium ${className}`}>
         <Truck size={12} className="text-brand-600" aria-hidden="true" />
-        <span className="truncate max-w-[130px]">{driverName ?? t("towTruck.assigned")}</span>
+        <span className="max-w-[130px] truncate">{driverName ?? t("towTruck.assigned")}</span>
       </Badge>
     );
   }
@@ -114,40 +114,19 @@ export function TowTruckAssignmentBadge({
     return (
       <Badge
         tone="neutral"
-        className={`gap-1 border border-dashed border-ink-300 bg-ink-50 text-ink-600 font-normal ${className}`}
+        className={`border-ink-300 bg-ink-50 text-ink-600 gap-1 border border-dashed font-normal ${className}`}
       >
-        <span className="size-1.5 rounded-full bg-ink-400" aria-hidden="true" />
+        <span className="bg-ink-400 size-1.5 rounded-full" aria-hidden="true" />
         <span>{t("towTruck.unassigned")}</span>
       </Badge>
     );
   }
 
   return (
-    <Badge tone="neutral" className={`gap-1 text-ink-500 font-normal ${className}`}>
+    <Badge tone="neutral" className={`text-ink-500 gap-1 font-normal ${className}`}>
       <span>{t("towTruck.unknown")}</span>
     </Badge>
   );
-}
-
-export function TowTruckStageBadge({
-  stage,
-  className = "",
-}: {
-  stage: string;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-
-  if (stage === "checkDetails") {
-    return (
-      <Badge tone="warning" className={`gap-1 text-xs py-0.5 font-medium ${className}`}>
-        <AlertCircle size={12} className="text-warning-600 shrink-0" aria-hidden="true" />
-        <span>{t("towTruck.checkDetails")}</span>
-      </Badge>
-    );
-  }
-
-  return null;
 }
 
 export function TowTruckServiceTypeBadge({
@@ -163,7 +142,7 @@ export function TowTruckServiceTypeBadge({
     return (
       <Badge
         tone="warning"
-        className={`gap-1.5 font-semibold bg-amber-50 text-amber-800 border-amber-300 ${className}`}
+        className={`gap-1.5 border-amber-300 bg-amber-50 font-semibold text-amber-800 ${className}`}
       >
         <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
         <span>{t("towTruck.serviceInterCity")}</span>
@@ -175,7 +154,7 @@ export function TowTruckServiceTypeBadge({
     return (
       <Badge
         tone="info"
-        className={`gap-1.5 font-medium bg-blue-50 text-blue-800 border-blue-200 ${className}`}
+        className={`gap-1.5 border-blue-200 bg-blue-50 font-medium text-blue-800 ${className}`}
       >
         <span className="size-1.5 rounded-full bg-blue-500" aria-hidden="true" />
         <span>{t("towTruck.serviceIntraCity")}</span>
@@ -184,9 +163,8 @@ export function TowTruckServiceTypeBadge({
   }
 
   return (
-    <Badge tone="neutral" className={`gap-1 font-normal text-ink-500 ${className}`}>
+    <Badge tone="neutral" className={`text-ink-500 gap-1 font-normal ${className}`}>
       <span>{t("towTruck.serviceUnknown")}</span>
     </Badge>
   );
 }
-

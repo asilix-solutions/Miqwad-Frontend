@@ -85,7 +85,11 @@ function runChecks() {
     assert.equal(isValidOrderId(""), false, "Empty string is invalid");
     assert.equal(isValidOrderId(null), false, "Null is invalid");
     assert.equal(isValidOrderId(undefined), false, "Undefined is invalid");
-    assert.equal(isValidOrderId(String(Number.MAX_SAFE_INTEGER + 10)), false, "Unsafe integer is invalid");
+    assert.equal(
+      isValidOrderId(String(Number.MAX_SAFE_INTEGER + 10)),
+      false,
+      "Unsafe integer is invalid",
+    );
   }
 
   // 2. Location Quality & Coordinate Verification
@@ -106,7 +110,11 @@ function runChecks() {
 
     // D. Invalid coordinates (out of bounds)
     const invalidLoc = location("Bad Point", null, 95.5, 200.0);
-    assert.equal(invalidLoc.quality, "invalid", "Latitude > 90 or Longitude > 180 must report invalid");
+    assert.equal(
+      invalidLoc.quality,
+      "invalid",
+      "Latitude > 90 or Longitude > 180 must report invalid",
+    );
 
     // E. NaN / Non-numeric coordinates
     const nanLoc = location("Corrupt Point", null, "invalid", {});
@@ -131,7 +139,11 @@ function runChecks() {
       "https://www.google.com/maps/search/?api=1&query=24.5,46.5",
       "Valid coordinates generate valid map link",
     );
-    assert.equal(generateMapUrl(suspectPoint), null, "Suspect Null Island coordinates never generate map link");
+    assert.equal(
+      generateMapUrl(suspectPoint),
+      null,
+      "Suspect Null Island coordinates never generate map link",
+    );
     assert.equal(generateMapUrl(missingPoint), null, "Missing coordinates never generate map link");
   }
 
@@ -141,10 +153,7 @@ function runChecks() {
       safeAttachmentUrl("https://miqwad-test.runasp.net/files/doc.pdf"),
       "https://miqwad-test.runasp.net/files/doc.pdf",
     );
-    assert.equal(
-      safeAttachmentUrl("http://example.com/image.png"),
-      "http://example.com/image.png",
-    );
+    assert.equal(safeAttachmentUrl("http://example.com/image.png"), "http://example.com/image.png");
     // Unsafe protocols must be rejected
     assert.equal(safeAttachmentUrl("javascript:alert(1)"), null, "javascript: must be rejected");
     assert.equal(safeAttachmentUrl("data:text/html,bad"), null, "data: must be rejected");
@@ -178,7 +187,11 @@ function runChecks() {
     });
     const missingFormatted = formatTowTruckOrderDate(missingDateOrder.createdAt, "ar");
     assert.equal(missingFormatted.valid, false);
-    assert.equal(missingFormatted.absolute, "—", "Never fabricate current time for missing creation date");
+    assert.equal(
+      missingFormatted.absolute,
+      "—",
+      "Never fabricate current time for missing creation date",
+    );
     assert.equal(missingFormatted.relative, null);
   }
 
@@ -401,197 +414,38 @@ function runChecks() {
     );
   }
 
-
-  // 12. goToUnassign Navigation Regression — Target ID Consistency
+  // 12–20 (Dec 2026 redesign): the old "go to unassign" scroll link and the
+  // separate driver-operations section were replaced. Driver removal now lives
+  // inside the action card and opens its own confirmation dialog.
   {
-    // The button in TowTruckDispatch targets "tow-driver-operations-section".
-    // TowTruckDriverOperations renders the section with exactly that id.
-    const dispatchSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
+    const offerSource = fs.readFileSync(
+      path.join(root, "src/modules/tow-truck/components/TowTruckOfferCard.tsx"),
       "utf8",
     );
-    const operationsSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
+    const removalSource = fs.readFileSync(
+      path.join(root, "src/modules/tow-truck/components/TowTruckDriverRemoval.tsx"),
       "utf8",
     );
-
-    // The target element ID is declared in TowTruckDriverOperations.
     assert.ok(
-      operationsSource.includes('id="tow-driver-operations-section"'),
-      "TowTruckDriverOperations must declare id=\"tow-driver-operations-section\"",
-    );
-
-    // The navigation handler in TowTruckDispatch references the same ID.
-    assert.ok(
-      dispatchSource.includes('"tow-driver-operations-section"'),
-      "TowTruckDispatch goToUnassign handler must reference \"tow-driver-operations-section\"",
-    );
-
-    // The IDs must be consistent (same string in both files).
-    const targetId = "tow-driver-operations-section";
-    assert.ok(operationsSource.includes(`id="${targetId}"`), "Target element ID is present in source");
-    assert.ok(dispatchSource.includes(`"${targetId}"`), "Navigation handler references correct target ID");
-  }
-
-  // 13. goToUnassign Navigation — Destination Contains Order-Level Removal, Not Deactivation
-  {
-    const operationsSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
-      "utf8",
-    );
-
-    // The destination section must contain the unassignDriver action (order-level removal).
-    assert.ok(
-      operationsSource.includes("towTruck.unassignDriver"),
-      "Destination section must render order-level unassignDriver action",
-    );
-
-    // It must NOT navigate to an account deactivation control only —
-    // the goToUnassign button is specifically about order-level driver removal.
-    // The section also shows account management, but the removal action must be present.
-    assert.ok(
-      operationsSource.includes("setDialog(\"remove\")"),
-      "Destination section must be able to open the remove dialog",
-    );
-
-    // Confirm that the section distinguishes order-removal from account-deactivation.
-    assert.ok(
-      operationsSource.includes("opsManageAccounts"),
-      "Destination section also offers account management (separate from removal)",
+      offerSource.includes("canOfferRemoval(order)"),
+      "Removal is offered only for assigned, non-terminal orders",
     );
     assert.ok(
-      operationsSource.includes("opsDeactivate"),
-      "Account deactivation is a separate action from order-level removal",
-    );
-  }
-
-  // 14. goToUnassign Navigation — Button Only Shown for Assigned Orders
-  {
-    const dispatchSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
-      "utf8",
-    );
-
-    // The navigation block must be conditioned on order.assignment === "assigned".
-    assert.ok(
-      dispatchSource.includes('order.assignment === "assigned"'),
-      "goToUnassign block must only render when order.assignment === \"assigned\"",
-    );
-
-    // Confirm that the goToUnassign i18n key is used inside that block.
-    assert.ok(
-      dispatchSource.includes("towTruck.goToUnassign"),
-      "goToUnassign key must appear in the dispatch component",
-    );
-  }
-
-  // 15. goToUnassign Navigation — Respects Reduced Motion
-  {
-    const dispatchSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
-      "utf8",
-    );
-
-    // The handler must query prefers-reduced-motion.
-    assert.ok(
-      dispatchSource.includes("prefers-reduced-motion"),
-      "goToUnassign handler must check prefers-reduced-motion media query",
-    );
-
-    // Reduced-motion path must use instant, not smooth.
-    assert.ok(
-      dispatchSource.includes('"instant"'),
-      "Reduced-motion path must use behavior: \"instant\"",
+      offerSource.includes("towTruck.unassignDriver"),
+      "Action card renders order-level removal",
     );
     assert.ok(
-      dispatchSource.includes('"smooth"'),
-      "Standard path must use behavior: \"smooth\"",
+      offerSource.includes("<TowTruckRemoveDriverDialog"),
+      "Removal opens its confirmation dialog",
     );
-  }
-
-  // 16. goToUnassign Navigation — Heading is Focusable for Keyboard Accessibility
-  {
-    const operationsSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
-      "utf8",
-    );
-
-    // The section heading must have tabIndex={-1} to allow programmatic focus.
     assert.ok(
-      operationsSource.includes("tow-driver-operations-title") &&
-        operationsSource.includes("tabIndex={-1}"),
-      "tow-driver-operations-title heading must have tabIndex={-1} for programmatic focus",
+      !offerSource.includes("opsDeactivate"),
+      "Account deactivation is not part of the order screen",
     );
-  }
-
-  // 17. goToUnassign Navigation — Scroll Margin Accounts for Sticky Topbar
-  {
-    const operationsSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
-      "utf8",
-    );
-
-    // The section must declare scrollMarginTop so the sticky 64px topbar doesn't obscure it.
+    assert.ok(removalSource.includes("i18n.dir()"), "Removal dialog sets dir for RTL/LTR");
     assert.ok(
-      operationsSource.includes("scrollMarginTop"),
-      "tow-driver-operations-section must declare scrollMarginTop to offset the sticky topbar",
-    );
-  }
-
-  // 18. goToUnassign Navigation — Missing Target is Handled Safely (no throw)
-  {
-    // Simulate the guard: if the element does not exist, the handler returns early.
-    const dispatchSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
-      "utf8",
-    );
-
-    // The handler must guard against a missing element (early return or null check).
-    assert.ok(
-      dispatchSource.includes("if (!section) return") || dispatchSource.includes("if (el) {"),
-      "goToUnassign handler must guard against missing target element",
-    );
-  }
-
-  // 19. goToUnassign Navigation — No Backend Request Triggered
-  {
-    const dispatchSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDispatch.tsx"),
-      "utf8",
-    );
-
-    // The scrollIntoView call must exist in the dispatch component for this navigation.
-    assert.ok(
-      dispatchSource.includes("scrollIntoView"),
-      "Navigation handler must call scrollIntoView",
-    );
-
-    // The navigation handler must not trigger assignment.submit (a backend mutation).
-    // assignment.submit only appears in confirmAssignment (a separate, guarded handler).
-    // The goToUnassign onClick is a pure DOM navigation — verify it uses getElementById only.
-    assert.ok(
-      dispatchSource.includes("getElementById"),
-      "Navigation handler must use getElementById to find the target",
-    );
-
-    // Verify assignment.submit exists only inside the confirmAssignment guard.
-    const beforeGoToUnassignLabel = dispatchSource.indexOf("goToUnassign");
-    const goToUnassignOnClick = dispatchSource.indexOf("scrollIntoView");
-    // scrollIntoView must appear before (or at) the goToUnassign label area (the handler is above the label).
-    assert.ok(goToUnassignOnClick > 0, "scrollIntoView must appear in the source");
-  }
-
-  // 20. goToUnassign — RTL/LTR: Destination Section Carries dir Attribute in Modal
-  {
-    const operationsSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDriverOperations.tsx"),
-      "utf8",
-    );
-
-    // The modal that opens from the destination section must respect i18n direction.
-    assert.ok(
-      operationsSource.includes("i18n.dir()"),
-      "Driver operations modal must set dir={i18n.dir()} for correct RTL/LTR rendering",
+      removalSource.includes("operations.submit(proposal)"),
+      "Removal goes through the existing operations hook",
     );
   }
 
@@ -647,11 +501,7 @@ function runChecks() {
       "none",
       "Customer-entered note 'none' must not be discarded",
     );
-    assert.equal(
-      normalizeText("-"),
-      "-",
-      "Customer-entered note '-' must not be discarded",
-    );
+    assert.equal(normalizeText("-"), "-", "Customer-entered note '-' must not be discarded");
   }
 
   // 23. Numeric and Nullable Fields Remain Unchanged
@@ -698,7 +548,11 @@ function runChecks() {
       destinationAddressDescription: null,
     });
     assert.equal(orderMissingLoc.missingTrip, true, "Missing location text marks missingTrip true");
-    assert.equal(orderMissingLoc.stage, "checkDetails", "Missing location text forces checkDetails stage");
+    assert.equal(
+      orderMissingLoc.stage,
+      "checkDetails",
+      "Missing location text forces checkDetails stage",
+    );
   }
 
   // 25. Raw 'string' Placeholders Do Not Leak into Workspace Displays
@@ -735,17 +589,49 @@ function runChecks() {
     assert.equal(swaggerOrder.vehicle, null, "Vehicle containing only 'string' normalized to null");
     assert.equal(swaggerOrder.plate, null, "Plate 'string' normalized to null");
     assert.equal(swaggerOrder.origin.title, null, "Origin title 'string' normalized to null");
-    assert.equal(swaggerOrder.origin.description, null, "Origin description 'string' normalized to null");
-    assert.equal(swaggerOrder.destination.title, null, "Destination title 'string' normalized to null");
-    assert.equal(swaggerOrder.destination.description, null, "Destination description 'string' normalized to null");
+    assert.equal(
+      swaggerOrder.origin.description,
+      null,
+      "Origin description 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.destination.title,
+      null,
+      "Destination title 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.destination.description,
+      null,
+      "Destination description 'string' normalized to null",
+    );
     assert.equal(swaggerOrder.driverName, null, "Driver name 'string' normalized to null");
     assert.equal(swaggerOrder.duration, null, "Duration 'string' normalized to null");
     assert.equal(swaggerOrder.notes, null, "Notes 'string' normalized to null");
-    assert.equal(swaggerOrder.intercityDetails.receiverName, null, "Receiver name 'string' normalized to null");
-    assert.equal(swaggerOrder.intercityDetails.receiverPhone, null, "Receiver phone 'string' normalized to null");
-    assert.equal(swaggerOrder.intercityDetails.originCityName, null, "Origin city 'string' normalized to null");
-    assert.equal(swaggerOrder.intercityDetails.destinationCityName, null, "Destination city 'string' normalized to null");
-    assert.equal(swaggerOrder.routeSummary, null, "Route summary falls back to null instead of 'string → string'");
+    assert.equal(
+      swaggerOrder.intercityDetails.receiverName,
+      null,
+      "Receiver name 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.intercityDetails.receiverPhone,
+      null,
+      "Receiver phone 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.intercityDetails.originCityName,
+      null,
+      "Origin city 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.intercityDetails.destinationCityName,
+      null,
+      "Destination city 'string' normalized to null",
+    );
+    assert.equal(
+      swaggerOrder.routeSummary,
+      null,
+      "Route summary falls back to null instead of 'string → string'",
+    );
   }
 
   // 26. Known Order Statuses Map to Verified Labels
@@ -780,7 +666,11 @@ function runChecks() {
     assert.equal(parseTowTruckPaymentMethod(1).method, "Cash", "Method 1 maps to Cash");
     assert.equal(parseTowTruckPaymentMethod(2).method, "CreditCard", "Method 2 maps to CreditCard");
     assert.equal(parseTowTruckPaymentMethod(3).method, "DebitCard", "Method 3 maps to DebitCard");
-    assert.equal(parseTowTruckPaymentMethod(4).method, "BankTransfer", "Method 4 maps to BankTransfer");
+    assert.equal(
+      parseTowTruckPaymentMethod(4).method,
+      "BankTransfer",
+      "Method 4 maps to BankTransfer",
+    );
 
     assert.equal(paymentMethodToI18nKey("Cash"), "orders.paymentMethod.Cash");
     assert.equal(paymentMethodToI18nKey("CreditCard"), "orders.paymentMethod.CreditCard");
@@ -803,11 +693,11 @@ function runChecks() {
   // 30. No Developer-Facing Disclaimers or Internal Parameter/Field Names in Normal Workspace
   {
     const financeSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckFinanceSection.tsx"),
+      path.join(root, "src/modules/tow-truck/components/TowTruckOfferCard.tsx"),
       "utf8",
     );
     const detailSource = fs.readFileSync(
-      path.join(root, "src/modules/tow-truck/components/TowTruckDetail.tsx"),
+      path.join(root, "src/modules/tow-truck/components/TowTruckOrderDetails.tsx"),
       "utf8",
     );
 
@@ -894,11 +784,21 @@ function runChecks() {
     const arKeys = Object.keys(towTruckAr).sort();
     const enKeys = Object.keys(towTruckEn).sort();
 
-    assert.equal(arKeys.length, enKeys.length, "Arabic and English towTruck dictionaries must have equal key counts");
+    assert.equal(
+      arKeys.length,
+      enKeys.length,
+      "Arabic and English towTruck dictionaries must have equal key counts",
+    );
     for (const key of arKeys) {
       assert.ok(key in towTruckEn, `Key '${key}' missing in towTruckEn`);
-      assert.ok(typeof towTruckAr[key] === "string" && towTruckAr[key].length > 0, `towTruckAr.${key} must be non-empty`);
-      assert.ok(typeof towTruckEn[key] === "string" && towTruckEn[key].length > 0, `towTruckEn.${key} must be non-empty`);
+      assert.ok(
+        typeof towTruckAr[key] === "string" && towTruckAr[key].length > 0,
+        `towTruckAr.${key} must be non-empty`,
+      );
+      assert.ok(
+        typeof towTruckEn[key] === "string" && towTruckEn[key].length > 0,
+        `towTruckEn.${key} must be non-empty`,
+      );
     }
   }
 
@@ -906,4 +806,3 @@ function runChecks() {
 }
 
 runChecks();
-
