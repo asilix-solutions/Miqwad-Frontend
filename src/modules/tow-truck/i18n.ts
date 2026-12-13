@@ -164,6 +164,8 @@ export const towTruckAr = {
   opsSending: "جارٍ إرسال الإجراء…",
   opsSuccess_remove:
     "تم التحقق من الإزالة وحالة الانتظار. الطلب يحتاج سائقًا؛ راجع قسم الإسناد للتحقق من أهلية الاستبدال. لم نطلب إلغاءً أو استردادًا أو تغييرًا للسعر.",
+  opsRemovedStatusNotWaiting:
+    "تمت إزالة السائق من الطلب، لكن الخادم لم يُرجع حالة الطلب إلى «بانتظار». لا يمكن إسناد سائق جديد حتى يعيد الخادم الحالة؛ يلزم تدخل فريق الخادم.",
   opsSuccess_activate: "تم تفعيل حساب السائق وتأكيد حالته من الخادم.",
   opsSuccess_deactivate: "تم تعطيل حساب السائق وتأكيد حالته من الخادم.",
   opsContext: "الطلب #{{order}} · حساب السائق #{{driver}}",
@@ -898,6 +900,8 @@ export const towTruckEn: typeof towTruckAr = {
   opsSending: "Submitting action…",
   opsSuccess_remove:
     "Removal and Waiting state verified. The order needs a driver; check dispatch for replacement eligibility. No cancellation, refund or repricing was requested.",
+  opsRemovedStatusNotWaiting:
+    "The driver was removed from the order, but the server did not return the order status to Waiting. A new driver cannot be assigned until the server resets it; the backend team needs to act.",
   opsSuccess_activate: "The driver account was activated and its state confirmed with the server.",
   opsSuccess_deactivate:
     "The driver account was deactivated and its state confirmed with the server.",

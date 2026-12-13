@@ -9,6 +9,7 @@ import { cancellationConflictsWithDriverMutation } from "../lib/cancellationJour
 import { adaptTowTruck } from "../lib/towTruckModel";
 import {
   driverOperationAuthorized,
+  dismissDriverOperationLock,
   recoverDriverOperation,
   submitDriverOperation,
   operationLocked,
@@ -121,6 +122,7 @@ export function useDriverOperations(orderId: string) {
     state,
     submit: submit.mutateAsync,
     recover: recover.mutateAsync,
+    dismiss: () => dismissDriverOperationLock(deps),
     authorized,
     busy: state.phase === "busy",
     locked: driverOperationBlocks(qc, actor),
