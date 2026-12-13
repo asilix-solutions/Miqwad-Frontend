@@ -144,13 +144,25 @@ export function TowTruckDriverOperations({
         <p className="tow-warning">{t("towTruck.opsForbidden")}</p>
       )}
       {["uncertain", "accepted"].includes(operations.state.phase) && operations.state.operation && (
-        <Button
-          variant="outline"
-          disabled={operations.busy || !operations.authorized(operations.state.operation.kind)}
-          onClick={() => void recover()}
-        >
-          {t("towTruck.checkOutcome")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={operations.busy || !operations.authorized(operations.state.operation.kind)}
+            onClick={() => void recover()}
+          >
+            {t("towTruck.checkOutcome")}
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={operations.busy}
+            onClick={() => {
+              operations.dismiss();
+              setProposal(null);
+            }}
+          >
+            {t("towTruck.dismissLock")}
+          </Button>
+        </div>
       )}
     </div>
   );

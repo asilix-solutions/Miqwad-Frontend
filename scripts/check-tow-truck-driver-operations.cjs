@@ -51,6 +51,7 @@ const {
   driverSnapshot,
   noteSchema,
   driverOperationAuthorized: allowed,
+  dismissDriverOperationLock: dismissLock,
 } = load("src/modules/tow-truck/lib/driverOperations.ts");
 const guards = load("src/modules/tow-truck/lib/driverOperationGuards.ts");
 const { confirmMutation } = load("src/shared/lib/confirmedMutation.ts");
@@ -390,6 +391,37 @@ test("financial changes are presented from GET with a warning; never overwritten
   assert.equal(f.state.financialWarning, true);
   assert.equal(f.raw.totalPrice, 120);
   assert.equal(f.raw.paymentStatus, 2);
+});
+test("removal: driver gone is success even if the backend keeps Ready/Shipped (order #20079 case)", async () => {
+  for (const status of [2, 3]) {
+    const f = fixture();
+    f.d.send = async () => {
+      f.changeOrder({ towTruckDriverId: null, status });
+    };
+    await submit(f.d, f.proposal);
+    assert.equal(f.state.phase, "success", `status ${status}`);
+    assert.equal(f.state.message, "opsRemovedStatusNotWaiting");
+    assert.equal(f.journal, null, "no lock remains");
+  }
+  // Payment changed by the server during removal: shown, but not a lock.
+  const g = fixture();
+  g.d.send = async () => {
+    g.changeOrder({ towTruckDriverId: null, status: 1, paymentStatus: 2 });
+  };
+  await submit(g.d, g.proposal);
+  assert.equal(g.state.phase, "observed");
+  assert.equal(g.state.financialWarning, true);
+  assert.equal(g.journal, null);
+  // A stale accepted journal can be cleared without sending anything.
+  const h = fixture();
+  h.d.send = async () => {};
+  await submit(h.d, h.proposal);
+  assert.equal(h.state.phase, "accepted");
+  const sentBefore = h.sent;
+  dismissLock(h.d);
+  assert.equal(h.state.phase, "idle");
+  assert.equal(h.journal, null);
+  assert.equal(h.sent, sentBefore);
 });
 test("role, identity, unknown account state or concurrently changed status block account operations", async () => {
   for (const kind of ["activate", "deactivate"])

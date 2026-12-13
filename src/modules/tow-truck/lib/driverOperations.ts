@@ -116,12 +116,17 @@ async function reconcile(d: OperationDependencies, state: DriverOperationState):
   try {
     let complete: boolean,
       changed = false,
-      financialWarning = false;
+      financialWarning = false,
+      statusNotWaiting = false;
     if (operation.kind === "remove") {
       const order = await d.readOrder(operation.orderId);
       if (order.id !== operation.orderId || order.assignment === "unknown")
         throw new Error("Unverified order");
-      complete = order.assignment === "unassigned" && order.statusCode === 1;
+      // The driver being gone is the outcome of DELETE. The backend may keep a
+      // paid/accepted order in Ready/Shipped after removal; that must not trap
+      // the order as "awaiting read" forever. Report it instead.
+      complete = order.assignment === "unassigned";
+      statusNotWaiting = complete && order.statusCode !== 1;
       changed = order.assignment === "assigned" && order.driverId !== operation.driverId;
       financialWarning =
         !operation.removal ||
@@ -132,7 +137,10 @@ async function reconcile(d: OperationDependencies, state: DriverOperationState):
         return;
       }
       if (complete && financialWarning) {
-        d.set({ ...state, financialWarning, phase: "accepted", message: "r2FinancialChanged" });
+        // Removal is done; payment data changed on the server. Show it without
+        // locking the order: the backend owns payment state.
+        d.clear();
+        d.set({ ...state, financialWarning, phase: "observed", message: "r2FinancialChanged" });
         return;
       }
       if (complete && !financialWarning && operation.removal)
@@ -151,7 +159,9 @@ async function reconcile(d: OperationDependencies, state: DriverOperationState):
         phase: complete ? (accepted ? "success" : "observed") : changed ? "observed" : "retryable",
         message: complete
           ? accepted
-            ? `opsSuccess_${operation.kind}`
+            ? statusNotWaiting
+              ? "opsRemovedStatusNotWaiting"
+              : `opsSuccess_${operation.kind}`
             : "opsObserved"
           : changed
             ? "opsDifferentDriver"
@@ -300,6 +310,18 @@ export async function submitDriverOperation(
   d.set(state);
   await d.invalidate(operation).catch(() => undefined);
   await reconcile(d, state);
+}
+
+// Clears a stale per-tab journal after the admin checked the order. It never
+// sends anything; the next action still re-reads the order from the server.
+export function dismissDriverOperationLock(d: OperationDependencies): void {
+  if (d.get().phase === "busy") return;
+  try {
+    d.clear();
+  } catch {
+    /* ignore storage errors when clearing */
+  }
+  d.set({ phase: "idle" });
 }
 
 export async function recoverDriverOperation(d: OperationDependencies): Promise<void> {

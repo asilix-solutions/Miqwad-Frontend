@@ -140,6 +140,26 @@ Tow code follows the source (cancel = 5; removal was limited to `statusCode === 
 Action: one live GET of a known Shipped/Cancelled tow order (or a written answer
 from the backend team), then record the result in `BACKEND_VERIFIED_FACTS.md`.
 
+### T-11 Driver removal left orders locked when status was not reset (HIGH — frontend fixed, backend open)
+
+Seen live on order #20079 / driver #102 (2026-12-13): DELETE
+`/api/Orders/{id}/tow-truck-driver` returned 200 and cleared the driver, but the
+UI stayed on `opsAwaitingRead` ("server accepted… sending locked") and blocked
+dispatch, because `reconcile()` required `statusCode === 1` after removal and
+the paid/accepted order kept status 2/3.
+
+- Frontend (`fix/tow-driver-removal-confirmation`): removal is complete when the
+  driver is gone; if status is not InWaiting the admin sees
+  `opsRemovedStatusNotWaiting` instead of a lock; a payment change during
+  removal is shown (`observed`) without locking; driver operations gained a
+  "Clear lock & continue" action like assignment.
+- Backend (open): DELETE should reset the order to InWaiting (1) when it clears
+  the driver. Otherwise a new driver can never accept (accept requires Paid +
+  InWaiting) and the frontend correctly refuses re-assignment
+  (`initialNeedsWaiting`). Also confirm whether the new tow trip table
+  (AcceptedAt/ArrivedAt/LoadedAt…, migration failures on test 2026-12-10)
+  changes order-status meaning (see T-10).
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.
