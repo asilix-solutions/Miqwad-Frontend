@@ -560,8 +560,25 @@ export const towTruckAr = {
   checkOutcome: "التحقق من نتيجة الطلب",
   dismissLock: "إلغاء القفل والمتابعة",
   assignmentBusyPrevious: "السائق السابق كان مشغولًا. راجع العرض مع السائق الجديد ثم أرسله.",
+  assignmentPreviousDriverRejected:
+    "تعذّر إسناد السائق السابق. راجع العرض مع السائق الجديد ثم أرسله.",
   assignmentRejectedTitle: "تعذّر إسناد السائق",
   assignmentDriverBusy: "السائق المختار مشغول بطلب آخر. اختر سائقًا آخر ثم أرسل العرض.",
+  errDriverRequired: "اختر سائقًا للطلب.",
+  errCostRange: "السعر يجب أن يكون أكبر من صفر.",
+  errDurationTooLong: "المدة طويلة. اختصرها إلى 100 حرف أو أقل.",
+  errOrderNotFound: "لم نجد هذا الطلب؛ ربما حُذف أو أُوقف.",
+  errDriverNotFound: "لم نجد حساب هذا السائق. اختر سائقًا آخر.",
+  errDriverOffline: "السائق غير متصل الآن. اطلب منه الاتصال أو اختر سائقًا آخر.",
+  errDriverBusyWaiting:
+    "السائق مرتبط بطلب آخر بانتظار الدفع. أزِله من ذلك الطلب أو اختر سائقًا آخر.",
+  errDriverBusyReady: "السائق مرتبط بطلب آخر مدفوع. أزِله من ذلك الطلب أو اختر سائقًا آخر.",
+  errDriverBusyTrip: "السائق في رحلة لطلب آخر. انتظر انتهاءها أو اختر سائقًا آخر.",
+  errCostRequired: "أدخل سعر الخدمة.",
+  errDurationRequired: "حدّد مدة النقل المتوقعة.",
+  errDriverJustTaken: "أُسند هذا السائق لطلب آخر قبل لحظات. حدّث القائمة واختر سائقًا آخر.",
+  errRemovalClosed: "لا يمكن إزالة السائق لأن الطلب مكتمل أو ملغى.",
+  errNoDriverToRemove: "لا يوجد سائق على هذا الطلب.",
   assignmentAuthentication: "انتهت الجلسة. سجّل الدخول ثم تحقّق من الطلب قبل الإرسال.",
   assignmentInvalidRequest: "بيانات العرض غير مقبولة. راجع السائق والسعر والمدة.",
   assignmentRejected: "لم يُقبل العرض. حدّث الطلب وحاول مجددًا.",
@@ -1436,9 +1453,29 @@ export const towTruckEn: typeof towTruckAr = {
   dismissLock: "Clear lock & continue",
   assignmentBusyPrevious:
     "The previous driver was busy. Review the offer with the new driver, then send it.",
+  assignmentPreviousDriverRejected:
+    "The previous driver couldn't be assigned. Review the offer with the new driver, then send it.",
   assignmentRejectedTitle: "Couldn't assign the driver",
   assignmentDriverBusy:
     "The selected driver is busy with another request. Choose another driver, then send the offer.",
+  errDriverRequired: "Choose a driver for this request.",
+  errCostRange: "The price must be greater than zero.",
+  errDurationTooLong: "The time is too long. Keep it to 100 characters or fewer.",
+  errOrderNotFound: "We couldn't find this request; it may have been deleted or deactivated.",
+  errDriverNotFound: "We couldn't find this driver's account. Choose another driver.",
+  errDriverOffline: "The driver is offline. Ask them to go online or choose another driver.",
+  errDriverBusyWaiting:
+    "The driver is on another request awaiting payment. Remove them there or choose another driver.",
+  errDriverBusyReady:
+    "The driver is on another paid request. Remove them there or choose another driver.",
+  errDriverBusyTrip:
+    "The driver is on another trip. Wait for it to finish or choose another driver.",
+  errCostRequired: "Enter the service price.",
+  errDurationRequired: "Set the expected transport time.",
+  errDriverJustTaken:
+    "This driver was just assigned to another request. Refresh the list and choose another driver.",
+  errRemovalClosed: "The driver can't be removed because the request is completed or cancelled.",
+  errNoDriverToRemove: "This request has no driver.",
   assignmentAuthentication:
     "Your session expired. Sign in, then check the request before resending.",
   assignmentInvalidRequest: "The offer details weren't accepted. Check the driver, price and time.",
