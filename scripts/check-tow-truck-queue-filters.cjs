@@ -87,12 +87,13 @@ test("presets map to whole local days, both ends inclusive", () => {
     filterBy: undefined,
     filterValue: undefined,
     dateFilterBy: "createdAt",
-    fromDate: "2026-12-14T00:00:00",
-    toDate: "2026-12-14T23:59:59",
+    // Local calendar days are sent as UTC instants (backend createdAt is UTC).
+    fromDate: new Date(2026, 11, 14, 0, 0, 0, 0).toISOString(),
+    toDate: new Date(2026, 11, 14, 23, 59, 59, 999).toISOString(),
     sortDescending: true,
   });
-  assert.equal(read("range=7d").fromDate, "2026-12-08T00:00:00");
-  assert.equal(read("range=30d").fromDate, "2026-11-15T00:00:00");
+  assert.equal(read("range=7d").fromDate, new Date(2026, 11, 8).toISOString());
+  assert.equal(read("range=30d").fromDate, new Date(2026, 10, 15).toISOString());
   assert.equal(read("sort=oldest").sortDescending, false);
   assert.equal(read("trackNumber=TT_9").filterBy, "trackNumber");
   assert.equal(read("").dateFilterBy, undefined);

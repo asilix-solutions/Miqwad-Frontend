@@ -273,6 +273,9 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
   backend `message`, which is never rendered. Backend ask: return reason codes
   (`ORDER_NOT_WAITING`, `DRIVER_ALREADY_ASSIGNED`, `ORDER_PAID`, `DRIVER_BUSY`) so
   each gets its own message.
+- **Order times were 3 h behind (fixed)**: bare `createdAt` from the API is UTC but
+  was read as local time, so a new request showed "3 hours ago" in UTC+3. Tow dates
+  are now read as UTC and the date filters send UTC bounds for the user's local days.
 
 ## 4. Before you touch the tow module
 

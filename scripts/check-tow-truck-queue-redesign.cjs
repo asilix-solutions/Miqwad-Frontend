@@ -52,7 +52,10 @@ function runChecks() {
   {
     const res = formatTowTruckOrderDate("2026-10-22T14:30:00Z", "ar");
     assert.equal(res.valid, true, "Valid ISO date must report valid: true");
-    assert.ok(res.absolute && res.absolute !== "—", "Valid ISO date must return formatted absolute date");
+    assert.ok(
+      res.absolute && res.absolute !== "—",
+      "Valid ISO date must return formatted absolute date",
+    );
     assert.ok(res.relative, "Valid ISO date must return relative time");
     assert.ok(res.iso && res.iso.includes("2026"), "Must provide ISO string");
   }
@@ -62,6 +65,11 @@ function runChecks() {
     const res = formatTowTruckOrderDate("2026-10-22T14:30:00", "ar");
     assert.equal(res.valid, true, "Bare datetime must be tolerated safely");
     assert.ok(res.absolute && res.absolute !== "—");
+    // Bare backend timestamps are UTC (owner report 2026-12-14: a new request
+    // showed "3 hours ago" in UTC+3), so they must not be read as local time.
+    assert.equal(res.iso, "2026-10-22T14:30:00.000Z", "Bare datetime must be read as UTC");
+    const offset = formatTowTruckOrderDate("2026-10-22T14:30:00+03:00", "ar");
+    assert.equal(offset.iso, "2026-10-22T11:30:00.000Z", "Explicit offsets must be kept");
   }
 
   // 3. Date Formatting: Invalid, empty and null timestamps
@@ -86,7 +94,10 @@ function runChecks() {
   // 4. Distinguishing Creation Timestamp from Queue Sync Timestamp
   {
     const syncRes = formatTowTruckSyncTime(1792680000000, "ar");
-    assert.ok(syncRes && typeof syncRes === "string", "Valid epoch timestamp must format sync time");
+    assert.ok(
+      syncRes && typeof syncRes === "string",
+      "Valid epoch timestamp must format sync time",
+    );
     assert.equal(formatTowTruckSyncTime(0, "ar"), null, "Zero epoch must return null");
     assert.equal(formatTowTruckSyncTime(null, "ar"), null, "Null epoch must return null");
   }
@@ -129,7 +140,11 @@ function runChecks() {
       createdAt: "2026-10-22T10:00:00Z",
     });
     assert.equal(unconfirmedPayment.status, "Received");
-    assert.equal(unconfirmedPayment.paymentStatus, "", "Null payment status must map to unconfirmed ''");
+    assert.equal(
+      unconfirmedPayment.paymentStatus,
+      "",
+      "Null payment status must map to unconfirmed ''",
+    );
     assert.equal(unconfirmedPayment.paymentPending, false);
   }
 
@@ -244,7 +259,11 @@ function runChecks() {
     assert.equal(localCounts.assigned, 1, "Order 2 is assigned");
     assert.equal(localCounts.paid, 2, "Orders 2 and 3 are Paid");
     assert.equal(localCounts.attention, 1, "Order 3 has identical origin & destination");
-    assert.equal(page.total, 100, "Server totalCount remains 100, never overwritten by local counts");
+    assert.equal(
+      page.total,
+      100,
+      "Server totalCount remains 100, never overwritten by local counts",
+    );
   }
 
   // 8. i18n Translation Key Parity
@@ -285,7 +304,11 @@ function runChecks() {
       createdAt: "2026-10-22T08:00:00Z",
     });
 
-    assert.equal(missingFieldsOrder.assignment, "unassigned", "Absent driverId field resolves to unassigned");
+    assert.equal(
+      missingFieldsOrder.assignment,
+      "unassigned",
+      "Absent driverId field resolves to unassigned",
+    );
     assert.equal(missingFieldsOrder.vehicle, null, "Missing vehicle info must be null");
 
     const corruptDriverOrder = adaptTowTruck({
@@ -295,7 +318,11 @@ function runChecks() {
       userId: 55,
       towTruckDriverId: -1,
     });
-    assert.equal(corruptDriverOrder.assignment, "unknown", "Corrupted driverId field resolves to unknown");
+    assert.equal(
+      corruptDriverOrder.assignment,
+      "unknown",
+      "Corrupted driverId field resolves to unknown",
+    );
 
     const explicitNullDriver = adaptTowTruck({
       id: 998,
@@ -306,13 +333,21 @@ function runChecks() {
       createdAt: "2026-10-22T08:00:00Z",
       towTruckDriverId: null,
     });
-    assert.equal(explicitNullDriver.assignment, "unassigned", "Explicit null driverId resolves to unassigned");
+    assert.equal(
+      explicitNullDriver.assignment,
+      "unassigned",
+      "Explicit null driverId resolves to unassigned",
+    );
   }
 
   // 10. Server-Side Tow Truck Service-Type Filtering (Phase 1B)
   {
     // A. Query Key Distinctness
-    const keyAll = orderListOptions({ orderType: 3, pageNumber: 1, serviceType: undefined }).queryKey;
+    const keyAll = orderListOptions({
+      orderType: 3,
+      pageNumber: 1,
+      serviceType: undefined,
+    }).queryKey;
     const keyIntra = orderListOptions({ orderType: 3, pageNumber: 1, serviceType: 1 }).queryKey;
     const keyInter = orderListOptions({ orderType: 3, pageNumber: 1, serviceType: 2 }).queryKey;
     assert.notDeepEqual(keyAll, keyIntra, "All and IntraCity query keys must differ");
@@ -335,9 +370,19 @@ function runChecks() {
       return prevData;
     }
     const sampleData = { items: [{ id: 1, serviceType: "intracity" }] };
-    const intraQuery = { queryKey: ["orders", "list", { orderType: 3, serviceType: 1, pageNumber: 1 }] };
-    assert.equal(testPlaceholder(sampleData, intraQuery, 2), undefined, "Switching to InterCity drops stale rows");
-    assert.deepEqual(testPlaceholder(sampleData, intraQuery, 1), sampleData, "Same service type keeps smooth pagination");
+    const intraQuery = {
+      queryKey: ["orders", "list", { orderType: 3, serviceType: 1, pageNumber: 1 }],
+    };
+    assert.equal(
+      testPlaceholder(sampleData, intraQuery, 2),
+      undefined,
+      "Switching to InterCity drops stale rows",
+    );
+    assert.deepEqual(
+      testPlaceholder(sampleData, intraQuery, 1),
+      sampleData,
+      "Same service type keeps smooth pagination",
+    );
 
     // D. Server Totals Preservation
     const pageWithServerTotals = adaptTowTruckPage({

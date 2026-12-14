@@ -15,6 +15,17 @@ export interface TowTruckDateInfo {
 }
 
 /**
+ * The orders API returns `createdAt` in UTC but without a zone suffix
+ * (e.g. "2026-12-14T06:40:12.53"). JavaScript reads such a string as local time,
+ * so a request created "now" showed as "3 hours ago" in Asia/Aden. Bare date-times
+ * are therefore marked as UTC; strings that already carry Z or an offset are kept.
+ */
+const BARE_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
+export function asUtcTimestamp(value: string): string {
+  return BARE_DATE_TIME.test(value) ? `${value}Z` : value;
+}
+
+/**
  * Format order creation date reliably with localized absolute and relative outputs.
  * Invalid or missing timestamps return valid: false and fallback to '—'.
  */
@@ -25,7 +36,7 @@ export function formatTowTruckOrderDate(
   if (!isoString || typeof isoString !== "string" || !isoString.trim()) {
     return { valid: false, absolute: "—", relative: null, iso: null };
   }
-  const trimmed = isoString.trim();
+  const trimmed = asUtcTimestamp(isoString.trim());
   const time = Date.parse(trimmed);
   if (!Number.isFinite(time)) {
     return { valid: false, absolute: "—", relative: null, iso: null };
