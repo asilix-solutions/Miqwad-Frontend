@@ -23,10 +23,21 @@
 }
 /* Text fields draw their own soft focus on their field box, so they are left
    out here; a second dark ring inside the box reads as an error. */
-.tow-workspace
-  :is(a, button, summary, h2, h4, input[type="checkbox"], input[type="radio"]):focus-visible {
-  outline: 3px solid var(--tow-blue);
-  outline-offset: 3px;
+.tow-workspace :is(a, button, summary, input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tow-blue) 30%, transparent);
+  outline-offset: 2px;
+}
+/* Headings, cards and notices focused from script (tabindex -1) draw no frame. */
+.tow-workspace [tabindex="-1"]:focus-visible,
+.tow-qp [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+/* Inside queue rows the row tint below is the keyboard cue, so the link or
+   button itself draws no frame (a frame also reappeared on the action link
+   after returning from an order, when the browser restores focus). */
+.tow-workspace .tow-queue-panel tbody > tr[data-order-id] :is(a, button):focus-visible,
+.tow-workspace .tow-queue-panel .tow-ql-card :is(a, button):focus-visible {
+  outline: none;
 }
 /* Keep queue feedback on the rendered rows/cards, including mobile cards
    without data-order-id. An inset outline leaves selection backgrounds and rings unchanged. */
@@ -36,11 +47,10 @@
   transition-duration: 120ms;
   transition-timing-function: ease;
 }
-/* Mouse clicks leave no frame; keyboard users get a soft row tint, and the
-   focused control inside keeps its own focus-visible ring. */
+/* Mouse clicks leave no frame; keyboard users get a soft row tint. */
 .tow-workspace .tow-queue-panel tbody > tr[data-order-id]:has(:focus-visible),
 .tow-workspace .tow-queue-panel .tow-ql-card:has(:focus-visible) {
-  background: color-mix(in srgb, var(--tow-blue) 4%, white);
+  background: color-mix(in srgb, var(--tow-blue) 6%, white);
   transition-duration: 0s;
 }
 .tow-workbench {
@@ -411,7 +421,7 @@
 }
 .tow-ql-table tbody tr[data-selected="true"],
 .tow-ql-card[data-selected="true"] {
-  background: color-mix(in srgb, var(--tow-blue) 4%, white);
+  background: color-mix(in srgb, var(--tow-blue) 6%, white);
 }
 .tow-ql-service {
   display: flex;
@@ -786,9 +796,10 @@
   background: var(--color-surface, #fff);
   padding: 24px;
 }
+/* Cards and notices only receive focus from script (tabIndex -1) so screen
+   readers announce them; they draw no frame. */
 .tow-ws-card:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-brand-blue) 25%, transparent);
-  outline-offset: 2px;
+  outline: none;
 }
 /* «تجهيز العرض» stands out only while an action is required: a calm orange
    frame, a thin top accent and a soft glow. Follow-up states stay neutral. */
@@ -904,7 +915,7 @@
   outline: none;
 }
 .tow-ws-notice:focus-visible {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-blue) 25%, transparent);
+  outline: none;
 }
 .tow-ws-notice:is([data-phase="rejected"], [data-phase="retryable"]) {
   border-color: color-mix(in srgb, var(--color-danger-500) 35%, transparent);
