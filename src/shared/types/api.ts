@@ -55,6 +55,12 @@ export class AppError extends Error {
    * these are surfaced verbatim as a form-level banner by the caller.
    */
   errors?: string[];
+  /**
+   * Machine-readable error keys from the backend (e.g. "Order.NotFound",
+   * "TowTruckDriver.BusyWithWaitingOrder"). Collected tolerantly from the
+   * envelope; empty when the backend sent none.
+   */
+  keys?: string[];
 
   constructor(
     message: string,
@@ -62,6 +68,7 @@ export class AppError extends Error {
     status?: number,
     fields?: Record<string, string[]>,
     errors?: string[],
+    keys?: string[],
   ) {
     super(message);
     this.name = "AppError";
@@ -69,5 +76,6 @@ export class AppError extends Error {
     this.status = status;
     this.fields = fields;
     this.errors = errors;
+    this.keys = keys;
   }
 }

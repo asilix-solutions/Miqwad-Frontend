@@ -28,7 +28,11 @@ import type { AdminUserRow } from "@modules/admin/types";
 import { orderDetailOptions } from "@modules/orders/hooks/useOrdersQueries";
 import type { DriverOperations } from "../hooks/useDriverOperations";
 import { useInitialAssignment } from "../hooks/useInitialAssignment";
-import { assignmentRejection, driverEligibilityMessage } from "../lib/assignmentFeedback";
+import {
+  assignmentRejection,
+  DRIVER_REJECTIONS,
+  driverEligibilityMessage,
+} from "../lib/assignmentFeedback";
 import {
   canSelectDriver,
   dispatchDraftSchema,
@@ -145,7 +149,9 @@ export function TowTruckOfferCard({
       ? assignment.evidence.driverId
       : null;
   const busyDriverId =
-    assignment.state.message === "assignmentDriverBusy" ? assignment.state.driverId : undefined;
+    assignment.state.message && DRIVER_REJECTIONS.has(assignment.state.message)
+      ? assignment.state.driverId
+      : undefined;
 
   const dirty = price.trim() !== "" || driver !== null;
   useEffect(() => {
@@ -266,7 +272,7 @@ export function TowTruckOfferCard({
       {assignment.state.reason && <p>{t(`towTruck.${assignment.state.reason}`)}</p>}
       <p>
         {t(
-          `towTruck.${assignment.state.message === "assignmentDriverBusy" && driver && driver.id !== busyDriverId ? "assignmentBusyPrevious" : assignment.state.message}`,
+          `towTruck.${busyDriverId && driver && driver.id !== busyDriverId ? (assignment.state.message === "assignmentDriverBusy" ? "assignmentBusyPrevious" : "assignmentPreviousDriverRejected") : assignment.state.message}`,
         )}
       </p>
       {["uncertain", "accepted"].includes(assignment.state.phase) && (

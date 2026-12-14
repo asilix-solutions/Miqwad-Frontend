@@ -4,6 +4,7 @@ import { getRolePermissions, hasPermission } from "@shared/auth/permissions";
 import { AppError } from "@shared/types/api";
 import type { AdminUserRow } from "@modules/admin/types";
 import type { TowTruckOrder } from "./towTruckModel";
+import { keyedMessage, REMOVAL_KEY_MESSAGES } from "./assignmentFeedback";
 
 export type DriverAction = "remove" | "activate" | "deactivate";
 export interface OperationIdentity {
@@ -71,6 +72,10 @@ export function operationLocked(state: DriverOperationState): boolean {
 export function operationRejection(error: unknown): string | null {
   if (!(error instanceof AppError)) return null;
   if (error.code === "OP_REJECTED" && error.status === undefined) return "opsRejected";
+  if (error.status && error.status >= 400 && error.status < 500) {
+    const keyed = keyedMessage(error, REMOVAL_KEY_MESSAGES);
+    if (keyed) return keyed;
+  }
   switch (error.status) {
     case 400:
     case 422:

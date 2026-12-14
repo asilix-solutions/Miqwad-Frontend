@@ -1,6 +1,7 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
 import { AppError } from "@shared/types/api";
 import { storage, StorageKeys } from "./storage";
+import { collectErrorKeys } from "./errorKeys";
 
 /**
  * Axios instance + interceptors.
@@ -166,7 +167,14 @@ function normaliseError(error: unknown): AppError {
       Array.isArray(payload?.errors) && payload.errors.every((e) => typeof e === "string")
         ? (payload.errors as string[])
         : undefined;
-    return new AppError(message, code, error.response?.status, payload?.fields, errors);
+    return new AppError(
+      message,
+      code,
+      error.response?.status,
+      payload?.fields,
+      errors,
+      collectErrorKeys(payload),
+    );
   }
   if (error instanceof AppError) return error;
   if (error instanceof Error) return new AppError(error.message);

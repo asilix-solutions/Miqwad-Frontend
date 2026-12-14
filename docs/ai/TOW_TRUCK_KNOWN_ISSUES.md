@@ -277,6 +277,25 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
   was read as local time, so a new request showed "3 hours ago" in UTC+3. Tow dates
   are now read as UTC and the date filters send UTC bounds for the user's local days.
 
+### T-15 Backend error keys for driver assign/remove (2026-12-14)
+
+- Backend shipped keyed errors for `PUT/DELETE /Orders/{id}/tow-truck-driver`
+  (e.g. `Order.NotFound`, `TowTruckDriver.BusyWithWaitingOrder`,
+  `Order.TowTruckDriverRemovalOrderClosed`). Each key now has its own short
+  message (`ASSIGNMENT_KEY_MESSAGES` / `REMOVAL_KEY_MESSAGES` in
+  `lib/assignmentFeedback.ts`); responses without a known key keep the old
+  status mapping. Backend message text is still never rendered.
+- `AppError.keys` is filled by `shared/lib/errorKeys.ts` from `code`, `errorCode`,
+  `key`, `errors[]` (strings or `{code|key}` objects) or `errors` object keys.
+  **Not live-verified**: which of these fields the backend actually uses. One real
+  error response body is needed to confirm.
+- The busy messages don't show the other order number: it is only inside the
+  backend message text. Ask backend for a structured field (e.g. `otherOrderId`).
+- T-11 (does DELETE reset the order to InWaiting?) is not covered by the list;
+  removal reconcile stays tolerant of either status.
+- `TowTruckDriver.Unavailable` means the driver is offline. The picker still
+  shows account status only; no online flag is exposed to the frontend.
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.
