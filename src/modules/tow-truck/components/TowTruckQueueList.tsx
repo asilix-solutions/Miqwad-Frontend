@@ -6,13 +6,13 @@
  * Desktop renders a table; small screens render the same content as cards.
  * Read-only: the next-action link only opens the order workspace.
  */
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Car, Eye } from "lucide-react";
 import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
-import { handleOrderLinkClick, safeQueueUrl } from "../lib/queueContinuity";
+import { handleOrderLinkClick, openOrderFromQueue, safeQueueUrl } from "../lib/queueContinuity";
 import { formatTowTruckOrderDate } from "../lib/towTruckDate";
 import { formatSar } from "../lib/orderJourney";
 import { queueRoute, queueRowModel, type QueueRowModel } from "../lib/queuePresentation";
@@ -224,6 +224,20 @@ export function TowTruckQueueList({
   onSelectOrder,
 }: TowTruckQueueListProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  // The whole row opens the order workspace (owner request). Keyboard and screen-reader
+  // users keep the real link («الإجراء التالي»); the eye button and links handle themselves.
+  const openRow = (event: MouseEvent<HTMLElement>, orderId: string) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if ((event.target as HTMLElement).closest("a, button, input, [role='button']")) return;
+    if (window.getSelection()?.toString()) return; // let operators copy text
+    const url = safeQueueUrl(fromQueue) ?? "/admin/tow-truck";
+    if (event.metaKey || event.ctrlKey) {
+      window.open(`/admin/tow-truck/${orderId}`, "_blank", "noopener");
+      return;
+    }
+    openOrderFromQueue(navigate, { url, orderId, control: "details", scrollY: window.scrollY });
+  };
   const rows = orders.map((order) => ({ order, row: queueRowModel(order, heldIds.has(order.id)) }));
   return (
     <>
@@ -249,8 +263,10 @@ export function TowTruckQueueList({
             {rows.map(({ order, row }) => (
               <tr
                 key={order.id}
+                className="tow-ql-row"
                 data-order-id={order.id}
                 data-selected={selectedOrderId === order.id}
+                onClick={(event) => openRow(event, order.id)}
               >
                 <td className="tow-ql-service-cell">
                   <ServiceTile order={order} />
@@ -283,9 +299,10 @@ export function TowTruckQueueList({
         {rows.map(({ order, row }) => (
           <li
             key={order.id}
-            className="tow-ql-card"
+            className="tow-ql-card tow-ql-row"
             data-order-id={order.id}
             data-selected={selectedOrderId === order.id}
+            onClick={(event) => openRow(event, order.id)}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
