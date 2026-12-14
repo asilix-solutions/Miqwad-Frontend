@@ -334,11 +334,19 @@ console.log("=== RUNNING TOW TRUCK PHASE 2C.2 CORRIDOR EXPERIENCE TEST SUITE ===
 
   // ── 11. No New Unsupported Backend Query Parameters ─────────────────────────
   await test("Phase 2C.2 (11/12): No unsupported backend query parameters sent to orders API", () => {
-    // Orders queue query must only use valid parameters: page, trackNumber, numericServiceType
+    // Orders queue query must only use verified parameters: page, service type, and the
+    // URL filters mapped in lib/queueFilters.ts (trackNumber, createdAt range, sort).
     assert.ok(
-      operationsPageSrc.includes("useTowTruckQueue(page, trackSearch, numericServiceType)"),
+      operationsPageSrc.includes("useTowTruckQueue(page, requestFilters, numericServiceType)"),
       "Must preserve clean useTowTruckQueue parameters without unsupported params",
     );
+    const filtersSrc = fs.readFileSync(
+      path.join(root, "src/modules/tow-truck/lib/queueFilters.ts"),
+      "utf8",
+    );
+    const requestBody = filtersSrc.slice(filtersSrc.indexOf("export function queueRequestFilters"));
+    for (const unsupported of ["status:", "paymentStatus", "towTruckDriverId", "hasDriver"])
+      assert.ok(!requestBody.includes(unsupported), `queue must not send ${unsupported}`);
   });
 
   // ── 12. Map/Network View Does Not Fabricate Route Geometry ──────────────────

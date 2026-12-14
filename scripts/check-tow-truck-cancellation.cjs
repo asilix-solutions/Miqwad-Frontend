@@ -453,12 +453,12 @@ async function runCancellationChecks() {
     // Verify privacy-preserving messages in Arabic & English
     assert.equal(
       towTruckAr.cancelNotFound,
-      "الطلب غير متاح أو لا تملك صلاحية إلغائه.",
+      "الطلب غير موجود أو ليست لديك صلاحية لإلغائه.",
       "Arabic 404 must preserve privacy and match spec",
     );
     assert.equal(
       towTruckEn.cancelNotFound,
-      "The order is unavailable or you do not have permission to cancel it.",
+      "The request doesn't exist or you don't have permission to cancel it.",
       "English 404 must preserve privacy and match spec",
     );
   }
@@ -869,7 +869,8 @@ async function runR1RecoveryChecks() {
     await reconcileOrderCancellation(dependencies(), id);
     assert.equal(cancellationState(qc, actor, id).phase, "success");
     assert.equal(cancellationState(qc, actor, id).acknowledged, false);
-    assert.equal(towTruckEn.cancelSuccess, "The latest read shows that the order is canceled.");
+    // Observes the current state only; never claims this attempt caused it.
+    assert.equal(towTruckEn.cancelSuccess, "The request is cancelled.");
     qc = client();
     await submitOrderCancellation(dependencies(), order); // stale cache after reload
     assert.equal(sends, 1);

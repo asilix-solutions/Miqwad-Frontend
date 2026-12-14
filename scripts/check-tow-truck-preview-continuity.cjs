@@ -59,6 +59,8 @@ function load(relative) {
       return load("src/modules/tow-truck/lib/queueContinuity.ts");
     if (name.endsWith("/towTruckWorkspace"))
       return load("src/modules/tow-truck/lib/towTruckWorkspace.ts");
+    if (name.endsWith("/queueFilters")) return load("src/modules/tow-truck/lib/queueFilters.ts");
+    if (name.endsWith("/useHeldQueueOrders")) return { useHeldQueueOrders: () => new Set() };
     if (name.endsWith("/useTowTruckQueries"))
       return {
         TOW_PAGE_SIZE: 20,

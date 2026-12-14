@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
+import { cn } from "@shared/lib/utils";
 import { usePermissions } from "@shared/auth/usePermissions";
 import { adminApi } from "@modules/admin/api/adminApi";
 import { adminKeys } from "@modules/admin/hooks/useAdminQueries";
@@ -169,6 +170,7 @@ export function TowTruckOfferCard({
   const actionable =
     stage === "prepare" && canPrepare && !initialBlock && !operations.initialBlocked && canEdit;
   const sendDisabled = !actionable || !draftReady || stale || busy || reviewing;
+  const sending = reviewing || busy;
 
   const draftValues = (): DispatchDraft => ({
     driverId: driver?.id ?? "",
@@ -272,6 +274,7 @@ export function TowTruckOfferCard({
           <Button
             variant="outline"
             size="sm"
+            loading={busy}
             disabled={!canPrepare}
             onClick={() => void checkOutcome()}
           >
@@ -280,7 +283,7 @@ export function TowTruckOfferCard({
           <Button
             variant="ghost"
             size="sm"
-            disabled={!canPrepare}
+            disabled={!canPrepare || busy}
             onClick={() => assignment.dismiss()}
           >
             {t("towTruck.dismissLock")}
@@ -411,17 +414,29 @@ export function TowTruckOfferCard({
       )}
 
       {actionable && <p className="text-ink-700 text-sm">{t(`towTruck.${prepareHint}`)}</p>}
-      <Button
-        type="button"
-        size="lg"
-        className="disabled:bg-ink-100 disabled:text-ink-500 w-full disabled:opacity-100 disabled:shadow-none sm:w-auto sm:min-w-56 sm:px-8"
-        disabled={sendDisabled}
-        onClick={() => void startReview()}
-      >
-        {t(
-          `towTruck.${reviewing ? "reviewingDraft" : busy ? (assignment.state.message ?? "assignmentChecking") : "wsSendOffer"}`,
+      <div className="space-y-2">
+        <Button
+          type="button"
+          size="lg"
+          className={cn(
+            "w-full sm:w-auto sm:min-w-56 sm:px-8",
+            !sending &&
+              "disabled:bg-ink-100 disabled:text-ink-500 disabled:opacity-100 disabled:shadow-none",
+          )}
+          loading={sending}
+          disabled={sendDisabled}
+          onClick={() => void startReview()}
+        >
+          {t("towTruck.wsSendOffer")}
+        </Button>
+        {sending && !review && (
+          <p className="text-ink-500 text-xs" role="status" aria-live="polite">
+            {t(
+              `towTruck.${reviewing ? "reviewingDraft" : (assignment.state.message ?? "assignmentChecking")}`,
+            )}
+          </p>
         )}
-      </Button>
+      </div>
     </>
   );
 
@@ -519,66 +534,81 @@ export function TowTruckOfferCard({
       />
 
       <Dialog open={!!review} onOpenChange={(next) => !next && !busy && setReview(null)}>
-        <DialogContent size="md" dir={i18n.dir()} className="gap-5">
-          <DialogHeader className="text-start sm:text-start">
+        <DialogContent
+          size="md"
+          dir={i18n.dir()}
+          className="gap-5 rounded-2xl border-0 bg-white sm:max-w-md"
+        >
+          <DialogHeader className="gap-2 pe-8 text-start sm:text-start">
             <DialogTitle className="text-brand-blue text-lg font-bold">
               {t(replacement ? "towTruck.r2ReplacementTitle" : "towTruck.wsConfirmTitle")}
             </DialogTitle>
-            <DialogDescription className="text-ink-500 text-sm">
+            <DialogDescription className="text-ink-500 text-sm leading-relaxed">
               {t(isIntra ? "towTruck.wsConfirmHintIntra" : "towTruck.wsConfirmHintInter")}
             </DialogDescription>
           </DialogHeader>
           {review && (
-            <dl className="border-ink-200 bg-ink-50/60 grid gap-3 rounded-xl border p-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-500 text-xs">{t("towTruck.wsOrder")}</dt>
+            <dl className="border-ink-200 divide-ink-100 divide-y rounded-2xl border bg-[var(--color-surface-2)] px-4 text-sm">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-ink-500">{t("towTruck.wsOrder")}</dt>
                 <dd className="text-ink-900 font-semibold">
                   <bdi>{order.number}</bdi>
                 </dd>
               </div>
-              <div>
-                <dt className="text-ink-500 text-xs">{t("towTruck.wsDriverLabel")}</dt>
-                <dd className="text-ink-900 font-semibold">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-ink-500">{t("towTruck.wsDriverLabel")}</dt>
+                <dd className="text-ink-900 text-end font-semibold">
                   {driver?.fullName || `#${review.values.driverId}`}
                 </dd>
               </div>
-              <div>
-                <dt className="text-ink-500 text-xs">
+              {isIntra && (
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <dt className="text-ink-500">{t("towTruck.wsDurationLabel")}</dt>
+                  <dd className="text-ink-900 text-end font-semibold">{review.values.duration}</dd>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <dt className="text-ink-500">
                   {t(isIntra ? "towTruck.wsPriceLabel" : "towTruck.wsFixedPriceLabel")}
                 </dt>
-                <dd className="text-ink-900 flex items-center gap-1.5 font-semibold">
+                <dd className="text-brand-blue flex items-center gap-1.5 text-lg font-bold">
                   <bdi dir="ltr">
                     {formatSar(isIntra ? Number(review.values.cost) : order.total)}
                   </bdi>
-                  <SaudiRiyalIcon className="text-ink-500 size-3.5" title="SAR" />
+                  <SaudiRiyalIcon className="size-4" title="SAR" />
                 </dd>
               </div>
-              {isIntra && (
-                <div>
-                  <dt className="text-ink-500 text-xs">{t("towTruck.wsDurationLabel")}</dt>
-                  <dd className="text-ink-900 font-semibold">{review.values.duration}</dd>
-                </div>
-              )}
             </dl>
           )}
           {(reviewChanged || stale) && (
-            <p className="text-danger-600 text-xs" role="alert">
+            <p
+              className="border-danger-500/30 bg-danger-50 text-danger-700 rounded-xl border px-3 py-2 text-xs leading-relaxed"
+              role="alert"
+            >
               {t("towTruck.requestChanged")}
             </p>
           )}
-          <DialogFooter className="gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setReview(null)}>
-              {t("towTruck.editDraft")}
-            </Button>
+          {busy && (
+            <p className="text-ink-500 text-xs" role="status" aria-live="polite">
+              {t(`towTruck.${assignment.state.message ?? "assignmentChecking"}`)}
+            </p>
+          )}
+          <DialogFooter className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Button
-              disabled={busy || stale || reviewChanged || !!initialBlock || !canEdit || !canPrepare}
+              className="w-full"
+              loading={busy}
+              disabled={stale || reviewChanged || !!initialBlock || !canEdit || !canPrepare}
               onClick={() => void confirmSend()}
             >
-              {t(
-                busy
-                  ? `towTruck.${assignment.state.message ?? "assignmentChecking"}`
-                  : "towTruck.wsConfirmSend",
-              )}
+              {t("towTruck.wsConfirmSend")}
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={busy}
+              onClick={() => setReview(null)}
+            >
+              {t("towTruck.editDraft")}
             </Button>
           </DialogFooter>
         </DialogContent>

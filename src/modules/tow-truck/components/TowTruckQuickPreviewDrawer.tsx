@@ -297,14 +297,10 @@ export function TowTruckQuickPreviewDrawer({
               <Button
                 variant="outline"
                 onClick={onRefresh}
-                disabled={isRefreshing}
+                loading={isRefreshing}
                 className="min-h-11 gap-1.5"
               >
-                <RefreshCw
-                  size={15}
-                  className={isRefreshing ? "animate-spin" : ""}
-                  aria-hidden="true"
-                />
+                {!isRefreshing && <RefreshCw size={15} aria-hidden="true" />}
                 {t(isError || !order ? "towTruck.retry" : "towTruck.refresh")}
               </Button>
             )}

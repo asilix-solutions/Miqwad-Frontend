@@ -23,7 +23,7 @@ export function TowTruckPlateDisplay({ plate, className = "" }: Props) {
 
   return (
     <span
-      className={`border-ink-200 bg-ink-50/70 text-ink-800 inline-flex items-center rounded border px-2 py-0.5 font-mono text-xs font-semibold tracking-wider shadow-2xs select-all ${className}`}
+      className={`border-ink-200 bg-ink-50/70 text-ink-900 inline-flex items-center rounded border px-2 py-0.5 font-mono text-xs font-semibold tracking-wider shadow-2xs select-all ${className}`}
       title={plate}
     >
       <bdi>{plate.trim()}</bdi>

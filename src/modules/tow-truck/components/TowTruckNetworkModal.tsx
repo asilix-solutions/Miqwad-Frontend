@@ -59,7 +59,7 @@ export function TowTruckNetworkModal({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         size="lg"
-        className="border-ink-200 max-h-[88vh] gap-0 overflow-y-auto p-0 sm:max-w-2xl"
+        className="max-h-[88vh] gap-0 overflow-y-auto rounded-2xl border-0 bg-white p-0 sm:max-w-2xl"
       >
         {/* Modal Header */}
         <DialogHeader className="border-ink-100 bg-ink-50/60 sticky top-0 z-10 border-b p-5">
@@ -128,7 +128,7 @@ export function TowTruckNetworkModal({
 
           {/* Schematic Corridor Connections List */}
           <div className="space-y-2">
-            <h3 className="text-ink-800 flex items-center gap-1.5 text-xs font-bold">
+            <h3 className="text-ink-900 flex items-center gap-1.5 text-xs font-bold">
               <Route size={14} className="text-[var(--color-brand-orange)]" aria-hidden="true" />
               <span>{t("towTruck.corridorsExplorerTitle")}</span>
             </h3>
@@ -164,7 +164,7 @@ export function TowTruckNetworkModal({
                           <span>{originName}</span>
                         </span>
                         <div
-                          className="bg-ink-100 text-ink-600 flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                          className="bg-ink-100 text-ink-500 flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
                           title={t("towTruck.corridorDirectionalNotice")}
                         >
                           <ArrowRight
@@ -191,7 +191,7 @@ export function TowTruckNetworkModal({
                           </span>
                           <span className="text-xs font-bold text-[var(--color-brand-blue)]">
                             {road.cost.toLocaleString()}{" "}
-                            <span className="text-ink-600 text-[10px] font-medium">
+                            <span className="text-ink-500 text-[10px] font-medium">
                               {t("common.currency.sar") || (isAr ? "ر.س" : "SAR")}
                             </span>
                           </span>

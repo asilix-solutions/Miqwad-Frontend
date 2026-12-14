@@ -10,6 +10,14 @@ import { useBeforeUnload, useBlocker, useLocation, useNavigate, useParams } from
 import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useTowTruckDetail } from "../hooks/useTowTruckQueries";
 import { useDriverOperations } from "../hooks/useDriverOperations";
 import { useTowTruckCancellation } from "../hooks/useTowTruckCancellation";
@@ -130,75 +138,76 @@ export function TowTruckOrderWorkspacePage() {
 
   return (
     <div className="tow-workspace space-y-6 pb-16" dir={i18n.dir()}>
-      {/* Unsaved Draft Blocker Alert */}
-      {blocker.state === "blocked" && (
-        <div
-          className="border-warning-300 bg-warning-50 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 shadow-md"
-          role="alert"
+      {/* Leaving with unsent changes: a modal confirmation the operator cannot miss. */}
+      <Dialog
+        open={blocker.state === "blocked"}
+        onOpenChange={(open) => !open && blocker.state === "blocked" && blocker.reset()}
+      >
+        <DialogContent
+          size="sm"
+          dir={i18n.dir()}
+          className="gap-5 rounded-2xl border-0 bg-white"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            stayButton.current?.focus();
+          }}
         >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle size={20} className="text-warning-600 shrink-0" aria-hidden="true" />
-            <p className="text-warning-900 text-xs font-medium">
+          <DialogHeader className="text-start sm:text-start">
+            <DialogTitle className="text-brand-blue flex items-center gap-2 text-lg font-bold">
+              <AlertCircle size={20} className="text-warning-500 shrink-0" aria-hidden="true" />
+              {t(busy ? "towTruck.leaveBusyTitle" : "towTruck.leaveTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-ink-500 text-sm leading-relaxed">
               {t(busy ? "towTruck.assignmentStay" : "towTruck.discardPrompt")}
-            </p>
-          </div>
-          <div className="ms-auto flex items-center gap-2">
-            <Button
-              ref={stayButton}
-              variant="outline"
-              size="sm"
-              onClick={() => blocker.reset()}
-              className="text-xs"
-            >
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button ref={stayButton} onClick={() => blocker.reset?.()} className="w-full">
               {t("towTruck.keepDraft")}
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                setAssignmentDirty(false);
-                blocker.proceed();
-              }}
-              className="text-xs"
-            >
-              {t("towTruck.discardDraft")}
-            </Button>
-          </div>
-        </div>
-      )}
+            {!busy && (
+              <Button
+                variant="outline"
+                className="border-danger-500/40 text-danger-600 hover:bg-danger-50 w-full"
+                onClick={() => {
+                  setAssignmentDirty(false);
+                  blocker.proceed?.();
+                }}
+              >
+                {t("towTruck.discardDraft")}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Uncertain Cancellation Outcome Banner */}
       {cancellation.isUncertain && (
         <div
-          className="border-warning-300 bg-warning-50 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 shadow-sm"
+          className="border-warning-500/40 bg-warning-50 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 shadow-sm"
           role="alert"
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle
               size={20}
-              className="text-warning-600 mt-0.5 shrink-0"
+              className="text-warning-500 mt-0.5 shrink-0"
               aria-hidden="true"
             />
             <div>
-              <p className="text-warning-900 text-xs font-bold">
+              <p className="text-ink-900 text-xs font-bold">
                 {t(`towTruck.${cancellation.state.message ?? "cancelUncertain"}`)}
               </p>
-              <p className="text-warning-700 text-[11px]">{t("towTruck.cancelUncertainHint")}</p>
+              <p className="text-ink-700 text-[11px]">{t("towTruck.cancelUncertainHint")}</p>
             </div>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => void cancellation.reconcile()}
-            disabled={cancellation.busy}
-            className="border-warning-400 text-warning-900 hover:bg-warning-100 ms-auto gap-1.5 text-xs"
+            loading={cancellation.busy}
+            className="border-warning-500/60 text-ink-900 hover:bg-warning-500/10 ms-auto gap-1.5 text-xs"
           >
-            <RefreshCw
-              size={13}
-              className={cancellation.busy ? "animate-spin" : ""}
-              aria-hidden="true"
-            />
+            {!cancellation.busy && <RefreshCw size={13} aria-hidden="true" />}
             <span>{t("towTruck.cancelReconcile")}</span>
           </Button>
         </div>

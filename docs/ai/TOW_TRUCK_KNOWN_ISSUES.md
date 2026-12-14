@@ -209,6 +209,9 @@ new IntraCity order. `TowTruckTable`, `TowTruckMobileList`, `TowTruckInterCityTa
 `previewLocations` were deleted with their CSS.
 
 - The next step is a link into the workspace; no mutation runs from the list.
+  Clicking anywhere else on a row/card also opens the workspace (owner, 2026-12-14);
+  the eye button keeps the quick preview, Ctrl/⌘-click opens a new tab, and text
+  selection does not navigate. Keyboard users keep the real link.
   Orders with a local operation still settling (assignment / removal / cancel
   journals) show «مراجعة الطلب».
 - Quick preview (`TowTruckQuickPreviewDrawer`, same Radix focus/close contract):
@@ -221,6 +224,55 @@ new IntraCity order. `TowTruckTable`, `TowTruckMobileList`, `TowTruckInterCityTa
   per-status counts; filtering one page client-side would mislead. Needs backend.
 - Scripts: intercity-operations §14, preview-continuity and preview-redesign now
   target the new files; baseline unchanged (8 PASS / 5 FAIL, same first failures).
+
+### T-14 Tow center polish: filters, copy, sidebar identity (2026-12-14)
+
+Owner asked for a full polish of the tow center (list, messages, sidebar, theme).
+
+- **Filters** (`lib/queueFilters.ts`, `components/TowTruckQueueFilters.tsx`): state
+  lives in the URL (`trackNumber`, `range=today|7d|30d|custom`, `from`, `to`,
+  `sort=oldest`) and is sent to `GET /api/Orders` only through verified params:
+  `FilterBy=trackNumber`, `DateFilterBy=createdAt` + `FromDate`/`ToDate` (whole
+  local days, inclusive), `SortDescending`. Changing a filter resets the page; an
+  inverted custom range shows a message and is not sent. Sidebar workspace links
+  carry the filters. Offline checks: `scripts/check-tow-truck-queue-filters.cjs`.
+- **Still needs backend** (never filter one page client-side): `Status` (multi),
+  `PaymentStatus`, "has driver" / `DriverId`, per-status counts, and search by
+  customer name/phone. The Oct 2026 probe showed `Status`/`FilterBy=status` ignored.
+- `DateFilterBy=createdAt` on Orders is accepted per `OrderFilters.tsx` notes, but
+  boundary behaviour (time zone, inclusive end) is NOT live-verified.
+- **Copy**: ~140 tow warnings/errors/validation strings rewritten in ar + en
+  (shorter, say what happened and what to do, "النظام" instead of "الخادم", no
+  "القراءة" jargon). Safety meaning kept (no resend on uncertain outcome, no
+  attribution of observed state). Snapshot assertions in cancellation,
+  driver-operations and initial-assignment scripts updated to the new wording;
+  `cancelBlockedPaid` kept verbatim (backend parity) and `opsAvailability` still
+  says availability is unknown. ~220 dead tow i18n keys remain (follow-up chore).
+- **Structure**: the held-order logic moved from the page into
+  `hooks/useHeldQueueOrders.ts` (read-only over the existing journals).
+- **Visual**: sidebar uses the Figma towing pins and the same orange active state as
+  the general admin nav; all four dashboard sidebars show the Miqwad logo
+  (`src/shared/components/brand/MiqwadLogo.tsx`, blue variant of the finance PDF
+  logo). Service identity is brand blue (orange only for actions); off-theme hex
+  colours replaced by theme tokens; tow CSS tokens moved to `:root` so portalled
+  dialogs share them. Loading uses a skeleton.
+- **Dialogs and loading (owner review, same day)**: every tow dialog uses one
+  surface (white, rounded-2xl, no dark border) and one footer (primary action first,
+  full width, two columns from `sm`). Buttons no longer swap their label for a long
+  progress sentence while a request runs: the shared `Button` gained an optional
+  `loading` prop (spinner, same label and width, full colour, `aria-busy`,
+  `aria-disabled` so focus is kept and clicks are ignored). The step text
+  («جارٍ إرسال العرض…») is shown as a small `role="status"` line instead. The
+  unsaved-draft banner became a leave dialog. The dark row focus frame was replaced
+  by a light tint shown only for keyboard focus. Undefined colour shades
+  (`warning-300/600/900`, `success-600`, `ink-600/800` …) were mapped to existing
+  tokens; they were the reason some notices rendered unstyled. Copy shortened again
+  (about 70 more keys) without changing safety meaning.
+- **409 on `PUT /Orders/{id}/tow-truck-driver`**: the UI shows `assignmentConflict`
+  for any 409 except the exact "driver busy" message; the real reason is in the
+  backend `message`, which is never rendered. Backend ask: return reason codes
+  (`ORDER_NOT_WAITING`, `DRIVER_ALREADY_ASSIGNED`, `ORDER_PAID`, `DRIVER_BUSY`) so
+  each gets its own message.
 
 ## 4. Before you touch the tow module
 

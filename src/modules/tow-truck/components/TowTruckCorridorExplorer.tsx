@@ -152,7 +152,8 @@ export function TowTruckCorridorExplorer({
             size="sm"
             onClick={() => void roadsQuery.refetch()}
             disabled={roadsQuery.isFetching}
-            className="text-ink-500 hover:text-ink-900 h-8 w-8 p-0"
+            aria-busy={roadsQuery.isFetching || undefined}
+            className="text-ink-500 hover:text-ink-900 h-8 w-8 p-0 disabled:opacity-100"
             aria-label={t("towTruck.refresh")}
           >
             <RefreshCw
@@ -267,7 +268,7 @@ export function TowTruckCorridorExplorer({
                     "focus-visible:ring-brand-blue focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none",
                     isSelected
                       ? "bg-[var(--color-brand-blue)] font-bold text-white shadow-xs"
-                      : "bg-ink-50/90 text-ink-800 hover:bg-ink-100/90 border-ink-200/70 border font-medium",
+                      : "bg-ink-50/90 text-ink-900 hover:bg-ink-100/90 border-ink-200/70 border font-medium",
                   )}
                 >
                   <span className="flex items-center gap-1">
@@ -277,7 +278,7 @@ export function TowTruckCorridorExplorer({
                       className={cn(
                         "shrink-0 transition-transform",
                         isAr ? "rotate-180" : "",
-                        isSelected ? "text-blue-200" : "text-ink-400 group-hover:text-ink-600",
+                        isSelected ? "text-blue-200" : "text-ink-400 group-hover:text-ink-700",
                       )}
                       aria-hidden="true"
                     />
@@ -289,7 +290,7 @@ export function TowTruckCorridorExplorer({
                       "rounded px-1.5 py-0.5 text-[10px] font-semibold select-none",
                       isSelected
                         ? "bg-white/20 text-white"
-                        : "text-ink-600 border-ink-200/60 border bg-white",
+                        : "text-ink-500 border-ink-200/60 border bg-white",
                     )}
                   >
                     {formattedCost} {currencySymbol}
@@ -343,7 +344,7 @@ export function TowTruckCorridorExplorer({
             </div>
 
             <div className="space-y-1">
-              <p className="text-ink-600 text-[11px] leading-relaxed">
+              <p className="text-ink-500 text-[11px] leading-relaxed">
                 {t("towTruck.referenceTariffNote")}
               </p>
               <p className="text-[11px] leading-relaxed text-blue-900/80">
@@ -359,14 +360,14 @@ export function TowTruckCorridorExplorer({
               </span>
               <span className="text-sm font-bold text-[var(--color-brand-blue)]">
                 {selectedCorridor.cost.toLocaleString()}{" "}
-                <span className="text-ink-600 text-xs font-semibold">{currencySymbol}</span>
+                <span className="text-ink-500 text-xs font-semibold">{currencySymbol}</span>
               </span>
             </div>
 
             <div className="flex items-center gap-1.5">
               <Link
                 to="/admin/reference?tab=routes"
-                className="border-ink-200 text-ink-700 hover:text-ink-950 hover:bg-ink-50 inline-flex h-8 items-center gap-1 rounded-lg border bg-white px-2.5 text-xs font-semibold transition-colors"
+                className="border-ink-200 text-ink-700 hover:text-ink-900 hover:bg-ink-50 inline-flex h-8 items-center gap-1 rounded-lg border bg-white px-2.5 text-xs font-semibold transition-colors"
                 title={t("towTruck.manageCorridorInReference")}
               >
                 <ExternalLink size={12} aria-hidden="true" />
@@ -378,7 +379,7 @@ export function TowTruckCorridorExplorer({
                 variant="ghost"
                 size="sm"
                 onClick={() => onSelectCorridor(null)}
-                className="text-ink-600 hover:text-ink-900 h-8 px-2 text-xs"
+                className="text-ink-500 hover:text-ink-900 h-8 px-2 text-xs"
                 aria-label={t("towTruck.clearCorridorSelection")}
               >
                 <X size={14} className="me-1" aria-hidden="true" />

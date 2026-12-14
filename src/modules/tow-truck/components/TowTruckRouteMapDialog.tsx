@@ -219,7 +219,11 @@ export function TowTruckRouteMapDialog({ order, open, onOpenChange }: Props) {
         onOpenChange(next);
       }}
     >
-      <DialogContent size="lg" dir={i18n.dir()} className="gap-4 sm:max-w-3xl">
+      <DialogContent
+        size="lg"
+        dir={i18n.dir()}
+        className="gap-4 rounded-2xl border-0 bg-white sm:max-w-3xl"
+      >
         <DialogHeader className="text-start sm:text-start">
           <DialogTitle className="text-brand-blue text-lg font-bold">
             {t("towTruck.wsMapTitle")}

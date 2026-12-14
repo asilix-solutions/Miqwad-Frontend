@@ -21,7 +21,6 @@ import {
 import { Button } from "@/components/ui/button";
 import type { TowTruckOrder } from "../lib/towTruckModel";
 import type { TowTruckCancellation } from "../hooks/useTowTruckCancellation";
-import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
 
 interface Props {
   order: TowTruckOrder;
@@ -32,7 +31,6 @@ interface Props {
 
 export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellation }: Props) {
   const { t, i18n } = useTranslation();
-  const isAr = isArabicLanguage(i18n.language);
 
   const { state, busy, isConflict, isUncertain, cancel, reconcile, reset } = cancellation;
 
@@ -50,21 +48,22 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="md"
-        className="gap-5"
+        className="gap-5 rounded-2xl border-0 bg-white"
         dir={i18n.dir()}
         aria-describedby="cancel-order-dialog-desc"
       >
-        <DialogHeader className={isAr ? "text-right" : "text-left"}>
+        <DialogHeader className="pe-8 text-start sm:text-start">
           <div className="flex items-center gap-3">
             <div className="bg-danger-100 text-danger-600 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
               <XCircle size={22} aria-hidden="true" />
             </div>
             <div>
-              <DialogTitle className="text-ink-900 text-lg font-bold">
+              <DialogTitle className="text-brand-blue text-lg font-bold">
                 {t("towTruck.cancelOrderTitle")}
               </DialogTitle>
-              <span className="text-ink-500 text-xs font-normal">
-                {t("towTruck.identity")}: <bdi>#{order.id}</bdi>
+              <span className="text-ink-500 text-sm">
+                {t("towTruck.wsOrder")}{" "}
+                <bdi className="text-ink-900 font-semibold">{order.number}</bdi>
               </span>
             </div>
           </div>
@@ -74,29 +73,21 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
         </DialogHeader>
 
         {/* Content Body */}
-        <div className="text-ink-700 space-y-4 text-xs">
-          {/* Order Callout */}
-          <div className="border-ink-200 bg-ink-50/60 flex items-center justify-between gap-3 rounded-xl border p-3.5">
-            <span className="text-ink-800 font-semibold">{t("towTruck.orderNumber")}:</span>
-            <span className="text-brand-blue text-sm font-bold">
-              <bdi>{order.number}</bdi>
-            </span>
-          </div>
-
+        <div className="text-ink-700 space-y-4 text-sm">
           {/* Blocked reason feedback when cancellation cannot be executed */}
           {!isSuccess && !cancellation.canCancel && state.phase === "idle" && (
             <div
-              className="border-warning-300 bg-warning-50 flex items-start gap-3 rounded-xl border p-4"
+              className="border-warning-500/40 bg-warning-50 flex items-start gap-3 rounded-xl border p-4"
               role="alert"
             >
               <AlertCircle
                 size={18}
-                className="text-warning-600 mt-0.5 shrink-0"
+                className="text-warning-500 mt-0.5 shrink-0"
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <p className="text-warning-900 font-bold">{t("towTruck.cancelUnavailableTitle")}</p>
-                <p className="text-warning-700 text-[11px] leading-relaxed">
+                <p className="text-ink-900 font-bold">{t("towTruck.cancelUnavailableTitle")}</p>
+                <p className="text-ink-700 text-sm leading-relaxed">
                   {order.paymentCode === 2 || order.paymentStatus === "Paid"
                     ? t("towTruck.cancelBlockedPaid")
                     : order.statusCode === 5 || order.status === "Canceled"
@@ -112,11 +103,11 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
           {/* Warning Notices List */}
           {!isSuccess && state.phase !== "conflict" && !isUncertain && cancellation.canCancel && (
             <div className="border-danger-100 bg-danger-50/50 space-y-2.5 rounded-xl border p-4">
-              <div className="text-danger-800 flex items-center gap-2 text-xs font-bold">
+              <div className="text-danger-700 flex items-center gap-2 text-xs font-bold">
                 <AlertTriangle size={15} className="text-danger-600 shrink-0" aria-hidden="true" />
                 <span>{t("towTruck.operationalWarning")}</span>
               </div>
-              <ul className="text-ink-700 list-disc space-y-2 ps-5 leading-relaxed font-medium">
+              <ul className="text-ink-700 list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
                 <li>{t("towTruck.cancelOrderScopeNotice")}</li>
                 <li>{t("towTruck.cancelOrderTripNotice")}</li>
                 <li>{t("towTruck.cancelOrderIrreversibleNotice")}</li>
@@ -127,70 +118,66 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
           {/* Feedback & Error States */}
           {isSuccess && (
             <div
-              className="border-success-200 bg-success-50 flex items-start gap-3 rounded-xl border p-4"
+              className="border-success-500/30 bg-success-50 flex items-start gap-3 rounded-xl border p-4"
               role="status"
             >
               <CheckCircle2
                 size={18}
-                className="text-success-600 mt-0.5 shrink-0"
+                className="text-success-500 mt-0.5 shrink-0"
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <p className="text-success-900 font-bold">{t("towTruck.cancelSuccess")}</p>
-                <p className="text-success-700 text-[11px]">{t("towTruck.cancelSuccessHint")}</p>
+                <p className="text-ink-900 font-bold">{t("towTruck.cancelSuccess")}</p>
+                <p className="text-ink-700 text-[11px]">{t("towTruck.cancelSuccessHint")}</p>
               </div>
             </div>
           )}
 
           {isConflict && (
             <div
-              className="border-warning-300 bg-warning-50 flex items-start gap-3 rounded-xl border p-4"
+              className="border-warning-500/40 bg-warning-50 flex items-start gap-3 rounded-xl border p-4"
               role="alert"
             >
               <AlertCircle
                 size={18}
-                className="text-warning-600 mt-0.5 shrink-0"
+                className="text-warning-500 mt-0.5 shrink-0"
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <p className="text-warning-900 font-bold">
+                <p className="text-ink-900 font-bold">
                   {state.message ? t(`towTruck.${state.message}`) : t("towTruck.cancelBlockedPaid")}
                 </p>
-                <p className="text-warning-700 text-[11px]">
-                  {t("towTruck.cancelConflictRefreshed")}
-                </p>
+                <p className="text-ink-700 text-[11px]">{t("towTruck.cancelConflictRefreshed")}</p>
               </div>
             </div>
           )}
 
           {isUncertain && (
             <div
-              className="border-warning-300 bg-warning-50 space-y-3 rounded-xl border p-4"
+              className="border-warning-500/40 bg-warning-50 space-y-3 rounded-xl border p-4"
               role="alert"
             >
               <div className="flex items-start gap-2.5">
                 <AlertCircle
                   size={18}
-                  className="text-warning-600 mt-0.5 shrink-0"
+                  className="text-warning-500 mt-0.5 shrink-0"
                   aria-hidden="true"
                 />
                 <div className="space-y-1">
-                  <p className="text-warning-900 font-bold">
+                  <p className="text-ink-900 font-bold">
                     {t(`towTruck.${state.message ?? "cancelUncertain"}`)}
                   </p>
-                  <p className="text-warning-700 text-[11px]">
-                    {t("towTruck.cancelUncertainHint")}
-                  </p>
+                  <p className="text-ink-700 text-[11px]">{t("towTruck.cancelUncertainHint")}</p>
                 </div>
               </div>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => void reconcile()}
-                disabled={busy}
-                className="border-warning-400 text-warning-900 hover:bg-warning-100 gap-2 text-xs"
+                loading={busy}
+                className="border-warning-500/60 text-ink-900 hover:bg-warning-500/10 gap-2 text-xs"
               >
-                <RefreshCw size={13} className={busy ? "animate-spin" : ""} aria-hidden="true" />
+                {!busy && <RefreshCw size={13} aria-hidden="true" />}
                 <span>{t("towTruck.cancelReconcile")}</span>
               </Button>
             </div>
@@ -207,7 +194,7 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
                 aria-hidden="true"
               />
               <div className="space-y-1">
-                <p className="text-danger-900 font-bold">
+                <p className="text-danger-700 font-bold">
                   {state.message ? t(`towTruck.${state.message}`) : t("towTruck.cancelValidation")}
                 </p>
                 <p className="text-[11px]">{t("towTruck.cancelReviewAgain")}</p>
@@ -216,24 +203,16 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
           )}
         </div>
 
-        {/* Footer Actions */}
-        <DialogFooter className="flex-wrap gap-2 pt-2 sm:flex-row sm:justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleOpenChange(false)}
-            disabled={busy}
-            className="min-h-[38px] text-xs"
-          >
-            {t("towTruck.close")}
-          </Button>
-
+        {/* Footer Actions: the decision first, the safe exit beside it. */}
+        <DialogFooter
+          className={`grid gap-3 pt-1 ${!isSuccess && !isUncertain ? "sm:grid-cols-2" : "grid-cols-1"}`}
+        >
           {!isSuccess && !isUncertain && (
             <Button
               variant="destructive"
-              size="sm"
               onClick={() => void cancel()}
-              disabled={busy || !cancellation.canCancel}
+              loading={busy}
+              disabled={!cancellation.canCancel}
               title={
                 !cancellation.canCancel
                   ? order.paymentCode === 2 || order.paymentStatus === "Paid"
@@ -245,21 +224,20 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
                         : t("towTruck.cancelForbidden")
                   : undefined
               }
-              className="min-h-[38px] gap-2 text-xs font-semibold disabled:pointer-events-auto"
+              className="w-full gap-2 disabled:pointer-events-auto"
             >
-              {busy ? (
-                <>
-                  <RefreshCw size={14} className="animate-spin" aria-hidden="true" />
-                  <span>{t("towTruck.cancellingOrder")}</span>
-                </>
-              ) : (
-                <>
-                  <XCircle size={14} aria-hidden="true" />
-                  <span>{t("towTruck.confirmCancelOrder")}</span>
-                </>
-              )}
+              {!busy && <XCircle size={14} aria-hidden="true" />}
+              <span>{t("towTruck.confirmCancelOrder")}</span>
             </Button>
           )}
+          <Button
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            disabled={busy}
+            className="w-full"
+          >
+            {t(isSuccess || isUncertain ? "towTruck.close" : "towTruck.cancelClose")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

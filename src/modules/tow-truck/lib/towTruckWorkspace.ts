@@ -4,6 +4,8 @@
  * Resolves active operational workspace from route pathname and maps to server serviceType.
  */
 
+import { pickQueueFilterParams } from "./queueFilters";
+
 export type TowTruckWorkspace = "all" | "intracity" | "intercity";
 
 /**
@@ -43,22 +45,15 @@ export function workspaceToRoute(workspace: TowTruckWorkspace): string {
 }
 
 /**
- * Builds the destination URL for workspace navigation, preserving search filter (trackNumber)
- * while intentionally discarding pagination (page) so switching workspaces resets to page 1.
+ * Builds the destination URL for workspace navigation. Keeps the queue filters
+ * (search, date range, sort) so switching service keeps the same view, and
+ * drops pagination so the new workspace opens on page 1.
  */
 export function buildWorkspaceNavigationUrl(
   targetWorkspace: TowTruckWorkspace,
   currentSearchParams?: URLSearchParams | string,
 ): string {
   const base = workspaceToRoute(targetWorkspace);
-  const params = new URLSearchParams(currentSearchParams);
-
-  const trackNumber = params.get("trackNumber")?.trim();
-  const nextParams = new URLSearchParams();
-  if (trackNumber) {
-    nextParams.set("trackNumber", trackNumber);
-  }
-
-  const qs = nextParams.toString();
+  const qs = pickQueueFilterParams(currentSearchParams ?? "").toString();
   return qs ? `${base}?${qs}` : base;
 }

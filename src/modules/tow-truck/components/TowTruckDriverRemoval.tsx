@@ -44,6 +44,7 @@ export function TowTruckDriverOperationFeedback({ operations }: { operations: Dr
           <Button
             variant="outline"
             size="sm"
+            loading={operations.busy}
             disabled={operations.busy || !operations.authorized(operations.state.operation.kind)}
             onClick={() => void operations.recover()}
           >
@@ -123,7 +124,7 @@ function RemoveDriverDialogBody({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content
-          className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-white p-6 shadow-lg outline-none"
+          className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl bg-white p-6 shadow-lg outline-none"
           dir={i18n.dir()}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -143,7 +144,7 @@ function RemoveDriverDialogBody({
               <UserMinus size={20} aria-hidden="true" />
             </span>
             <div className="space-y-1">
-              <Dialog.Title className="text-ink-900 text-lg font-bold">
+              <Dialog.Title className="text-brand-blue text-lg font-bold">
                 {t(
                   `towTruck.${order.removalPayment === "paid" ? "opsRemovePaidTitle" : "opsRemoveTitle"}`,
                 )}
@@ -199,21 +200,24 @@ function RemoveDriverDialogBody({
             </p>
           )}
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button
+              variant="destructive"
+              className="w-full"
+              loading={operations.busy}
+              disabled={blocked}
+              onClick={() => void submit()}
+            >
+              {t("towTruck.opsConfirm_remove")}
+            </Button>
             <Button
               ref={cancel}
               variant="outline"
+              className="w-full"
               disabled={operations.busy}
               onClick={() => onOpenChange(false)}
             >
               {t("towTruck.opsCancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={blocked || operations.busy}
-              onClick={() => void submit()}
-            >
-              {t(`towTruck.${operations.busy ? "opsSending" : "opsConfirm_remove"}`)}
             </Button>
           </div>
         </Dialog.Content>

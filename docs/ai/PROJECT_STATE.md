@@ -3,7 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Tow orders list + quick preview restyle, 2026-12-13
+## Current work — Tow center polish (filters, copy, sidebar logo), 2026-12-14
+
+- See `TOW_TRUCK_KNOWN_ISSUES.md` T-14. Builds on the row-click commit (T-13).
+- Filters are server-side and URL-backed; status/payment/driver filters and counts
+  wait for backend params (listed in T-14).
+- Validation: typecheck/build PASS, eslint clean and prettier clean on touched files
+  (provider sidebars were already unformatted on main), tow scripts 9 PASS / 5 FAIL
+  (same baseline failures and first assertions; new queue-filters script passes).
+  Playwright previews with mocked API (ar/en, 1440/1280/390 px). Not verified:
+  live backend date filtering.
+- Follow-up the same day: dialog polish, `Button` `loading` prop, leave dialog,
+  keyboard-only row focus, shorter copy (T-14). Same validation result.
+
+## Previous — Tow orders list + quick preview restyle, 2026-12-13
 
 - Follows PR #105 (workspace). See `TOW_TRUCK_KNOWN_ISSUES.md` T-13.
 - Pending owner input: dates beside each «خطوات الطلب» step — the repo Swagger

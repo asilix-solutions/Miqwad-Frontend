@@ -156,8 +156,8 @@ export function TowTruckDurationDialog({ open, value, onOpenChange, onSave }: Pr
         onOpenChange(next);
       }}
     >
-      <DialogContent size="lg" dir={i18n.dir()} className="gap-5">
-        <DialogHeader className="text-start sm:text-start">
+      <DialogContent size="lg" dir={i18n.dir()} className="gap-5 rounded-2xl border-0 bg-white">
+        <DialogHeader className="pe-8 text-start sm:text-start">
           <DialogTitle className="text-brand-blue text-lg font-bold">
             {t("towTruck.wsDurationTitle")}
           </DialogTitle>
@@ -199,17 +199,17 @@ export function TowTruckDurationDialog({ open, value, onOpenChange, onSave }: Pr
           <p className="text-danger-600 min-h-4 text-xs" role="alert">
             {showError ? t(`towTruck.ws_${error}`) : ""}
           </p>
-          <DialogFooter className="gap-3 sm:justify-between">
+          <DialogFooter className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Button type="submit" className="w-full">
+              {t("towTruck.wsDurationSave")}
+            </Button>
             <Button
               type="button"
               variant="outline"
-              className="sm:min-w-44"
+              className="w-full"
               onClick={() => onOpenChange(false)}
             >
               {t("towTruck.wsCancel")}
-            </Button>
-            <Button type="submit" className="sm:min-w-52">
-              {t("towTruck.wsDurationSave")}
             </Button>
           </DialogFooter>
         </form>
