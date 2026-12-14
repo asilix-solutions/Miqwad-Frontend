@@ -87,6 +87,13 @@ Do not blindly treat Swagger examples containing `Z` as proof that live response
 
 Use the project’s established date handling utilities and verify endpoint-specific behavior when correctness matters.
 
+**Orders `createdAt` is UTC (2026-12-14, owner observation, not a cloud probe):** a
+tow request created a moment earlier showed "3 hours ago" for a user in Asia/Aden
+(UTC+3) when the bare timestamp was read as local time. The tow module now reads
+bare `createdAt` values as UTC (`asUtcTimestamp` in `tow-truck/lib/towTruckDate.ts`)
+and sends date-filter bounds as UTC instants. Other dashboards that read bare order
+dates as local time likely show the same shift; not changed yet.
+
 ---
 
 ## 2. Authentication and Roles
