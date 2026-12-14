@@ -256,6 +256,23 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
   logo). Service identity is brand blue (orange only for actions); off-theme hex
   colours replaced by theme tokens; tow CSS tokens moved to `:root` so portalled
   dialogs share them. Loading uses a skeleton.
+- **Dialogs and loading (owner review, same day)**: every tow dialog uses one
+  surface (white, rounded-2xl, no dark border) and one footer (primary action first,
+  full width, two columns from `sm`). Buttons no longer swap their label for a long
+  progress sentence while a request runs: the shared `Button` gained an optional
+  `loading` prop (spinner, same label and width, full colour, `aria-busy`,
+  `aria-disabled` so focus is kept and clicks are ignored). The step text
+  («جارٍ إرسال العرض…») is shown as a small `role="status"` line instead. The
+  unsaved-draft banner became a leave dialog. The dark row focus frame was replaced
+  by a light tint shown only for keyboard focus. Undefined colour shades
+  (`warning-300/600/900`, `success-600`, `ink-600/800` …) were mapped to existing
+  tokens; they were the reason some notices rendered unstyled. Copy shortened again
+  (about 70 more keys) without changing safety meaning.
+- **409 on `PUT /Orders/{id}/tow-truck-driver`**: the UI shows `assignmentConflict`
+  for any 409 except the exact "driver busy" message; the real reason is in the
+  backend `message`, which is never rendered. Backend ask: return reason codes
+  (`ORDER_NOT_WAITING`, `DRIVER_ALREADY_ASSIGNED`, `ORDER_PAID`, `DRIVER_BUSY`) so
+  each gets its own message.
 
 ## 4. Before you touch the tow module
 

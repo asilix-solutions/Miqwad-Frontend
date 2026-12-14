@@ -15,16 +15,15 @@ export const towTruckAr = {
   wsStage_cancelled: "ملغاة",
   wsStage_unknown: "حالة السائق غير مؤكدة",
   wsStageText_prepare: "حدّد السعر ومدة النقل واختر السائق لإرسال العرض.",
-  wsStageText_awaitingPayment: "أُرسل العرض للعميل. يقدر العميل إتمام الدفع أو إلغاء الطلب.",
-  wsStageText_paymentFailed: "تعذّر الدفع. يقدر العميل إعادة المحاولة أو إلغاء الطلب.",
-  wsStageText_paymentUnverified:
-    "نتيجة الدفع غير مؤكدة من الخادم. حدّث الطلب لاحقًا ولا تعتمد على المبلغ وحده.",
-  wsStageText_paid: "تأكد الدفع وصدرت الفاتورة. وصل التكليف للسائق لبدء النقل.",
+  wsStageText_awaitingPayment: "أُرسل العرض للعميل وبانتظار الدفع.",
+  wsStageText_paymentFailed: "تعذّر الدفع. يمكن للعميل إعادة المحاولة.",
+  wsStageText_paymentUnverified: "نتيجة الدفع غير مؤكدة. حدّث الطلب لاحقًا.",
+  wsStageText_paid: "تم الدفع ووصل التكليف للسائق.",
   wsStageText_refunded: "استُرد مبلغ الطلب. راجع حالة الطلب قبل أي إجراء.",
-  wsStageText_inTransit: "بدأ السائق رحلة النقل. يبقى الطلب ساريًا إلى حين تسليم المركبة.",
+  wsStageText_inTransit: "السائق في الطريق لتسليم المركبة.",
   wsStageText_completed: "تم تسليم المركبة في موقع التسليم واكتمل طلب النقل.",
   wsStageText_cancelled: "أُلغي الطلب. أُغلق العرض ولم يعد هناك إجراء مطلوب.",
-  wsStageText_unknown: "تعذّر التحقق من بيانات السائق في هذا الطلب. حدّث الطلب ثم أعد المحاولة.",
+  wsStageText_unknown: "تعذّر التحقق من سائق الطلب. حدّث الطلب.",
   wsOfferTitle: "تجهيز العرض",
   wsFollowUpTitle: "متابعة الطلب",
   wsActionRequired: "الإجراء المطلوب",
@@ -48,9 +47,8 @@ export const towTruckAr = {
   wsPrepareHintReady: "أرسل العرض للعميل للانتقال إلى الدفع.",
   wsSendOffer: "إرسال العرض للعميل",
   wsConfirmTitle: "تأكيد إرسال العرض",
-  wsConfirmHintIntra: "سيصل العرض للعميل بهذا السعر والمدة، ويصل التكليف للسائق بعد تأكيد الدفع.",
-  wsConfirmHintInter:
-    "سيصل العرض للعميل بالسعر الثابت للمسار، ويصل التكليف للسائق بعد تأكيد الدفع.",
+  wsConfirmHintIntra: "يصل العرض للعميل بهذا السعر والمدة، ويصل التكليف للسائق بعد الدفع.",
+  wsConfirmHintInter: "يصل العرض للعميل بسعر المسار الثابت، ويصل التكليف للسائق بعد الدفع.",
   wsConfirmSend: "تأكيد وإرسال العرض",
   wsOrder: "الطلب",
   wsDriverLineAwaitingPayment: "محدد للطلب · بانتظار الدفع",
@@ -87,15 +85,14 @@ export const towTruckAr = {
   wsMapTitle: "العناوين على الخريطة",
   wsMapHint: "موقع الاستلام (A) وموقع التسليم (B) ومسار القيادة بينهما.",
   wsMapHintIntercity: "نقطة الانطلاق (A) والوجهة (B) ومسار القيادة بين المدينتين.",
-  wsMapNoCoordinates:
-    "لا تتوفر إحداثيات صالحة للاستلام والتسليم في هذا الطلب، لذلك لا يمكن رسم المسار.",
+  wsMapNoCoordinates: "لا توجد إحداثيات صالحة لرسم المسار.",
   wsMapLoading: "جارٍ تحميل الخريطة…",
   wsMapRoute: "مسافة القيادة: {{distance}} · الوقت التقريبي: {{duration}}",
   wsMapApprox: "المسافة التقريبية (خط مباشر): {{km}} كم",
-  wsMapStraight: "تعذّر رسم مسار القيادة؛ الخط المتقطع مسافة مباشرة تقريبية: {{km}} كم",
+  wsMapStraight: "تعذّر رسم المسار. المسافة المباشرة التقريبية: {{km}} كم",
   wsOpenInGoogleMaps: "فتح في خرائط Google",
   wsPickerTitle: "تحديد السائق للطلب",
-  wsPickerHint: "حدّد السائق لتجهيز العرض. يصله التكليف بعد تأكيد الدفع.",
+  wsPickerHint: "يصل التكليف للسائق بعد دفع العميل.",
   wsPickerSelected: "السائق المحدد: {{name}}",
   wsPickerNone: "لم تختر سائقًا بعد",
   wsPickerConfirm: "تأكيد اختيار السائق",
@@ -190,8 +187,8 @@ export const towTruckAr = {
     "قيم الطلب المسجلة للقراءة؛ العناوين والإحداثيات ليست إثباتاً لموقع استلام موثّق.",
   p4rCurrentDriver: "السائق المسجّل",
   p4rCityNotVerified: "اسم المدينة غير متاح؛ العنوان المسجّل ليس بديلاً عنه",
-  p4rStaleWarning: "قد لا تكون البيانات المعروضة محدّثة. حدّث الطلب قبل اتخاذ أي إجراء.",
-  p4rTripEvidenceWarning: "بيانات المسار أو المركبة ناقصة. راجعها في صفحة الطلب قبل أي إجراء.",
+  p4rStaleWarning: "قد تكون البيانات قديمة. حدّث الطلب قبل أي إجراء.",
+  p4rTripEvidenceWarning: "بيانات المسار أو المركبة ناقصة.",
   p4rMissingCorridorWarning:
     "بيانات مدن الممر غير مكتملة. راجع العناوين المسجّلة بشكل منفصل ولا تستنتج أسماء مدن.",
   p4rPaidIntercityWarning:
@@ -213,10 +210,10 @@ export const towTruckAr = {
   p3rReadOnly: "معاينة سريعة · للاطلاع فقط",
   p3rReviewGuidance: "للتنفيذ افتح صفحة الطلب؛ المعاينة للاطلاع فقط.",
   p3rRestrictions: "يحتاج انتباهك",
-  p3rPaymentUnknown: "حالة الدفع غير مؤكدة. لا تعتمد على المبلغ وحده لمعرفة إن كان الطلب مدفوعًا.",
-  p3rDriverLock: "لديك تغيير سائق على هذا الطلب لم تتأكد نتيجته بعد. افتح الطلب وتحقّق منها.",
-  p3rAssignmentLock: "لديك إسناد سائق على هذا الطلب لم تتأكد نتيجته بعد. افتح الطلب وتحقّق منها.",
-  p3rCancellationLock: "لديك محاولة إلغاء لهذا الطلب لم تتأكد نتيجتها بعد. افتح الطلب وتحقّق منها.",
+  p3rPaymentUnknown: "حالة الدفع غير مؤكدة.",
+  p3rDriverLock: "تغيير السائق لم تتأكد نتيجته بعد. افتح الطلب للتحقق.",
+  p3rAssignmentLock: "إسناد السائق لم تتأكد نتيجته بعد. افتح الطلب للتحقق.",
+  p3rCancellationLock: "الإلغاء لم تتأكد نتيجته بعد. افتح الطلب للتحقق.",
 
   p4SupportingInformation: "معلومات إضافية ومرفقات",
   p4CloseAttachments: "إغلاق المرفقات",
@@ -270,25 +267,22 @@ export const towTruckAr = {
   r2ReplacementReady:
     "تمت إزالة السائق والطلب بانتظار سائق جديد. اختر السائق وأكّد الإسناد. لم تتغير بيانات الدفع.",
   r2ReplacementSuccess: "تم إسناد السائق البديل وتأكّد ذلك من بيانات الطلب.",
-  r2UncertainFinality:
-    "لم تتأكد نتيجة العملية السابقة بعد، لذلك أوقفنا الإرسال. تحقّق من النتيجة، وإن بقيت غير واضحة راجع فريق الدعم برقم الطلب.",
+  r2UncertainFinality: "نتيجة العملية السابقة غير مؤكدة، لذلك أوقفنا الإرسال. تحقّق منها أولًا.",
   r2RemovalUnverified:
     "لم نتمكن من تأكيد إزالة السائق السابق، فالاستبدال متوقف. تحقّق من الطلب أو راجع فريق الدعم قبل أي إجراء جديد.",
   r2LocalEligibilityUnverified:
     "الإسناد داخل المدينة متوقف مؤقتًا لهذا الطلب: لا يمكن التأكد من أنه طلب جديد لم يُسند من قبل. راجع فريق الدعم برقم الطلب.",
   r2LocalCostUnverified:
     "الاستبدال داخل المدينة متوقف: قيمة العرض الأصلية غير متوفرة، ولن نرسل سعرًا جديدًا. راجع فريق الدعم لتأكيد القيمة.",
-  r2FinancialChanged:
-    "تغيّرت بيانات الدفع أو المبلغ أو المسار منذ مراجعتك. راجع الطلب من جديد قبل المتابعة.",
-  r2ServiceUnverified:
-    "نوع الخدمة (داخل المدينة أو بين المدن) غير واضح في هذا الطلب، لذلك الإسناد متوقف. راجع بيانات الطلب.",
+  r2FinancialChanged: "تغيّر الدفع أو المبلغ أو المسار. راجع الطلب من جديد.",
+  r2ServiceUnverified: "نوع الخدمة غير واضح، لذلك الإسناد متوقف.",
   r2SameDriver: "اختر سائقًا غير السائق الذي أُزيل من الطلب.",
   r2RemovalReadyOnly:
     "إزالة السائق متاحة فقط للطلب المسند في حالة جاهز. الحالات الأخرى تتطلب مراجعة تشغيلية.",
 
   opsMutationConflict:
-    "لا يمكن تنفيذ هذا الإجراء الآن: حالة الطلب لا تسمح به أو توجد عملية أخرى لم تكتمل. تحقّق من الطلب أولًا.",
-  opsRejectedRefresh: "رُفض الإجراء ولم نتمكن من تحديث الطلب بعده. حدّث الطلب قبل أي محاولة جديدة.",
+    "لا يمكن تنفيذ الإجراء الآن. توجد عملية أخرى لم تكتمل أو حالة الطلب لا تسمح.",
+  opsRejectedRefresh: "رُفض الإجراء وتعذّر تحديث الطلب. حدّثه قبل المحاولة.",
   opsTitle: "إدارة السائق",
   opsOrderAction: "السائق المعين لهذا الطلب",
   opsRemoveOnly: "إزالة السائق تخص هذا الطلب فقط؛ لا تعطل حسابه ولا تلغي الطلب أو تسترد الدفع.",
@@ -303,14 +297,11 @@ export const towTruckAr = {
     "توجد عملية تعيين أو نتيجة سابقة لم تُحسم. تحقّق من نتيجتها قبل إجراء تغيير آخر.",
   opsRemoveTitle: "إزالة السائق من الطلب؟",
   opsRemovePaidTitle: "إزالة السائق من طلب مدفوع؟",
-  opsRemoveHint:
-    "سيُزال السائق من هذا الطلب فقط. لن يُلغى الطلب ولن يتغير السعر، ويعود الطلب بانتظار سائق.",
-  opsRemovePaidHint:
-    "هذا الطلب مدفوع. إزالة السائق لا تلغي الطلب ولا تسترد المبلغ، وستحتاج لإسناد سائق آخر لإكماله.",
-  opsRemoveUnknownHint:
-    "حالة الدفع غير مؤكدة وقد يكون الطلب مدفوعًا. إزالة السائق لا تلغي الطلب ولا تسترد المبلغ.",
-  opsRiskConfirm: "فهمت أن إزالة السائق لا تلغي الطلب ولا تسترد المبلغ.",
-  opsRiskRequired: "أكّد أنك اطلعت على تنبيه الدفع لإكمال الإزالة.",
+  opsRemoveHint: "يعود الطلب بانتظار سائق، دون إلغاء أو تغيير في السعر.",
+  opsRemovePaidHint: "الطلب مدفوع. لن يُلغى ولن يُسترد المبلغ، وستحتاج لإسناد سائق آخر.",
+  opsRemoveUnknownHint: "حالة الدفع غير مؤكدة. لن يُلغى الطلب ولن يُسترد أي مبلغ.",
+  opsRiskConfirm: "أفهم أن الطلب لن يُلغى ولن يُسترد المبلغ.",
+  opsRiskRequired: "أكّد اطلاعك على تنبيه الدفع لإكمال الإزالة.",
   opsPaid: "مدفوع",
   opsConfirm_remove: "تأكيد إزالة السائق",
   opsConfirm_activate: "تأكيد تفعيل الحساب",
@@ -340,42 +331,31 @@ export const towTruckAr = {
   opsCancel: "إلغاء",
   opsChecking: "جارٍ التحقق من آخر بيانات الطلب…",
   opsSending: "جارٍ التنفيذ…",
-  opsSuccess_remove:
-    "أُزيل السائق من الطلب وأصبح الطلب بانتظار سائق. يمكنك الآن اختيار سائق جديد. لم يُلغَ الطلب ولم يتغير السعر.",
+  opsSuccess_remove: "أُزيل السائق. الطلب الآن بانتظار سائق جديد.",
   opsSuccess_activate: "تم تفعيل حساب السائق.",
   opsSuccess_deactivate: "تم تعطيل حساب السائق.",
   opsContext: "الطلب #{{order}} · حساب السائق #{{driver}}",
-  opsFinancialWarning:
-    "تغيّرت القيم المالية للطلب منذ مراجعتك. راجعها قبل المتابعة؛ لم يُنفَّذ أي تعديل مالي أو استرداد.",
-  opsChanged:
-    "تغيّرت بيانات الطلب أو السائق أو الدفع قبل التنفيذ، فلم نرسل شيئًا. راجع البيانات الجديدة ثم أكّد من جديد.",
-  opsAccountChanged:
-    "تغيّرت بيانات حساب السائق قبل التنفيذ، فلم نرسل شيئًا. حدّث الحساب ثم أكّد من جديد.",
+  opsFinancialWarning: "تغيّرت مبالغ الطلب منذ مراجعتك. لم يُنفَّذ أي استرداد.",
+  opsChanged: "تغيّرت بيانات الطلب قبل التنفيذ، فلم يُرسل شيء. راجعها وأكّد من جديد.",
+  opsAccountChanged: "تغيّر حساب السائق قبل التنفيذ، فلم يُرسل شيء. حدّثه وأكّد من جديد.",
   opsIdentity: "تعذّر التأكد من أن هذا الحساب لسائق سطحة. حدّث البيانات ثم حاول مجددًا.",
   opsForbidden: "ليست لديك صلاحية لهذا الإجراء. تواصل مع مسؤول الصلاحيات.",
-  opsAuthentication: "انتهت جلسة الدخول. سجّل الدخول مجددًا ثم تحقّق من الطلب قبل إعادة المحاولة.",
+  opsAuthentication: "انتهت الجلسة. سجّل الدخول ثم تحقّق من الطلب.",
   opsValidation: "رفض النظام البيانات المرسلة. راجع الطلب والسائق ثم حاول مجددًا.",
   opsMissing: "الطلب أو حساب السائق لم يعد متاحًا. حدّث الصفحة.",
-  opsConflict:
-    "رفض النظام الإجراء لأنه يتعارض مع حالة الطلب الحالية. حدّث الطلب وراجعه قبل المحاولة مجددًا.",
-  opsRejected:
-    "لم يُقبل الإجراء. حدّث الطلب وراجعه ثم حاول مجددًا، وإن تكرر الرفض راجع فريق الدعم برقم الطلب.",
-  opsPreflightFailed:
-    "تعذّر تحميل آخر بيانات الطلب، فلم نرسل شيئًا. تحقّق من الاتصال ثم حاول مجددًا.",
-  opsStorage:
-    "المتصفح يمنع حفظ بيانات الجلسة، فلا يمكن حماية العملية من التكرار. لا تكرر الإجراء؛ اسمح بالتخزين ثم تحقّق من الطلب.",
-  opsRecoveryMissing:
-    "توجد محاولة سابقة لم نتمكن من تأكيد نتيجتها، فأوقفنا الإجراءات لتجنّب التكرار. راجع فريق الدعم برقم الطلب.",
+  opsConflict: "رُفض الإجراء لتعارضه مع حالة الطلب. حدّث الطلب وراجعه.",
+  opsRejected: "لم يُقبل الإجراء. حدّث الطلب وحاول مجددًا.",
+  opsPreflightFailed: "تعذّر تحميل الطلب، فلم يُرسل شيء. حاول مجددًا.",
+  opsStorage: "المتصفح يمنع التخزين. لا تكرر الإجراء؛ اسمح بالتخزين ثم تحقّق من الطلب.",
+  opsRecoveryMissing: "محاولة سابقة لم تتأكد نتيجتها، فأوقفنا الإجراءات. راجع الدعم برقم الطلب.",
   opsRefreshFailed:
-    "قُبل الإجراء لكن تعذّر تحميل الطلب بعده. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
+    "قُبل الإجراء وتعذّر تحميل الطلب. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
   opsAwaitingRead:
-    "قُبل الإجراء ولم تظهر النتيجة في الطلب بعد. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب» بعد قليل.",
-  opsUncertain: "لم تصلنا نتيجة مؤكدة للعملية. لا تعِد الإرسال؛ تحقّق من النتيجة أولًا.",
-  opsObserved:
-    "الطلب الآن بالحالة المطلوبة، لكن لا يمكن التأكد أن محاولتك هي السبب. لم نرسل أي إجراء إضافي.",
+    "قُبل الإجراء ولم تظهر النتيجة بعد. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
+  opsUncertain: "النتيجة غير مؤكدة. لا تعِد الإرسال؛ تحقّق أولًا.",
+  opsObserved: "الطلب بالحالة المطلوبة الآن، ولم نرسل أي إجراء إضافي.",
   opsDifferentDriver: "الطلب مسند الآن لسائق آخر، فلم نُزله. راجع الطلب قبل أي إجراء.",
-  opsRetryReview:
-    "لم تتأكد نتيجة المحاولة السابقة. راجع الطلب وأكّد من جديد إذا أردت إعادة المحاولة.",
+  opsRetryReview: "المحاولة السابقة غير مؤكدة. راجع الطلب وأكّد من جديد.",
   opsInitialHeld: "يوجد تغيير سائق لم تتأكد نتيجته بعد. تحقّق منه قبل إسناد سائق جديد.",
 
   title: "عمليات السطحات",
@@ -452,8 +432,8 @@ export const towTruckAr = {
   review: "بحاجة إلى مراجعة",
   checkDetails: "تحقق من بيانات الرحلة",
   nextStep: "الخطوة التالية",
-  reviewHint: "راجع بيانات الرحلة، ثم أعدّ عرض السعر واختر سائقًا للطلب الجديد المؤهل.",
-  checkHint: "توجد بيانات ناقصة أو نقاط تحتاج تحققًا. راجع التفاصيل وتواصل مع العميل عند الحاجة.",
+  reviewHint: "راجع الرحلة، ثم جهّز العرض واختر سائقًا.",
+  checkHint: "بعض البيانات ناقصة. راجعها وتواصل مع العميل عند الحاجة.",
   orderStatus: "حالة الطلب",
   statusUnknown: "حالة غير معروفة",
   code: "رمز {{code}}",
@@ -514,10 +494,12 @@ export const towTruckAr = {
   dialogHint: "تفاصيل الرحلة ومراجعة إجراءات التشغيل",
   discardPrompt: "لديك تعديلات لم تُرسل. هل تريد تجاهلها ومغادرة الطلب؟",
   keepDraft: "البقاء في الطلب",
+  leaveTitle: "مغادرة الطلب؟",
+  leaveBusyTitle: "انتظر قليلًا",
   discardDraft: "تجاهل التعديلات والمغادرة",
   dispatchTitle: "السائق وعرض السعر",
   preparePermission: "تحتاج صلاحية إدارة الطلبات لتجهيز العرض وإرساله.",
-  prepareHint: "اختر سائقًا وأدخل التكلفة والمدة، ثم راجع العرض وأكّد إرساله للعميل.",
+  prepareHint: "اختر السائق وحدّد السعر والمدة، ثم أرسل العرض.",
   prepare: "إعداد السائق وعرض السعر",
   driverStateUnknown: "تعذّر التأكد إن كان للطلب سائق. حدّث الطلب قبل تجهيز العرض.",
   localOnly: "مسودة لم تُرسل بعد. لن يتغير الطلب إلا بعد تأكيد الإرسال.",
@@ -535,7 +517,7 @@ export const towTruckAr = {
   driverRequired: "اختر سائقًا حسابه مفعّل.",
   proposedCost: "تكلفة الرحلة",
   costHelp: "المبلغ بالريال السعودي، والحد الأدنى 0.01.",
-  costInvalid: "اكتب المبلغ بالأرقام فقط، ويمكنك استخدام نقطة عشرية (مثل 250.50).",
+  costInvalid: "اكتب المبلغ بالأرقام، مثل 250.50.",
   proposedDuration: "المدة التقديرية",
   durationExample: "مثلًا: 30 دقيقة",
   reviewDraft: "مراجعة العرض",
@@ -543,8 +525,7 @@ export const towTruckAr = {
   editDraft: "تعديل العرض",
   requestChanged: "تغيّرت بيانات الطلب قبل الإرسال. راجع العرض ثم أكّد من جديد.",
   driverChanged: "تغيّرت بيانات السائق المختار. حدّث القائمة واختر السائق من جديد.",
-  reviewFailed:
-    "تعذّر تحميل آخر بيانات الطلب والسائق، فلم نرسل العرض. بياناتك محفوظة؛ حاول مجددًا.",
+  reviewFailed: "تعذّر تحميل آخر البيانات، فلم يُرسل العرض. حاول مجددًا.",
   reviewNeedsFresh: "حدّث الطلب أولًا ثم راجع العرض. بياناتك محفوظة.",
   assignDriver: "تعيين السائق وإرسال العرض",
   reassignDriver: "تغيير سائق السطحة",
@@ -552,47 +533,40 @@ export const towTruckAr = {
   initialOnly: "مراجعة إسناد السائق",
   initialReady:
     "الطلب بانتظار المعالجة دون سائق. راجع الإسناد حسب نوع الخدمة؛ لا يُحصّل الدفع هنا.",
-  initialNeedsUnassigned:
-    "للطلب سائق حاليًا. لتغييره أزِل السائق الحالي أولًا ثم اختر سائقًا جديدًا.",
-  initialNeedsWaiting:
-    "لا يمكن إسناد سائق في حالة الطلب الحالية؛ الإسناد متاح للطلبات قيد الانتظار فقط.",
-  initialPaymentBlocked: "حالة الدفع لهذا الطلب لا تسمح بإرسال عرض جديد. لم يتغير أي مبلغ.",
+  initialNeedsUnassigned: "للطلب سائق حاليًا. أزِله أولًا لاختيار سائق آخر.",
+  initialNeedsWaiting: "الإسناد متاح للطلبات قيد الانتظار فقط.",
+  initialPaymentBlocked: "حالة الدفع لا تسمح بإرسال عرض جديد.",
   confirmInitial: "تأكيد السائق وعرض السعر",
   confirmInitialHint:
     "راجع السائق ونوع الخدمة قبل التأكيد. بين المدن يرسل هوية السائق فقط؛ داخل المدينة يرسل عرض التكلفة والمدة. لا يتم تحصيل الدفع هنا.",
   paymentPending: "بانتظار دفع العميل",
-  pendingCustomerHint: "عرض السعر بانتظار دفع العميل عبر تطبيقه. لا يوجد إجراء لتحصيل الدفع هنا.",
+  pendingCustomerHint: "العرض بانتظار دفع العميل من التطبيق.",
   assignmentChecking: "جارٍ التحقق من آخر بيانات الطلب والسائق…",
   assignmentSending: "جارٍ إرسال العرض…",
   assignmentSuccess: "أُرسل العرض للعميل وتم إسناد السائق.",
   sentQuote: "تكلفة العرض المرسل: {{cost}} · المدة: {{duration}}",
   assignmentAwaitingRead:
-    "قُبل العرض ولم يظهر السائق في الطلب بعد. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب» بعد قليل.",
+    "قُبل العرض ولم يظهر السائق بعد. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
   assignmentUncertain: "لم تصلنا نتيجة مؤكدة للإرسال. لا تعِد الإرسال؛ تحقّق من نتيجة الطلب أولًا.",
   assignmentRetryReview:
     "لم يُسند سائق للطلب بعد، ولم تتأكد نتيجة المحاولة السابقة. راجع العرض وأرسله من جديد إذا أردت.",
   assignmentObserved: "الطلب مسند الآن لسائق. لن نكرر الإرسال؛ راجع تفاصيل الطلب.",
   assignmentForbidden: "ليست لديك صلاحية لهذا الإجراء. تواصل مع مسؤول الصلاحيات.",
-  assignmentConflict:
-    "رفض النظام العرض لأنه يتعارض مع حالة الطلب الحالية. حدّث الطلب وراجع العرض قبل المحاولة مجددًا.",
+  assignmentConflict: "رُفض العرض لتعارضه مع حالة الطلب. حدّث الطلب وراجعه.",
   assignmentMissing: "الطلب أو السائق المختار لم يعد متاحًا. حدّث الطلب وقائمة السائقين.",
   assignmentValidation: "بعض بيانات العرض غير صحيحة. راجع السائق والسعر والمدة ثم أرسل من جديد.",
-  assignmentStorage:
-    "المتصفح يمنع حفظ بيانات الجلسة، فلا يمكن حماية الإرسال من التكرار. اسمح بالتخزين ثم تحقّق من الطلب.",
+  assignmentStorage: "المتصفح يمنع التخزين. اسمح بالتخزين ثم تحقّق من الطلب.",
   assignmentStay: "العملية جارية. انتظر اكتمالها قبل مغادرة الطلب.",
   checkOutcome: "التحقق من نتيجة الطلب",
   dismissLock: "إلغاء القفل والمتابعة",
   assignmentBusyPrevious: "السائق السابق كان مشغولًا. راجع العرض مع السائق الجديد ثم أرسله.",
   assignmentRejectedTitle: "تعذّر إسناد السائق",
   assignmentDriverBusy: "السائق المختار مشغول بطلب آخر. اختر سائقًا آخر ثم أرسل العرض.",
-  assignmentAuthentication:
-    "انتهت جلسة الدخول. سجّل الدخول مجددًا ثم افتح الطلب وتحقّق منه قبل إعادة الإرسال.",
-  assignmentInvalidRequest:
-    "رفض النظام بيانات العرض. راجع السائق والسعر والمدة، وإن تكرر الرفض راجع فريق الدعم برقم الطلب.",
-  assignmentRejected:
-    "لم يُقبل العرض. حدّث الطلب وراجع العرض ثم حاول مجددًا، وإن تكرر الرفض راجع فريق الدعم برقم الطلب.",
+  assignmentAuthentication: "انتهت الجلسة. سجّل الدخول ثم تحقّق من الطلب قبل الإرسال.",
+  assignmentInvalidRequest: "بيانات العرض غير مقبولة. راجع السائق والسعر والمدة.",
+  assignmentRejected: "لم يُقبل العرض. حدّث الطلب وحاول مجددًا.",
   assignmentRefreshFailed:
-    "قُبل العرض لكن تعذّر تحميل الطلب بعده. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
+    "قُبل العرض وتعذّر تحميل الطلب. لا تعِد الإرسال؛ اضغط «التحقق من نتيجة الطلب».",
   draftPreserved: "السعر والمدة محفوظان. أي تعديل يحتاج تأكيدًا جديدًا قبل الإرسال.",
   quoteChanged: "تغيّر العرض بعد مراجعتك. راجع القيم الجديدة ثم أكّد الإرسال.",
   reviewRequired: "أكّد العرض من جديد بعد أي تعديل.",
@@ -634,7 +608,7 @@ export const towTruckAr = {
   additionalInfo: "الملاحظات والمرفقات الإضافية",
   noOrderSelected: "لم يتم تحديد أي طلب",
   orderNotFound: "الطلب غير موجود",
-  orderNotFoundDesc: "تعذر العثور على بيانات هذا الطلب أو أن معرّف الطلب غير صالح.",
+  orderNotFoundDesc: "لم نجد هذا الطلب، أو أن رابطه غير صحيح.",
   quickPreview: "معاينة سريعة",
   closePreview: "إغلاق المعاينة",
   pickupCoordinates: "إحداثيات الانطلاق",
@@ -652,16 +626,13 @@ export const towTruckAr = {
   cancelReviewAgain: "أغلق النافذة وراجع الطلب قبل محاولة الإلغاء من جديد.",
   cancelAcknowledged: "استُلم طلب الإلغاء ولم يظهر الطلب ملغى بعد.",
   cancelReadFailed: "تعذّر تحميل حالة الطلب. لا تعِد الإلغاء حتى تتأكد من النتيجة.",
-  cancelStorage:
-    "المتصفح يمنع حفظ بيانات الجلسة، فلا يمكن حماية الإلغاء من التكرار. لا تعِد الإلغاء؛ تحقّق من النتيجة أو راجع فريق الدعم.",
+  cancelStorage: "المتصفح يمنع التخزين. لا تعِد الإلغاء؛ تحقّق من النتيجة.",
   cancelReviewFailed: "تعذّر تحميل آخر بيانات الطلب، فلم نرسل الإلغاء. أغلق النافذة وحاول مجددًا.",
-  cancelReviewChanged:
-    "تغيّرت بيانات الطلب قبل الإلغاء، فلم نرسله. أغلق النافذة وراجع الطلب ثم حاول من جديد.",
-  cancelOperationConflict:
-    "توجد عملية أخرى على الطلب لم تكتمل، أو تغيّرت صلاحيتك. لم نرسل الإلغاء.",
+  cancelReviewChanged: "تغيّر الطلب قبل الإلغاء، فلم يُرسل. راجعه وحاول من جديد.",
+  cancelOperationConflict: "توجد عملية أخرى لم تكتمل، فلم يُرسل الإلغاء.",
   cancelOrder: "إلغاء الطلب",
   cancelOrderTitle: "إلغاء طلب السطحة",
-  cancelOrderDescription: "سيُلغى الطلب رقم {{orderNumber}}. اقرأ التنبيهات التالية قبل التأكيد.",
+  cancelOrderDescription: "سيُلغى الطلب {{orderNumber}} ولا يمكن التراجع.",
   operationalWarning: "قبل الإلغاء",
   cancelOrderScopeNotice: "يُلغى الطلب بالكامل، وليس السائق فقط.",
   cancelOrderTripNotice: "إذا كان السائق في الطريق، تواصل معه لإيقاف الرحلة.",
@@ -680,8 +651,7 @@ export const towTruckAr = {
   cancelForbidden: "ليست لديك صلاحية لإلغاء هذا الطلب.",
   cancelValidation: "رفض النظام طلب الإلغاء. حدّث الطلب ثم حاول مجددًا.",
   cancelUncertain: "لم تتأكد نتيجة الإلغاء. لا تعِد المحاولة؛ تحقّق من النتيجة أولًا.",
-  cancelUncertainHint:
-    "إغلاق النافذة لا يوقف المحاولة. إذا لم يظهر الطلب «ملغى» بعد التحقق، راجع فريق الدعم برقم الطلب ولا تعِد الإلغاء.",
+  cancelUncertainHint: "إغلاق النافذة لا يوقف المحاولة. لا تعِد الإلغاء؛ تحقّق من النتيجة.",
   cancelReconcile: "التحقق من نتيجة الإلغاء",
   cancelChecking: "جارٍ التحقق من حالة الطلب…",
   orderCancelledHint: "الطلب ملغى، فلا يمكن إسناد سائق أو تنفيذ أي إجراء عليه.",
@@ -705,8 +675,7 @@ export const towTruckAr = {
   adminDurationSummaryDesc: "تقدير إداري مطلوب للإسناد",
   assignmentPaidInterCityBlocked:
     "إسناد سائق لطلب مدفوع بين المدن متوقف مؤقتًا حتى يؤكد فريق النظام طريقة التعامل المالي معه.",
-  assignmentPaidIntraCityBlocked:
-    "الطلب مدفوع وبدون سائق. الإسناد داخل المدينة يرسل سعرًا جديدًا، ولن نرسله على طلب مدفوع حتى يؤكد فريق النظام طريقة التعامل معه.",
+  assignmentPaidIntraCityBlocked: "الطلب مدفوع وبدون سائق. لا يمكن إرسال سعر جديد عليه حاليًا.",
   assignmentPaidInterCityBlockedDetail:
     "الطلب مدفوع بالكامل، والإسناد متوقف مؤقتًا لحماية المبالغ المسجلة من أي تعديل.",
   intercityFixedPriceNoticeTitle: "تسعير مسار محدد مسبقاً (بين المدن)",
@@ -746,10 +715,10 @@ export const towTruckAr = {
 
   // Corridor Explorer (Phase 2C.2)
   corridorsExplorerTitle: "ممرات النقل المعتمدة",
-  corridorsExplorerSubtitle: "استعراض مسارات النقل والتسعيرات المرجعية المعتمدة بين المدن",
+  corridorsExplorerSubtitle: "المسارات المعتمدة بين المدن وأسعارها المرجعية.",
   corridorsAriaLabel: "ممرات النقل بين المدن",
   corridorAll: "جميع الممرات",
-  corridorAllDesc: "استعراض ممرات النقل المعتمدة والتسعيرات المرجعية في النظام",
+  corridorAllDesc: "كل المسارات المعتمدة وأسعارها المرجعية.",
   searchCorridorsPlaceholder: "البحث في ممرات النقل بالمدينة...",
   searchCorridorsAriaLabel: "البحث في ممرات النقل المعتمدة",
   clearCorridorSearch: "مسح بحث الممرات",
@@ -764,12 +733,10 @@ export const towTruckAr = {
   // Selected Corridor Context (Phase 2C.2)
   selectedCorridorTitle: "بيانات الممر المحدد",
   referenceTariff: "التسعيرة المرجعية للمسار",
-  referenceTariffNote:
-    "تسعيرة مرجعية معتمدة لمسار النقل؛ المبالغ المسجلة في الطلبات مستقلة وترتبط بتفاصيل كل طلب.",
+  referenceTariffNote: "سعر مرجعي للمسار. سعر كل طلب يُحفظ مستقلًا.",
   corridorInspectionBadge: "معاينة مرجعية",
-  corridorInspectionNotice:
-    "معاينة مرجعية لبيانات المسار؛ قائمة الطلبات أدناه تعرض طلبات النقل بين المدن دون تصفية حسب المسار.",
-  corridorDirectionalNotice: "مسار اتجاهي محدد: حركة النقل من نقطة الانطلاق إلى نقطة الوصول حصراً.",
+  corridorInspectionNotice: "للاطلاع فقط؛ قائمة الطلبات لا تُصفّى حسب المسار.",
+  corridorDirectionalNotice: "المسار باتجاه واحد: من مدينة الانطلاق إلى الوجهة.",
   clearCorridorSelection: "إلغاء تحديد الممر",
   manageCorridorInReference: "إدارة المسار في البيانات المرجعية",
   corridorReferenceId: "معرّف المرجع",
@@ -782,11 +749,9 @@ export const towTruckAr = {
   viewNetwork: "عرض شبكة النقل",
   viewNetworkAriaLabel: "عرض المخطط العام لشبكة ممرات النقل بين المدن",
   networkModalTitle: "شبكة مسارات النقل بين المدن",
-  networkModalDesc:
-    "نظرة عامة على ممرات النقل المعتمدة والربط التشغيلي بين المدن والأسعار المرجعية",
+  networkModalDesc: "المسارات المعتمدة بين المدن وأسعارها المرجعية.",
   networkSchematicNoticeTitle: "نظرة عامة على شبكة المسارات",
-  networkSchematicNotice:
-    "مخطط عام يوضح ممرات النقل المعتمدة والربط التشغيلي بين المدن والتسعيرات المرجعية للخدمة.",
+  networkSchematicNotice: "مخطط توضيحي للمسارات المعتمدة بين المدن وأسعارها المرجعية.",
   networkActiveCorridorsCount: "ممرات النقل النشطة ({{count}})",
   networkOriginCitiesCount: "مدن الانطلاق المعتمدة ({{count}})",
   networkDestinationCitiesCount: "مدن الوصول المعتمدة ({{count}})",
@@ -894,19 +859,15 @@ export const towTruckEn: typeof towTruckAr = {
   wsStage_cancelled: "Cancelled",
   wsStage_unknown: "Driver state unconfirmed",
   wsStageText_prepare: "Set the price and transport time, then choose a driver to send the offer.",
-  wsStageText_awaitingPayment:
-    "The offer was sent to the customer. They can pay or cancel the request.",
-  wsStageText_paymentFailed: "Payment failed. The customer can retry or cancel the request.",
-  wsStageText_paymentUnverified:
-    "The server has not confirmed the payment result. Refresh later and do not rely on the amount alone.",
-  wsStageText_paid: "Payment confirmed and invoice issued. The driver received the job.",
+  wsStageText_awaitingPayment: "The offer was sent and is awaiting payment.",
+  wsStageText_paymentFailed: "Payment failed. The customer can try again.",
+  wsStageText_paymentUnverified: "Payment result isn't confirmed. Refresh later.",
+  wsStageText_paid: "Paid. The driver has received the job.",
   wsStageText_refunded: "The order amount was refunded. Review the order before any action.",
-  wsStageText_inTransit:
-    "The driver started the trip. The order stays active until the vehicle is delivered.",
+  wsStageText_inTransit: "The driver is on the way to deliver the vehicle.",
   wsStageText_completed: "The vehicle was delivered and the transport request is complete.",
   wsStageText_cancelled: "The order was cancelled. The offer is closed and nothing is required.",
-  wsStageText_unknown:
-    "The driver data on this order could not be verified. Refresh and try again.",
+  wsStageText_unknown: "Couldn't verify the request's driver. Refresh the request.",
   wsOfferTitle: "Prepare offer",
   wsFollowUpTitle: "Order follow-up",
   wsActionRequired: "Action required",
@@ -931,9 +892,9 @@ export const towTruckEn: typeof towTruckAr = {
   wsSendOffer: "Send offer to customer",
   wsConfirmTitle: "Confirm sending the offer",
   wsConfirmHintIntra:
-    "The customer receives the offer at this price and time; the driver gets the job after payment is confirmed.",
+    "The customer gets this price and time; the driver gets the job after payment.",
   wsConfirmHintInter:
-    "The customer receives the offer at the fixed route price; the driver gets the job after payment is confirmed.",
+    "The customer gets the fixed route price; the driver gets the job after payment.",
   wsConfirmSend: "Confirm and send offer",
   wsOrder: "Order",
   wsDriverLineAwaitingPayment: "Selected for this order · awaiting payment",
@@ -970,16 +931,14 @@ export const towTruckEn: typeof towTruckAr = {
   wsMapTitle: "Addresses on the map",
   wsMapHint: "Pickup (A), drop-off (B) and the driving route between them.",
   wsMapHintIntercity: "Origin (A), destination (B) and the driving route between the cities.",
-  wsMapNoCoordinates:
-    "This order has no valid pickup and drop-off coordinates, so the route cannot be drawn.",
+  wsMapNoCoordinates: "No valid coordinates to draw the route.",
   wsMapLoading: "Loading map…",
   wsMapRoute: "Driving distance: {{distance}} · approx. time: {{duration}}",
   wsMapApprox: "Approximate distance (straight line): {{km}} km",
-  wsMapStraight:
-    "The driving route could not be drawn; the dashed line is an approximate straight distance: {{km}} km",
+  wsMapStraight: "Couldn't draw the route. Approximate straight distance: {{km}} km",
   wsOpenInGoogleMaps: "Open in Google Maps",
   wsPickerTitle: "Choose the driver for this order",
-  wsPickerHint: "Choose the driver for the offer. They get the job after payment is confirmed.",
+  wsPickerHint: "The driver gets the job after the customer pays.",
   wsPickerSelected: "Selected driver: {{name}}",
   wsPickerNone: "No driver selected yet",
   wsPickerConfirm: "Confirm driver",
@@ -1076,10 +1035,8 @@ export const towTruckEn: typeof towTruckAr = {
     "Recorded order values; addresses and coordinates do not establish verified pickup locations.",
   p4rCurrentDriver: "Recorded driver",
   p4rCityNotVerified: "City name unavailable; a recorded address is not a substitute",
-  p4rStaleWarning:
-    "The data shown may be out of date. Refresh the request before taking any action.",
-  p4rTripEvidenceWarning:
-    "Route or vehicle details are incomplete. Review them on the request page before acting.",
+  p4rStaleWarning: "Data may be outdated. Refresh before acting.",
+  p4rTripEvidenceWarning: "Route or vehicle details are incomplete.",
   p4rMissingCorridorWarning:
     "Corridor city names are incomplete. Review recorded addresses separately, without inferring city names.",
   p4rPaidIntercityWarning:
@@ -1101,14 +1058,10 @@ export const towTruckEn: typeof towTruckAr = {
   p3rReadOnly: "Quick preview · view only",
   p3rReviewGuidance: "To act, open the request page; this preview is view only.",
   p3rRestrictions: "Needs your attention",
-  p3rPaymentUnknown:
-    "Payment status is unconfirmed. Don't rely on the amount alone to tell whether it was paid.",
-  p3rDriverLock:
-    "You have a driver change on this request whose result isn't confirmed yet. Open the request and check it.",
-  p3rAssignmentLock:
-    "You have a driver assignment on this request whose result isn't confirmed yet. Open the request and check it.",
-  p3rCancellationLock:
-    "You have a cancellation on this request whose result isn't confirmed yet. Open the request and check it.",
+  p3rPaymentUnknown: "Payment status isn't confirmed.",
+  p3rDriverLock: "A driver change isn't confirmed yet. Open the request to check.",
+  p3rAssignmentLock: "A driver assignment isn't confirmed yet. Open the request to check.",
+  p3rCancellationLock: "A cancellation isn't confirmed yet. Open the request to check.",
 
   p4SupportingInformation: "Additional information and attachments",
   p4CloseAttachments: "Close attachments",
@@ -1163,25 +1116,23 @@ export const towTruckEn: typeof towTruckAr = {
     "The driver was removed and the request is waiting for a new one. Choose a driver and confirm the assignment. Payment details did not change.",
   r2ReplacementSuccess: "The replacement driver is assigned, confirmed from the request data.",
   r2UncertainFinality:
-    "The previous operation's result isn't confirmed yet, so sending is paused. Check the result; if it stays unclear, contact support with the request number.",
+    "The previous operation isn't confirmed, so sending is paused. Check it first.",
   r2RemovalUnverified:
     "We couldn't confirm the previous driver's removal, so replacement is paused. Check the request or contact support before a new action.",
   r2LocalEligibilityUnverified:
     "IntraCity assignment is paused for this request: we can't confirm it's a new request that was never assigned. Contact support with the request number.",
   r2LocalCostUnverified:
     "IntraCity replacement is paused: the original offer amount is unavailable and we won't send a new price. Contact support to confirm the amount.",
-  r2FinancialChanged:
-    "Payment, amount or route details changed since your review. Review the request again before continuing.",
-  r2ServiceUnverified:
-    "The service type (IntraCity or InterCity) is unclear on this request, so assignment is paused. Review the request details.",
+  r2FinancialChanged: "Payment, amount or route changed. Review the request again.",
+  r2ServiceUnverified: "The service type is unclear, so assignment is paused.",
   r2SameDriver: "Choose a driver other than the one removed from this request.",
   r2RemovalReadyOnly:
     "Driver removal is available only for an assigned Ready order. Other stages require operational review.",
 
   opsMutationConflict:
-    "This action isn't possible right now: the request status doesn't allow it or another operation hasn't finished. Check the request first.",
+    "This action isn't possible now. Another operation is running or the status doesn't allow it.",
   opsRejectedRefresh:
-    "The action was rejected and we couldn't refresh the request afterwards. Refresh it before trying again.",
+    "The action was rejected and the request couldn't refresh. Refresh before retrying.",
   opsTitle: "Driver management",
   opsOrderAction: "This request’s assigned driver",
   opsRemoveOnly:
@@ -1199,14 +1150,12 @@ export const towTruckEn: typeof towTruckAr = {
   opsRemoveTitle: "Remove the driver from this request?",
   opsRemovePaidTitle: "Remove the driver from a paid request?",
   opsRemoveHint:
-    "The driver is removed from this request only. The request isn't cancelled, the price doesn't change, and it goes back to waiting for a driver.",
+    "The request goes back to waiting for a driver. It isn't cancelled and the price stays.",
   opsRemovePaidHint:
-    "This request is paid. Removing the driver doesn't cancel it or refund the amount, and you'll need to assign another driver to complete it.",
-  opsRemoveUnknownHint:
-    "Payment status is unconfirmed and the request may be paid. Removing the driver doesn't cancel the request or refund the amount.",
-  opsRiskConfirm:
-    "I understand that removing the driver doesn't cancel the request or refund the amount.",
-  opsRiskRequired: "Confirm that you've read the payment notice to complete the removal.",
+    "The request is paid. It won't be cancelled or refunded; you'll need to assign another driver.",
+  opsRemoveUnknownHint: "Payment isn't confirmed. The request won't be cancelled or refunded.",
+  opsRiskConfirm: "I understand the request won't be cancelled or refunded.",
+  opsRiskRequired: "Confirm you've read the payment notice to continue.",
   opsPaid: "Paid",
   opsConfirm_remove: "Confirm driver removal",
   opsConfirm_activate: "Confirm account activation",
@@ -1239,45 +1188,36 @@ export const towTruckEn: typeof towTruckAr = {
   opsCancel: "Cancel",
   opsChecking: "Checking the latest request data…",
   opsSending: "Working…",
-  opsSuccess_remove:
-    "The driver was removed and the request is waiting for a driver. You can choose a new driver now. The request wasn't cancelled and the price didn't change.",
+  opsSuccess_remove: "Driver removed. The request is waiting for a new driver.",
   opsSuccess_activate: "The driver account was activated.",
   opsSuccess_deactivate: "The driver account was deactivated.",
   opsContext: "Request #{{order}} · Driver account #{{driver}}",
-  opsFinancialWarning:
-    "The request's amounts changed since your review. Check them before continuing; no financial change or refund was made.",
+  opsFinancialWarning: "The request amounts changed since your review. No refund was made.",
   opsChanged:
-    "Request, driver or payment details changed before sending, so nothing was sent. Review the new details and confirm again.",
-  opsAccountChanged:
-    "The driver account changed before sending, so nothing was sent. Refresh the account and confirm again.",
+    "The request changed before sending, so nothing was sent. Review it and confirm again.",
+  opsAccountChanged: "The driver account changed, so nothing was sent. Refresh and confirm again.",
   opsIdentity: "We couldn't confirm this is a tow driver account. Refresh the data and try again.",
   opsForbidden: "You don't have permission for this action. Contact your access administrator.",
-  opsAuthentication:
-    "Your session has expired. Sign in again, then check the request before retrying.",
+  opsAuthentication: "Your session expired. Sign in, then check the request.",
   opsValidation:
     "The system rejected the data sent. Review the request and driver, then try again.",
   opsMissing: "The request or driver account is no longer available. Refresh the page.",
-  opsConflict:
-    "The system rejected the action because it conflicts with the request's current status. Refresh and review the request before retrying.",
-  opsRejected:
-    "The action wasn't accepted. Refresh and review the request, then try again; if it keeps failing, contact support with the request number.",
-  opsPreflightFailed:
-    "We couldn't load the latest request data, so nothing was sent. Check your connection and try again.",
+  opsConflict: "Rejected because it conflicts with the request status. Refresh and review it.",
+  opsRejected: "The action wasn't accepted. Refresh the request and try again.",
+  opsPreflightFailed: "Couldn't load the request, so nothing was sent. Try again.",
   opsStorage:
-    "Your browser is blocking session storage, so the action can't be protected from duplicates. Don't repeat it; allow storage, then check the request.",
+    "Your browser blocks storage. Don't repeat the action; allow storage, then check the request.",
   opsRecoveryMissing:
-    "A previous attempt couldn't be confirmed, so actions are paused to avoid duplicates. Contact support with the request number.",
+    "A previous attempt is unconfirmed, so actions are paused. Contact support with the request number.",
   opsRefreshFailed:
-    "The action was accepted but the request couldn't be reloaded. Don't resend; press “Check request outcome”.",
+    "Accepted, but the request couldn't reload. Don't resend; press “Check request outcome”.",
   opsAwaitingRead:
-    "The action was accepted but the request doesn't show the result yet. Don't resend; press “Check request outcome” shortly.",
-  opsUncertain: "We didn't receive a confirmed result. Don't resend; check the result first.",
-  opsObserved:
-    "The request now shows the expected state, but we can't confirm your attempt caused it. No further action was sent.",
+    "Accepted, but the result isn't showing yet. Don't resend; press “Check request outcome”.",
+  opsUncertain: "The result isn't confirmed. Don't resend; check first.",
+  opsObserved: "The request is now in the expected state. Nothing else was sent.",
   opsDifferentDriver:
     "The request is now assigned to a different driver, so we didn't remove them. Review the request before any action.",
-  opsRetryReview:
-    "The previous attempt's result wasn't confirmed. Review the request and confirm again if you want to retry.",
+  opsRetryReview: "The previous attempt is unconfirmed. Review and confirm again.",
   opsInitialHeld:
     "A driver change on this request isn't confirmed yet. Check it before assigning a new driver.",
 
@@ -1355,10 +1295,8 @@ export const towTruckEn: typeof towTruckAr = {
   review: "Needs review",
   checkDetails: "Check trip details",
   nextStep: "Next step",
-  reviewHint:
-    "Review the trip, then prepare a quote and select a driver for an eligible new request.",
-  checkHint:
-    "Some details are missing or locations need verification. Review the request and contact the customer if needed.",
+  reviewHint: "Review the trip, then prepare the offer and choose a driver.",
+  checkHint: "Some details are missing. Review them and contact the customer if needed.",
   orderStatus: "Order status",
   statusUnknown: "Unknown status",
   code: "Code {{code}}",
@@ -1422,10 +1360,12 @@ export const towTruckEn: typeof towTruckAr = {
   dialogHint: "Trip details and dispatch preparation",
   discardPrompt: "You have changes that weren't sent. Discard them and leave the request?",
   keepDraft: "Stay on this request",
+  leaveTitle: "Leave this request?",
+  leaveBusyTitle: "Please wait",
   discardDraft: "Discard changes and leave",
   dispatchTitle: "Driver & quotation",
   preparePermission: "You need order management permission to prepare and send an offer.",
-  prepareHint: "Choose a driver, enter cost and duration, then review and confirm the quotation.",
+  prepareHint: "Choose a driver, set the price and time, then send the offer.",
   prepare: "Prepare driver & quotation",
   driverStateUnknown:
     "We couldn't confirm whether the request has a driver. Refresh it before preparing an offer.",
@@ -1446,7 +1386,7 @@ export const towTruckEn: typeof towTruckAr = {
   driverRequired: "Choose a driver with an active account.",
   proposedCost: "Trip cost",
   costHelp: "Amount in Saudi riyals, minimum 0.01.",
-  costInvalid: "Enter the amount in digits only; a decimal point is allowed (e.g. 250.50).",
+  costInvalid: "Enter the amount in digits, e.g. 250.50.",
   proposedDuration: "Estimated duration",
   durationExample: "For example: 30 minutes",
   reviewDraft: "Review quotation",
@@ -1455,8 +1395,7 @@ export const towTruckEn: typeof towTruckAr = {
   requestChanged: "The request changed before sending. Review the offer, then confirm again.",
   driverChanged:
     "The selected driver's details changed. Refresh the list and choose the driver again.",
-  reviewFailed:
-    "We couldn't load the latest request and driver data, so the offer wasn't sent. Your entries are kept; try again.",
+  reviewFailed: "Couldn't load the latest data, so the offer wasn't sent. Try again.",
   reviewNeedsFresh: "Refresh the request first, then review the offer. Your entries are kept.",
   assignDriver: "Assign driver & send quote",
   reassignDriver: "Change tow truck driver",
@@ -1464,24 +1403,20 @@ export const towTruckEn: typeof towTruckAr = {
   initialOnly: "Review driver assignment",
   initialReady:
     "The waiting order has no driver. Review assignment using its service contract; this does not collect payment.",
-  initialNeedsUnassigned:
-    "The request already has a driver. To change it, remove the current driver first, then choose a new one.",
-  initialNeedsWaiting:
-    "A driver can't be assigned in the request's current status; assignment is only for waiting requests.",
-  initialPaymentBlocked:
-    "This request's payment status doesn't allow sending a new offer. No amount was changed.",
+  initialNeedsUnassigned: "The request has a driver. Remove them first to choose another.",
+  initialNeedsWaiting: "Assignment is only for waiting requests.",
+  initialPaymentBlocked: "The payment status doesn't allow a new offer.",
   confirmInitial: "Confirm driver & quotation",
   confirmInitialHint:
     "Review the driver and service type before confirming. InterCity sends only the driver ID; IntraCity sends cost and duration. No payment is collected here.",
   paymentPending: "Awaiting customer payment",
-  pendingCustomerHint:
-    "The quote is awaiting customer payment in their app. There is no collection action here.",
+  pendingCustomerHint: "The offer is awaiting the customer's payment in the app.",
   assignmentChecking: "Checking the latest request and driver data…",
   assignmentSending: "Sending the offer…",
   assignmentSuccess: "The offer was sent to the customer and the driver is assigned.",
   sentQuote: "Submitted quotation cost: {{cost}} · Duration: {{duration}}",
   assignmentAwaitingRead:
-    "The offer was accepted but the driver doesn't show on the request yet. Don't resend; press “Check request outcome” shortly.",
+    "Accepted, but the driver isn't showing yet. Don't resend; press “Check request outcome”.",
   assignmentUncertain:
     "We didn't receive a confirmed result for the send. Don't resend; check the request result first.",
   assignmentRetryReview:
@@ -1490,14 +1425,12 @@ export const towTruckEn: typeof towTruckAr = {
     "The request is now assigned to a driver. We won't resend; review the request details.",
   assignmentForbidden:
     "You don't have permission for this action. Contact your access administrator.",
-  assignmentConflict:
-    "The system rejected the offer because it conflicts with the request's current status. Refresh the request and review the offer before retrying.",
+  assignmentConflict: "The offer conflicts with the request status. Refresh and review it.",
   assignmentMissing:
     "The request or selected driver is no longer available. Refresh the request and driver list.",
   assignmentValidation:
     "Some offer details are invalid. Check the driver, price and duration, then send again.",
-  assignmentStorage:
-    "Your browser is blocking session storage, so sending can't be protected from duplicates. Allow storage, then check the request.",
+  assignmentStorage: "Your browser blocks storage. Allow storage, then check the request.",
   assignmentStay: "Work in progress. Wait for it to finish before leaving the request.",
   checkOutcome: "Check request outcome",
   dismissLock: "Clear lock & continue",
@@ -1507,13 +1440,11 @@ export const towTruckEn: typeof towTruckAr = {
   assignmentDriverBusy:
     "The selected driver is busy with another request. Choose another driver, then send the offer.",
   assignmentAuthentication:
-    "Your session has expired. Sign in again, then open and check the request before resending.",
-  assignmentInvalidRequest:
-    "The system rejected the offer details. Check the driver, price and duration; if it keeps failing, contact support with the request number.",
-  assignmentRejected:
-    "The offer wasn't accepted. Refresh the request, review the offer and try again; if it keeps failing, contact support with the request number.",
+    "Your session expired. Sign in, then check the request before resending.",
+  assignmentInvalidRequest: "The offer details weren't accepted. Check the driver, price and time.",
+  assignmentRejected: "The offer wasn't accepted. Refresh the request and try again.",
   assignmentRefreshFailed:
-    "The offer was accepted but the request couldn't be reloaded. Don't resend; press “Check request outcome”.",
+    "Accepted, but the request couldn't reload. Don't resend; press “Check request outcome”.",
   draftPreserved:
     "Price and duration are kept. Any change needs a new confirmation before sending.",
   quoteChanged: "The offer changed after your review. Check the new values, then confirm sending.",
@@ -1559,7 +1490,7 @@ export const towTruckEn: typeof towTruckAr = {
   additionalInfo: "Additional Notes & Attachments",
   noOrderSelected: "No order selected",
   orderNotFound: "Order not found",
-  orderNotFoundDesc: "Could not find details for this order or the order ID is invalid.",
+  orderNotFoundDesc: "We couldn't find this request, or its link is invalid.",
   quickPreview: "Quick preview",
   closePreview: "Close preview",
   pickupCoordinates: "Pickup coordinates",
@@ -1579,18 +1510,15 @@ export const towTruckEn: typeof towTruckAr = {
     "The cancellation was received but the request doesn't show as cancelled yet.",
   cancelReadFailed:
     "Couldn't load the request status. Don't cancel again until the result is confirmed.",
-  cancelStorage:
-    "Your browser is blocking session storage, so the cancellation can't be protected from duplicates. Don't cancel again; check the result or contact support.",
+  cancelStorage: "Your browser blocks storage. Don't cancel again; check the result.",
   cancelReviewFailed:
     "Couldn't load the latest request data, so the cancellation wasn't sent. Close the window and try again.",
   cancelReviewChanged:
-    "The request changed before cancelling, so nothing was sent. Close the window, review the request and try again.",
-  cancelOperationConflict:
-    "Another operation on this request hasn't finished, or your permission changed. The cancellation wasn't sent.",
+    "The request changed, so the cancellation wasn't sent. Review and try again.",
+  cancelOperationConflict: "Another operation is still running, so the cancellation wasn't sent.",
   cancelOrder: "Cancel Order",
   cancelOrderTitle: "Cancel Tow Truck Order",
-  cancelOrderDescription:
-    "Request {{orderNumber}} will be cancelled. Read the notes below before confirming.",
+  cancelOrderDescription: "Request {{orderNumber}} will be cancelled. This can't be undone.",
   operationalWarning: "Before you cancel",
   cancelOrderScopeNotice: "The whole request is cancelled, not just the driver.",
   cancelOrderTripNotice: "If the driver is on the way, contact them to stop the trip.",
@@ -1612,7 +1540,7 @@ export const towTruckEn: typeof towTruckAr = {
   cancelValidation: "The system rejected the cancellation. Refresh the request and try again.",
   cancelUncertain: "The cancellation result isn't confirmed. Don't retry; check the result first.",
   cancelUncertainHint:
-    "Closing this window doesn't stop the attempt. If the request isn't “Cancelled” after checking, contact support with the request number and don't cancel again.",
+    "Closing this window doesn't stop the attempt. Don't cancel again; check the result.",
   cancelReconcile: "Check cancellation outcome",
   cancelChecking: "Checking order status…",
   orderCancelledHint:
@@ -1640,7 +1568,7 @@ export const towTruckEn: typeof towTruckAr = {
   assignmentPaidInterCityBlocked:
     "Assigning a driver to a paid InterCity request is paused until the system team confirms how to handle the payment.",
   assignmentPaidIntraCityBlocked:
-    "The request is paid and has no driver. IntraCity assignment sends a new price, and we won't send one on a paid request until the system team confirms how to handle it.",
+    "The request is paid with no driver. A new price can't be sent on it for now.",
   assignmentPaidInterCityBlockedDetail:
     "The request is fully paid; assignment is paused to protect the recorded amounts from any change.",
   intercityFixedPriceNoticeTitle: "Predefined InterCity Route Price",
@@ -1684,11 +1612,10 @@ export const towTruckEn: typeof towTruckAr = {
 
   // Corridor Explorer (Phase 2C.2)
   corridorsExplorerTitle: "Configured Transport Corridors",
-  corridorsExplorerSubtitle:
-    "Explore city-to-city transport corridors and approved reference tariffs",
+  corridorsExplorerSubtitle: "Approved city routes and their reference prices.",
   corridorsAriaLabel: "InterCity transport corridors",
   corridorAll: "All Corridors",
-  corridorAllDesc: "Overview of configured transport corridors and reference tariffs",
+  corridorAllDesc: "All approved routes and their reference prices.",
   searchCorridorsPlaceholder: "Search corridors by city...",
   searchCorridorsAriaLabel: "Search configured transport corridors",
   clearCorridorSearch: "Clear corridor search",
@@ -1703,13 +1630,10 @@ export const towTruckEn: typeof towTruckAr = {
   // Selected Corridor Context (Phase 2C.2)
   selectedCorridorTitle: "Selected Corridor Details",
   referenceTariff: "Route Reference Tariff",
-  referenceTariffNote:
-    "Approved reference tariff for the transport corridor. Order amounts are recorded independently per request.",
+  referenceTariffNote: "Reference price for the route. Each request keeps its own price.",
   corridorInspectionBadge: "Reference Inspection",
-  corridorInspectionNotice:
-    "Reference inspection of corridor details. The order queue below displays intercity requests without route filtering.",
-  corridorDirectionalNotice:
-    "Directional corridor: transport runs strictly from departure city to arrival destination.",
+  corridorInspectionNotice: "For reference only; the request list isn't filtered by route.",
+  corridorDirectionalNotice: "One-way route: from the departure city to the destination.",
   clearCorridorSelection: "Clear corridor selection",
   manageCorridorInReference: "Manage route in Reference Data",
   corridorReferenceId: "Reference ID",
@@ -1722,11 +1646,9 @@ export const towTruckEn: typeof towTruckAr = {
   viewNetwork: "View Transport Network",
   viewNetworkAriaLabel: "View schematic overview of intercity transport network",
   networkModalTitle: "InterCity Transport Network",
-  networkModalDesc:
-    "Operational overview of configured transport corridors, city connections, and reference tariffs",
+  networkModalDesc: "Approved city routes and their reference prices.",
   networkSchematicNoticeTitle: "Route Network Overview",
-  networkSchematicNotice:
-    "Operational overview displaying configured transport corridors, city connections, and reference tariffs.",
+  networkSchematicNotice: "Illustrative map of approved city routes and their reference prices.",
   networkActiveCorridorsCount: "Active Corridors ({{count}})",
   networkOriginCitiesCount: "Departure Cities ({{count}})",
   networkDestinationCitiesCount: "Arrival Cities ({{count}})",

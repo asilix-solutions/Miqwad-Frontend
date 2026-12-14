@@ -130,14 +130,11 @@ export function TowTruckOrderWorkspace({
               variant="outline"
               size="sm"
               onClick={onRefresh}
-              disabled={isFetching || cancellation.busy}
+              loading={isFetching}
+              disabled={cancellation.busy}
               className="gap-1.5"
             >
-              <RefreshCw
-                size={14}
-                className={isFetching ? "animate-spin" : ""}
-                aria-hidden="true"
-              />
+              {!isFetching && <RefreshCw size={14} aria-hidden="true" />}
               {t("towTruck.refresh")}
             </Button>
             {!terminal && (

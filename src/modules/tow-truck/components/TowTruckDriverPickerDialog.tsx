@@ -8,7 +8,7 @@
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,43 +59,34 @@ export function TowTruckDriverPickerDialog({
       <DialogContent
         size="lg"
         dir={i18n.dir()}
-        showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-3xl"
+        className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto rounded-2xl border-0 bg-white sm:max-w-2xl"
       >
-        <div className="flex items-start justify-between gap-4">
-          <DialogHeader className="text-start sm:text-start">
-            <DialogTitle className="text-brand-blue text-xl font-bold">
+        <div className="flex items-start justify-between gap-3 pe-8">
+          <DialogHeader className="gap-2 text-start sm:text-start">
+            <DialogTitle className="text-brand-blue text-lg font-bold">
               {t("towTruck.wsPickerTitle")}
             </DialogTitle>
-            <DialogDescription className="text-ink-500 text-sm">
+            <DialogDescription className="text-ink-500 text-sm leading-relaxed">
               {t("towTruck.wsPickerHint")}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={drivers.isFetching}
-              onClick={() => void drivers.refetch()}
-              aria-label={t("towTruck.refresh")}
-              title={t("towTruck.refresh")}
-            >
-              <RefreshCw
-                size={15}
-                className={drivers.isFetching ? "animate-spin" : ""}
-                aria-hidden="true"
-              />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-w-24"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("towTruck.wsClose")}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 disabled:opacity-100"
+            disabled={drivers.isFetching}
+            aria-busy={drivers.isFetching || undefined}
+            onClick={() => void drivers.refetch()}
+            aria-label={t("towTruck.refresh")}
+            title={t("towTruck.refresh")}
+          >
+            <RefreshCw
+              size={15}
+              className={drivers.isFetching ? "animate-spin" : ""}
+              aria-hidden="true"
+            />
+          </Button>
         </div>
 
         {drivers.isPending || (drivers.isFetching && !items.length) ? (
@@ -128,7 +119,7 @@ export function TowTruckDriverPickerDialog({
             {t("towTruck.noDrivers")}
           </p>
         ) : (
-          <div role="radiogroup" aria-label={t("towTruck.wsPickerTitle")} className="space-y-3">
+          <div role="radiogroup" aria-label={t("towTruck.wsPickerTitle")} className="space-y-2.5">
             {items.map((driver) => {
               const enabled = selectable(driver);
               const isChosen = choice?.id === driver.id;
@@ -141,13 +132,25 @@ export function TowTruckDriverPickerDialog({
                   aria-checked={isChosen}
                   disabled={!enabled}
                   onClick={() => setChoice(driver)}
-                  className={`focus-visible:ring-brand-blue/25 flex w-full items-center justify-between gap-4 rounded-xl border bg-white p-4 text-start transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`focus-visible:ring-brand-blue/25 flex w-full items-center gap-3 rounded-xl border bg-white px-4 py-3.5 text-start transition-colors outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:bg-[var(--color-surface-2)] ${
                     isChosen
                       ? "border-brand-orange bg-brand-orange/[0.04] ring-brand-orange/30 ring-1"
                       : "border-ink-200 hover:border-ink-300 hover:bg-ink-50/60"
                   }`}
                 >
-                  <span className="min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
+                      isChosen
+                        ? "border-brand-orange"
+                        : enabled
+                          ? "border-ink-300"
+                          : "border-ink-200"
+                    }`}
+                  >
+                    {isChosen && <span className="bg-brand-orange size-2.5 rounded-full" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="text-brand-blue block truncate text-base font-bold">
                       {driver.fullName || t("towTruck.driverMissing")}
                     </span>
@@ -158,18 +161,19 @@ export function TowTruckDriverPickerDialog({
                       {!driver.city && !driver.phoneNumber && <bdi>#{driver.id}</bdi>}
                     </span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-4 text-xs font-bold">
-                    <span className={canSelectDriver(driver) ? "text-success-500" : "text-ink-400"}>
-                      {t(
-                        `towTruck.${current ? "wsDriverCurrent" : canSelectDriver(driver) ? "wsDriverActive" : "wsDriverInactive"}`,
-                      )}
-                    </span>
-                    {enabled && (
-                      <span className="text-brand-orange inline-flex min-w-12 items-center gap-1">
-                        {isChosen && <Check size={14} aria-hidden="true" />}
-                        {t(`towTruck.${isChosen ? "wsChosen" : "wsChoose"}`)}
-                      </span>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                      enabled
+                        ? "bg-success-50 text-[var(--tow-success-ink)]"
+                        : "bg-ink-100 text-ink-500"
+                    }`}
+                  >
+                    {t(
+                      `towTruck.${current ? "wsDriverCurrent" : canSelectDriver(driver) ? "wsDriverActive" : "wsDriverInactive"}`,
                     )}
+                  </span>
+                  <span className="sr-only">
+                    {enabled ? t(`towTruck.${isChosen ? "wsChosen" : "wsChoose"}`) : ""}
                   </span>
                 </button>
               );
@@ -211,8 +215,8 @@ export function TowTruckDriverPickerDialog({
           </nav>
         )}
 
-        <DialogFooter className="items-center gap-3 sm:justify-between">
-          <p className="text-brand-blue text-base font-bold" aria-live="polite">
+        <DialogFooter className="border-ink-100 items-center gap-3 border-t pt-4 sm:justify-between">
+          <p className="text-ink-700 text-sm font-semibold" aria-live="polite">
             {choice
               ? t("towTruck.wsPickerSelected", { name: choice.fullName || `#${choice.id}` })
               : t("towTruck.wsPickerNone")}

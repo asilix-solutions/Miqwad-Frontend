@@ -33,17 +33,12 @@
   transition-duration: 120ms;
   transition-timing-function: ease;
 }
-.tow-workspace .tow-queue-panel tbody > tr[data-order-id]:focus-within,
-.tow-workspace .tow-queue-panel .tow-ql-card:focus-within {
-  outline: 2px solid var(--tow-blue);
-  outline-offset: -4px;
+/* Mouse clicks leave no frame; keyboard users get a soft row tint, and the
+   focused control inside keeps its own focus-visible ring. */
+.tow-workspace .tow-queue-panel tbody > tr[data-order-id]:has(:focus-visible),
+.tow-workspace .tow-queue-panel .tow-ql-card:has(:focus-visible) {
+  background: color-mix(in srgb, var(--tow-blue) 4%, white);
   transition-duration: 0s;
-}
-@media (forced-colors: active) {
-  .tow-workspace .tow-queue-panel tbody > tr[data-order-id]:focus-within,
-  .tow-workspace .tow-queue-panel .tow-ql-card:focus-within {
-    outline-color: Highlight;
-  }
 }
 .tow-workbench {
   display: grid;

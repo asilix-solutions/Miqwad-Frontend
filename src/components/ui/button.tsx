@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
+import { Loader2 } from "lucide-react"
 
 import { cn } from "@shared/lib/utils"
 
@@ -45,21 +46,56 @@ function Button({
   size = "md",
   block,
   asChild = false,
+  loading = false,
+  disabled,
+  children,
+  onClick,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /**
+     * Shows a spinner, ignores clicks and keeps the button at full colour and
+     * focus so a running request reads as "working", not as "unavailable".
+     */
+    loading?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  const isLoading = loading && !asChild
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, block, className }))}
+      data-loading={isLoading || undefined}
+      aria-busy={isLoading || undefined}
+      // While loading the button stays focusable (aria-disabled, not
+      // disabled) so focus is not dropped mid-request; clicks are ignored.
+      aria-disabled={isLoading || undefined}
+      disabled={disabled && !isLoading}
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+        if (isLoading) {
+          event.preventDefault()
+          return
+        }
+        onClick?.(event)
+      }}
+      className={cn(
+        buttonVariants({ variant, size, block, className }),
+        isLoading && "cursor-wait"
+      )}
       {...props}
-    />
+    >
+      {isLoading ? (
+        <>
+          <Loader2 className="animate-spin" aria-hidden="true" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   )
 }
 

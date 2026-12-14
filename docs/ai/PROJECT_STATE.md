@@ -13,6 +13,8 @@
   (same baseline failures and first assertions; new queue-filters script passes).
   Playwright previews with mocked API (ar/en, 1440/1280/390 px). Not verified:
   live backend date filtering.
+- Follow-up the same day: dialog polish, `Button` `loading` prop, leave dialog,
+  keyboard-only row focus, shorter copy (T-14). Same validation result.
 
 ## Previous — Tow orders list + quick preview restyle, 2026-12-13
 
