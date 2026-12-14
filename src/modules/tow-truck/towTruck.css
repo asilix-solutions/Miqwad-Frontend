@@ -21,7 +21,10 @@
 .tow-workspace * {
   min-width: 0;
 }
-.tow-workspace :is(a, button, input, summary, h2, h4):focus-visible {
+/* Text fields draw their own soft focus on their field box, so they are left
+   out here; a second dark ring inside the box reads as an error. */
+.tow-workspace
+  :is(a, button, summary, h2, h4, input[type="checkbox"], input[type="radio"]):focus-visible {
   outline: 3px solid var(--tow-blue);
   outline-offset: 3px;
 }
