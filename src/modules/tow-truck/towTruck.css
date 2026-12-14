@@ -342,8 +342,12 @@
 .tow-ql-preview {
   scroll-margin-block-start: 100px;
 }
+.tow-ql-row {
+  cursor: pointer;
+}
 @media (hover: hover) and (pointer: fine) {
-  .tow-ql-table tbody tr:not([data-selected="true"]):hover {
+  .tow-ql-table tbody tr:not([data-selected="true"]):hover,
+  .tow-ql-card:not([data-selected="true"]):hover {
     background: var(--color-surface-2, #fafafc);
   }
 }

@@ -209,6 +209,9 @@ new IntraCity order. `TowTruckTable`, `TowTruckMobileList`, `TowTruckInterCityTa
 `previewLocations` were deleted with their CSS.
 
 - The next step is a link into the workspace; no mutation runs from the list.
+  Clicking anywhere else on a row/card also opens the workspace (owner, 2026-12-14);
+  the eye button keeps the quick preview, Ctrl/⌘-click opens a new tab, and text
+  selection does not navigate. Keyboard users keep the real link.
   Orders with a local operation still settling (assignment / removal / cancel
   journals) show «مراجعة الطلب».
 - Quick preview (`TowTruckQuickPreviewDrawer`, same Radix focus/close contract):
