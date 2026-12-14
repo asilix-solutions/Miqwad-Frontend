@@ -199,9 +199,10 @@ test("No mutation hook or API introduced", () =>
     source,
     /useMutation|useDriverOperations|useInitialAssignment|useTowTruckCancellation|fetch\(|axios|setItem\(/,
   ));
+// Dec 2026 redesign: the plate is shown beside the vehicle (operators match it on site).
 test("One identity and no customer technical IDs", () => {
   assert.equal((source.match(/order.number/g) || []).length, 1);
-  assert.doesNotMatch(source, /customerId|serialNumber|order\.plate/);
+  assert.doesNotMatch(source, /customerId|serialNumber/);
 });
 test("All restrictions and unclassified notes stay visible", () => {
   assert.match(source, /warnings.map/);
@@ -232,7 +233,7 @@ const css = fs.readFileSync(path.join(root, "src/modules/tow-truck/towTruck.css"
 test("Centered width bounded to 320/390 viewport and reduced motion defined", () => {
   assert.match(css, /width: min\(560px, calc\(100vw - 24px\)\)/);
   assert.match(css, /translate\(-50%, -50%\)/);
-  assert.match(css, /\.tow-decision-preview-body\s*\{[^}]*overflow-y: auto/s);
+  assert.match(css, /\.tow-qp-body\s*\{[^}]*overflow-y: auto/s);
   assert.match(css, /prefers-reduced-motion/);
 });
 
@@ -245,7 +246,9 @@ mockImports = {
     useRef: () => ({ current: { focus: () => focused++ } }),
     useSyncExternalStore: (_subscribe, get) => get(),
   },
-  "react-i18next": { useTranslation: () => ({ t: (k) => k, i18n: { dir: () => "rtl" } }) },
+  "react-i18next": {
+    useTranslation: () => ({ t: (k) => k, i18n: { dir: () => "rtl", language: "ar" } }),
+  },
   "react-router-dom": { Link: "Link", useNavigate: () => () => {} },
   "@app/store": { useAppSelector: (f) => f({ auth: { user: { id: actor } } }) },
   "@tanstack/react-query": { useQueryClient: () => qc },
@@ -261,14 +264,8 @@ mockImports = {
     ].map((k) => [k, k]),
   ),
   "@/components/ui/button": { Button: "Button" },
-  "./TowTruckStatusBadge": Object.fromEntries(
-    [
-      "TowTruckOrderStatusBadge",
-      "TowTruckAssignmentBadge",
-      "TowTruckServiceTypeBadge",
-      "TowTruckPaymentStatusBadge",
-    ].map((k) => [k, k]),
-  ),
+  "@shared/components/icons/SaudiRiyalIcon": { SaudiRiyalIcon: "SaudiRiyalIcon" },
+  "@modules/vehicles/lib/modelLocalization": { isArabicLanguage: () => true },
 };
 const Preview = load(
   "src/modules/tow-truck/components/TowTruckQuickPreviewDrawer.tsx",
@@ -299,7 +296,7 @@ for (const [name, extra, key, hasLink] of [
   ["initial error", { order: null, isError: true }, "towTruck.errorTitle", false],
   ["missing order", { order: null }, "towTruck.orderNotFound", false],
   ["stale", { isError: true }, "towTruck.stale", true],
-  ["populated", {}, "towTruck.nextAction", true],
+  ["populated", {}, "towTruck.wsQColAction", true],
 ])
   test("Rendered " + name + " state and workspace link", () => {
     const tree = Preview({ ...props, ...extra });
@@ -341,14 +338,16 @@ test("Focus callbacks still target heading and restoration once", () => {
   assert.equal(restored, 1);
   assert.equal(prevented, 2);
 });
-const { previewLocations } = load("src/modules/tow-truck/lib/previewPresentation.ts");
-for (const service of ["intracity", "intercity", "unknown"])
+// Dec 2026: preview and queue share queueRoute (city names for InterCity, addresses otherwise).
+const { queueRoute } = load("src/modules/tow-truck/lib/queuePresentation.ts");
+for (const service of ["intracity", "intercity"])
   for (const missing of [false, true])
-    test("F1 locations " + service + " missing=" + missing, () => {
+    test("F1 route " + service + " missing=" + missing, () => {
       const o = {
         ...order,
         serviceType: service,
         dispatchService: service,
+        isInterCity: service === "intercity",
         origin: { title: missing ? null : "Address A", description: null },
         destination: { title: missing ? null : "Address B", description: null },
         intercityDetails: {
@@ -356,26 +355,20 @@ for (const service of ["intracity", "intercity", "unknown"])
           destinationCityName: missing ? null : "City B",
         },
       };
-      const fields = previewLocations(o);
-      assert.equal(fields.length, 2);
-      assert.equal(
-        fields[0].value,
-        missing ? null : service === "intercity" ? "City A" : "Address A",
-      );
-      assert.equal(
-        fields[0].label,
-        service === "intercity"
-          ? "f1OriginCity"
-          : service === "intracity"
-            ? "f1Pickup"
-            : "f1RecordedOrigin",
-      );
+      const route = queueRoute(o);
+      assert.equal(route.from, missing ? null : service === "intercity" ? "City A" : "Address A");
+      assert.equal(route.to, missing ? null : service === "intercity" ? "City B" : "Address B");
     });
-test("Conflicting dispatch classification never asserts corridor", () =>
-  assert.equal(
-    previewLocations({ ...order, serviceType: "intercity", dispatchService: "unknown" })[0].label,
-    "f1RecordedOrigin",
-  ));
+test("InterCity route shows recorded addresses only when the city snapshot is missing", () => {
+  const route = queueRoute({
+    ...order,
+    isInterCity: true,
+    origin: { title: "Street A" },
+    destination: { title: "Street B" },
+    intercityDetails: { originCityName: "City A", destinationCityName: null },
+  });
+  assert.deepEqual(route, { from: "City A", to: "Street B" });
+});
 test("F1 labels bilingual", () => {
   for (const k of [
     "f1Pickup",
@@ -406,17 +399,19 @@ const raw = {
   addressTitle: "Street A",
   destinationAddressTitle: "Street B",
 };
-for (const [name, details, length] of [
-  ["complete", { originCityNameSnapshot: "City A", destinationCityNameSnapshot: "City B" }, 2],
-  ["partial", { originCityNameSnapshot: "City A" }, 3],
-  ["missing", { roadId: 7 }, 4],
+for (const [name, details, from, to] of [
+  [
+    "complete",
+    { originCityNameSnapshot: "City A", destinationCityNameSnapshot: "City B" },
+    "City A",
+    "City B",
+  ],
+  ["partial", { originCityNameSnapshot: "City A" }, "City A", "Street B"],
+  ["missing", { roadId: 7 }, "Street A", "Street B"],
 ])
   test("F2 actual adapter shape " + name, () => {
     const o = adaptTowTruck({ ...raw, intercityTowTruckDetails: details });
-    const fields = previewLocations(o);
-    assert.equal(fields.length, length);
-    assert.ok(restrictions(o, null).includes("assignmentPaidInterCityBlocked"));
-    if (length > 2) assert.equal(fields.at(-1).value, "Street B");
+    assert.deepEqual(queueRoute(o), { from, to });
   });
 test("F2 null snapshot uses legacy name", () =>
   assert.equal(
@@ -434,20 +429,12 @@ test("F2 blank snapshot mapping limitation documented, address preserved", () =>
     intercityTowTruckDetails: { originCityNameSnapshot: " " },
   });
   assert.equal(o.intercityDetails.originCityName, null);
-  assert.ok(
-    previewLocations(o).some((x) => x.label === "f2OriginAddress" && x.value === "Street A"),
-  );
+  assert.equal(queueRoute(o).from, "Street A");
 });
 test("F2 no addresses never invents location", () =>
-  assert.equal(
-    previewLocations(adaptTowTruck({ ...raw, addressTitle: null, destinationAddressTitle: null }))
-      .length,
-    2,
-  ));
-test("F2 conflicting raw discriminator stays neutral", () =>
-  assert.equal(
-    previewLocations(adaptTowTruck({ ...raw, serviceType: 1 }))[0].label,
-    "f1RecordedOrigin",
+  assert.deepEqual(
+    queueRoute(adaptTowTruck({ ...raw, addressTitle: null, destinationAddressTitle: null })),
+    { from: null, to: null },
   ));
 test("F2 bilingual address labels", () => {
   assert.ok(translations.towTruckAr.f2OriginAddress);

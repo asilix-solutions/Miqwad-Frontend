@@ -3,7 +3,16 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Tow order workspace redesign from Figma, 2026-12-13
+## Current work — Tow orders list + quick preview restyle, 2026-12-13
+
+- Follows PR #105 (workspace). See `TOW_TRUCK_KNOWN_ISSUES.md` T-13.
+- Pending owner input: dates beside each «خطوات الطلب» step — the repo Swagger
+  (Sep 2026) only has `createdAt`; waiting for a live order response body.
+- Validation: typecheck/build PASS, eslint + prettier clean on touched files, tow
+  scripts 8 PASS / 5 FAIL (same baseline). Playwright previews with mocked API
+  (ar/en, 1440 and 390 px). Not verified: live backend data.
+
+## Previous — Tow order workspace redesign from Figma, 2026-12-13
 
 - Branch delivered as patch (`/mnt/project-files/tow-order-workspace-redesign/`);
   cloud push still 403. See `TOW_TRUCK_KNOWN_ISSUES.md` T-12 for scope.

@@ -1,4 +1,8 @@
-/** Decision-first, read-only preview. The exported name preserves existing queue integration. */
+/**
+ * Quick preview of a tow order from the queue: stage, next action and the key
+ * facts, in the same visual language as the order workspace. Read-only; the
+ * only way forward is opening the order. The exported name preserves queue integration.
+ */
 import { useCallback, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -17,15 +21,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { handleOrderLinkClick, safeQueueUrl } from "../lib/queueContinuity";
 import type { TowTruckOrder } from "../lib/towTruckModel";
-import { previewRestrictions, previewLocations } from "../lib/previewPresentation";
+import { previewRestrictions } from "../lib/previewPresentation";
+import { formatSar } from "../lib/orderJourney";
+import { queueRoute, queueRowModel } from "../lib/queuePresentation";
 import { driverOperationBlocks, initialOperationBlocks } from "../lib/driverOperationGuards";
 import { cancellationBlocks } from "../lib/cancellationJournal";
-import {
-  TowTruckOrderStatusBadge,
-  TowTruckAssignmentBadge,
-  TowTruckServiceTypeBadge,
-  TowTruckPaymentStatusBadge,
-} from "./TowTruckStatusBadge";
+import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
+import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
+import { TowTruckServiceIcon } from "./TowTruckServiceIcon";
+
+/** Local operation locks: the order must be reviewed in the workspace first. */
+const LOCK_KEYS = new Set(["p3rDriverLock", "p3rAssignmentLock", "p3rCancellationLock"]);
 
 interface Props {
   open: boolean;
@@ -53,6 +59,7 @@ export function TowTruckQuickPreviewDrawer({
   onRestoreFocus,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const isAr = isArabicLanguage(i18n.language);
   const navigate = useNavigate();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const actor = useAppSelector((state) => state.auth.user?.id) ?? "";
@@ -81,20 +88,25 @@ export function TowTruckQuickPreviewDrawer({
   }, [actor, open, order, qc]);
   const warnings: string[] = JSON.parse(useSyncExternalStore(subscribe, snapshot, () => "[]"));
   const showOrder = !!order && !isLoading;
-  const pendingCustomer = order?.paymentPending && order.assignment === "assigned";
-  const showPayment =
-    order &&
-    (pendingCustomer ||
-      order.isInterCity ||
-      !order.paymentStatus ||
-      ["Failed", "Refunded"].includes(order.paymentStatus));
+  const row = order
+    ? queueRowModel(
+        order,
+        warnings.some((key) => LOCK_KEYS.has(key)),
+      )
+    : null;
+  // Before an offer exists the order has no payment yet; that is not a warning.
+  const shownWarnings =
+    row?.stage === "prepare" ? warnings.filter((key) => key !== "p3rPaymentUnknown") : warnings;
+  const route = order ? queueRoute(order) : null;
+  const vehicle = order ? ((isAr ? order.vehicleAr : order.vehicle) ?? order.vehicle) : null;
+  const hasAmount = !!order && order.total !== null && order.total > 0;
   return (
     <Dialog modal open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogPortal>
         <DialogOverlay className="tow-preview-overlay" />
         <DialogPrimitive.Content
           data-tow-preview="true"
-          className="tow-decision-preview"
+          className="tow-qp"
           dir={i18n.dir()}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -105,16 +117,27 @@ export function TowTruckQuickPreviewDrawer({
             onRestoreFocus();
           }}
         >
-          <header className="tow-decision-preview-header">
-            <div>
-              <DialogDescription>{t("towTruck.p3rReadOnly")}</DialogDescription>
-              <DialogTitle ref={titleRef} tabIndex={-1}>
-                {t("towTruck.quickPreviewTitle")} {showOrder && <bdi>{order.number}</bdi>}
+          <header className="tow-qp-header">
+            <div className="min-w-0 space-y-2">
+              <DialogDescription className="text-ink-500 text-xs">
+                {t("towTruck.wsQpEyebrow")}
+              </DialogDescription>
+              <DialogTitle
+                ref={titleRef}
+                tabIndex={-1}
+                className="text-brand-blue text-xl font-bold outline-none"
+              >
+                {t("towTruck.wsOrderTitle")} {showOrder && <bdi>{order.number}</bdi>}
               </DialogTitle>
-              {showOrder && (
-                <div className="tow-decision-preview-service">
-                  <span className="sr-only">{t("towTruck.serviceType")}: </span>
-                  <TowTruckServiceTypeBadge serviceType={order.serviceType} />
+              {showOrder && row && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="tow-ws-stage-pill tow-ql-stage" data-stage={row.stage}>
+                    {t(`towTruck.wsStage_${row.stage}`)}
+                  </span>
+                  <span className="tow-qp-service" data-service={order.dispatchService}>
+                    <TowTruckServiceIcon service={order.dispatchService} className="h-4 w-3" />
+                    {t(`towTruck.wsService_${order.dispatchService}`)}
+                  </span>
                 </div>
               )}
             </div>
@@ -122,108 +145,171 @@ export function TowTruckQuickPreviewDrawer({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11 shrink-0"
+                className="size-10 shrink-0"
                 aria-label={t("towTruck.closePreview")}
               >
                 <X aria-hidden="true" size={18} />
               </Button>
             </DialogClose>
           </header>
-          <div className="tow-decision-preview-body">
+          <div className="tow-qp-body">
             {isLoading ? (
-              <p role="status">{t("towTruck.loading")}</p>
-            ) : !order ? (
-              <div role="alert">
-                <h3>{t(isError ? "towTruck.errorTitle" : "towTruck.orderNotFound")}</h3>
-                <p>{t(isError ? "towTruck.previewReadError" : "towTruck.orderNotFoundDesc")}</p>
+              <div className="space-y-3" role="status">
+                <span className="sr-only">{t("towTruck.loading")}</span>
+                <div className="bg-ink-100 h-20 animate-pulse rounded-2xl" />
+                <div className="bg-ink-100 h-32 animate-pulse rounded-2xl" />
+              </div>
+            ) : !order || !row || !route ? (
+              <div className="tow-ws-notice" data-phase="rejected" role="alert">
+                <strong>{t(isError ? "towTruck.errorTitle" : "towTruck.orderNotFound")}</strong>
+                <span>
+                  {t(isError ? "towTruck.previewReadError" : "towTruck.orderNotFoundDesc")}
+                </span>
               </div>
             ) : (
               <>
                 {isError && (
-                  <p className="tow-decision-preview-warning" role="alert">
+                  <p className="tow-ws-notice" data-phase="blocked" role="alert">
                     {t("towTruck.stale")}
                   </p>
                 )}
-                <div className="tow-decision-preview-status">
-                  <span>
-                    <span className="sr-only">{t("towTruck.orderStatus")}: </span>
-                    <TowTruckOrderStatusBadge status={order.status} />
-                  </span>
-                  <span>
-                    <span className="sr-only">{t("towTruck.assignment")}: </span>
-                    <TowTruckAssignmentBadge
-                      assignment={order.assignment}
-                      driverName={order.driverName}
-                    />
-                  </span>
-                </div>
                 <section
-                  aria-label={t("towTruck.nextAction")}
-                  className="tow-decision-preview-guidance"
+                  className={`tow-ws-card tow-ws-action tow-qp-next ${row.tone === "action" ? "is-actionable" : ""}`}
+                  aria-labelledby="tow-qp-next-title"
                 >
-                  <h3>{t("towTruck.nextAction")}</h3>
-                  <p>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 id="tow-qp-next-title" className="text-brand-blue text-sm font-bold">
+                      {t("towTruck.wsQColAction")}
+                    </h3>
+                    {row.tone === "action" && (
+                      <span className="tow-ws-action-chip">{t("towTruck.wsActionRequired")}</span>
+                    )}
+                  </div>
+                  <p className="text-ink-900 text-sm font-bold">
+                    {t(`towTruck.wsQAction_${row.action}`)}
+                  </p>
+                  <p className="text-ink-500 text-xs leading-5">
                     {t(
-                      pendingCustomer
-                        ? "towTruck.pendingCustomerHint"
-                        : "towTruck.p3rReviewGuidance",
+                      row.stage === "prepare" && row.fixedPrice
+                        ? "towTruck.wsPrepareHintInter"
+                        : `towTruck.wsStageText_${row.stage}`,
                     )}
                   </p>
                 </section>
-                {warnings.length > 0 && (
+                {shownWarnings.length > 0 && (
                   <ul
-                    className="tow-decision-preview-warning"
+                    className="tow-ws-notice"
+                    data-phase="blocked"
                     aria-label={t("towTruck.p3rRestrictions")}
                   >
-                    {warnings.map((key) => (
+                    {shownWarnings.map((key) => (
                       <li key={key}>{t(`towTruck.${key}`)}</li>
                     ))}
                   </ul>
                 )}
-                <dl className="tow-decision-preview-route">
-                  {previewLocations(order).map(({ label, value }) => (
-                    <div key={label}>
-                      <dt>{t(`towTruck.${label}`)}</dt>
-                      <dd>{value ?? t("towTruck.f1LocationMissing")}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {showPayment && (
-                  <div className="tow-decision-preview-payment">
-                    <span>{t("towTruck.payment")}</span>
-                    <TowTruckPaymentStatusBadge paymentStatus={order.paymentStatus} />
+                <dl className="tow-qp-facts">
+                  <div>
+                    <dt>{t(order.isInterCity ? "towTruck.f1OriginCity" : "towTruck.wsPickup")}</dt>
+                    <dd>
+                      <bdi>{route.from ?? t("towTruck.wsAddressMissing")}</bdi>
+                    </dd>
                   </div>
-                )}
+                  <div>
+                    <dt>
+                      {t(order.isInterCity ? "towTruck.f1DestinationCity" : "towTruck.wsDropoff")}
+                    </dt>
+                    <dd>
+                      <bdi>{route.to ?? t("towTruck.wsAddressMissing")}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("towTruck.wsCustomer")}</dt>
+                    <dd>
+                      <bdi>{order.customer ?? t("towTruck.wsNotAvailable")}</bdi>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("towTruck.wsVehicle")}</dt>
+                    <dd>
+                      <bdi>{vehicle ?? t("towTruck.vehicleMissing")}</bdi>
+                      {order.plate && (
+                        <span className="text-ink-500">
+                          {" · "}
+                          <bdi>{order.plate}</bdi>
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("towTruck.wsQColDriver")}</dt>
+                    <dd>
+                      {row.driver === "none" || row.driver === "unknown" ? (
+                        <span className="text-ink-500">
+                          {t(
+                            row.driver === "none"
+                              ? "towTruck.wsQNoDriver"
+                              : "towTruck.wsQDriverUnknown",
+                          )}
+                        </span>
+                      ) : (
+                        <>
+                          <bdi>{order.driverName ?? t("towTruck.wsQDriverNameMissing")}</bdi>
+                          <span className="text-ink-500">
+                            {" · "}
+                            {t(`towTruck.wsQDriver_${row.driver}`)}
+                          </span>
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("towTruck.wsQAmount")}</dt>
+                    <dd className="flex flex-wrap items-center gap-1">
+                      {hasAmount ? (
+                        <>
+                          <bdi>{formatSar(order.total)}</bdi>
+                          <SaudiRiyalIcon className="size-3.5" title="SAR" />
+                        </>
+                      ) : (
+                        <span className="text-ink-500">{t("towTruck.wsQNoAmount")}</span>
+                      )}
+                      {row.stage !== "prepare" && (
+                        <span className="text-ink-500">
+                          {" · "}
+                          {t(`towTruck.wsQPay_${row.payment}`)}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
                 {/* Free-text notes have no verified safety classification; do not silently hide them. */}
                 {order.notes && (
-                  <section className="tow-decision-preview-notes">
+                  <section className="tow-qp-notes">
                     <h3>{t("towTruck.notes")}</h3>
                     <p>{order.notes}</p>
                   </section>
                 )}
               </>
             )}
+          </div>
+          <footer className="tow-qp-footer">
             {onRefresh && !isLoading && (
               <Button
-                variant="ghost"
+                variant="outline"
                 onClick={onRefresh}
                 disabled={isRefreshing}
-                className="min-h-11"
+                className="min-h-11 gap-1.5"
               >
-                <RefreshCw size={15} aria-hidden="true" />
-                {t(
-                  isRefreshing
-                    ? "towTruck.loading"
-                    : isError || !order
-                      ? "towTruck.retry"
-                      : "towTruck.refresh",
-                )}
+                <RefreshCw
+                  size={15}
+                  className={isRefreshing ? "animate-spin" : ""}
+                  aria-hidden="true"
+                />
+                {t(isError || !order ? "towTruck.retry" : "towTruck.refresh")}
               </Button>
             )}
-          </div>
-          {showOrder && (
-            <footer className="tow-decision-preview-footer">
-              <Button asChild className="min-h-11 w-full">
+            {showOrder && (
+              <Button asChild className="min-h-11 flex-1">
                 <Link
                   to={`/admin/tow-truck/${order.id}`}
                   state={{ fromQueue: safeQueueUrl(fromQueue) ?? "/admin/tow-truck" }}
@@ -238,11 +324,11 @@ export function TowTruckQuickPreviewDrawer({
                     )
                   }
                 >
-                  {t("towTruck.openFullWorkspace")}
+                  {t("towTruck.wsQpOpen")}
                 </Link>
               </Button>
-            </footer>
-          )}
+            )}
+          </footer>
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>

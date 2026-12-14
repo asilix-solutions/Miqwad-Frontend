@@ -81,6 +81,19 @@ function load(relative) {
     if (name.endsWith("/previewPresentation"))
       return { previewRestrictions: () => [], previewLocations: () => [] };
     if (name.endsWith("/reassignment")) return { readRemovalEvidence: () => null };
+    if (name.endsWith("/queuePresentation"))
+      return {
+        queueRowModel: () => ({
+          stage: "prepare",
+          action: "prepareOffer",
+          tone: "action",
+          payment: "unknown",
+          driver: "none",
+          fixedPrice: false,
+        }),
+        queueRoute: () => ({ from: null, to: null }),
+      };
+    if (name.endsWith("/orderJourney")) return { formatSar: (value) => String(value) };
     if (name.endsWith("/driverOperationGuards"))
       return { driverOperationBlocks: () => false, initialOperationBlocks: () => false };
     if (name.endsWith("/cancellationJournal")) return { cancellationBlocks: () => false };
@@ -95,9 +108,10 @@ const Page = load("src/modules/tow-truck/pages/TowTruckOperationsPage.tsx").TowT
 const Drawer = load(
   "src/modules/tow-truck/components/TowTruckQuickPreviewDrawer.tsx",
 ).TowTruckQuickPreviewDrawer;
-const Identity = load(
-  "src/modules/tow-truck/components/TowTruckServiceIdentity.tsx",
-).TowTruckServiceIdentity;
+// Dec 2026: the row's details entry is the «الإجراء التالي» link of TowTruckQueueList.
+const ActionLink = load(
+  "src/modules/tow-truck/components/TowTruckQueueList.tsx",
+).TowTruckQueueActionLink;
 const nodes = (tree) =>
   Array.isArray(tree)
     ? tree.flatMap(nodes)
@@ -340,7 +354,11 @@ global.window = {
     assert.equal(navigateCalls[1][1].state.towQueueReturn.scrollY, 740);
   });
   test("identity details entry preserves details-control origin", () => {
-    const link = nodes(Identity({ order, fromQueue: context.url })).find((n) => n.type === "Link");
+    const row = { action: "prepareOffer", tone: "action" };
+    const link = nodes(ActionLink({ order, row, fromQueue: context.url })).find(
+      (n) => n.type === "Link",
+    );
+    assert.equal(link.props["data-queue-control"], "details");
     navigateCalls = [];
     link.props.onClick(event({}));
     assert.equal(navigateCalls[1][1].state.towQueueReturn.control, "details");
@@ -388,9 +406,7 @@ global.window = {
     queue.data.page = 3;
     detail = { isPending: false };
     navigateCalls = [];
-    const list = nodes(Page()).find((n) =>
-      ["TowTruckTable", "TowTruckInterCityTable"].includes(n.type),
-    );
+    const list = nodes(Page()).find((n) => n.type === "TowTruckQueueList");
     list.props.onSelectOrder("84");
     test("preview open preserves service/page/search " + service, () => {
       assert.equal(navigateCalls.length, 2);

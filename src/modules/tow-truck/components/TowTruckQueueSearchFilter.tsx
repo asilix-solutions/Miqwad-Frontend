@@ -35,18 +35,22 @@ export function TowTruckQueueSearchFilter({
   };
   return (
     <form
-      className="tow-q-search-form"
+      className="tow-ql-search-form"
       role="search"
       onSubmit={submit}
-      aria-label={t("towTruck.searchTrackPlaceholder")}
+      aria-label={t("towTruck.wsQSearchPlaceholder")}
     >
-      <label htmlFor="tow-queue-search">{t("towTruck.searchTrackPlaceholder")}</label>
-      <div className="tow-q-search">
+      <label htmlFor="tow-queue-search" className="sr-only">
+        {t("towTruck.wsQSearchPlaceholder")}
+      </label>
+      <div className="tow-ql-search">
+        <Search size={18} className="tow-ql-search-icon" aria-hidden="true" />
         <input
           ref={input}
           id="tow-queue-search"
           type="search"
           dir="auto"
+          placeholder={t("towTruck.wsQSearchPlaceholder")}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           autoComplete="off"
@@ -56,12 +60,8 @@ export function TowTruckQueueSearchFilter({
             <X size={18} aria-hidden="true" />
           </button>
         )}
-        <button
-          type="submit"
-          aria-label={t("towTruck.searchButton")}
-          title={t("towTruck.searchButton")}
-        >
-          <Search size={18} aria-hidden="true" />
+        <button type="submit" className="tow-ql-search-submit">
+          {t("towTruck.searchButton")}
         </button>
       </div>
       <span className="sr-only" role="status">

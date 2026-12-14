@@ -194,6 +194,34 @@ files) and ~276 dead CSS rules were deleted.
 - Follow-up: ~120 i18n keys used only by the deleted components remain in
   `i18n.ts` (manual-edit rule); remove in a small chore PR.
 
+### T-13 Orders list and quick preview restyled to match T-12 (2026-12-13 — UI only)
+
+The queue `/admin/tow-truck{,/intracity,/intercity}` follows the Figma idea
+«قائمة طلبات السطحات / 01» (node 10555-25835, owner: "take the idea, improve it"):
+one `TowTruckQueueList` (table ≥ 860 px container, cards below) with columns
+service · order/time · route & vehicle · status/amount · driver · next step · preview.
+Row meaning comes from `lib/queuePresentation.ts` (`queueRowModel`) built on the
+same `journeyStage` as the workspace, so list, preview and workspace agree.
+The old advisory column («الإسناد متوقف — أهلية الإسناد المحلي غير مثبتة») was
+removed: it contradicted the backend-authoritative rule (§2) and showed on every
+new IntraCity order. `TowTruckTable`, `TowTruckMobileList`, `TowTruckInterCityTable`,
+`TowTruckInterCityMobileList`, `TowTruckServiceIdentity`, `TowTruckStatusBadge` and
+`previewLocations` were deleted with their CSS.
+
+- The next step is a link into the workspace; no mutation runs from the list.
+  Orders with a local operation still settling (assignment / removal / cancel
+  journals) show «مراجعة الطلب».
+- Quick preview (`TowTruckQuickPreviewDrawer`, same Radix focus/close contract):
+  stage pill, «الإجراء التالي» card (orange frame only when action is required),
+  facts list, restrictions, notes, «فتح الطلب». "Payment unknown" is not shown
+  before an offer exists. InterCity shows city names, and the recorded address
+  only when a city snapshot is missing.
+- Not built: the Figma status chips with counts (بانتظار السائق / الدفع / التنفيذ /
+  الأرشيف) and "كل المواعيد" — `GET /api/Orders` has no verified status filter or
+  per-status counts; filtering one page client-side would mislead. Needs backend.
+- Scripts: intercity-operations §14, preview-continuity and preview-redesign now
+  target the new files; baseline unchanged (8 PASS / 5 FAIL, same first failures).
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.

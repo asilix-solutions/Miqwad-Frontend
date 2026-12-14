@@ -21,38 +21,3 @@ export function previewRestrictions(order: TowTruckOrder): string[] {
   }
   return [...warnings];
 }
-
-/** Service-specific read-only fields; conflicting dispatch classification remains conservative. */
-export function previewLocations(order: TowTruckOrder) {
-  const service = order.dispatchService === "unknown" ? "unknown" : order.serviceType;
-  if (service === "intercity") {
-    const fields = [
-      { label: "f1OriginCity", value: order.intercityDetails.originCityName },
-      { label: "f1DestinationCity", value: order.intercityDetails.destinationCityName },
-    ];
-    if (!order.intercityDetails.originCityName && (order.origin.title ?? order.origin.description))
-      fields.push({
-        label: "f2OriginAddress",
-        value: order.origin.title ?? order.origin.description,
-      });
-    if (
-      !order.intercityDetails.destinationCityName &&
-      (order.destination.title ?? order.destination.description)
-    )
-      fields.push({
-        label: "f2DestinationAddress",
-        value: order.destination.title ?? order.destination.description,
-      });
-    return fields;
-  }
-  return [
-    {
-      label: service === "intracity" ? "f1Pickup" : "f1RecordedOrigin",
-      value: order.origin.title ?? order.origin.description,
-    },
-    {
-      label: service === "intracity" ? "f1Dropoff" : "f1RecordedDestination",
-      value: order.destination.title ?? order.destination.description,
-    },
-  ];
-}
