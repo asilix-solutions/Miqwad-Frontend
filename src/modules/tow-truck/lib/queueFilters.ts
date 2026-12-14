@@ -1,0 +1,172 @@
+/**
+ * @file queueFilters.ts
+ * @description Tow queue filters, kept in the URL so a refresh, a shared link
+ * or Back from an order restores exactly the same list.
+ *
+ * Every filter here is applied by the backend (`GET /api/Orders`), because the
+ * list is paginated: filtering one loaded page in the browser would hide
+ * matches on other pages and make totals wrong.
+ *
+ * Supported today (live-confirmed on GET /api/Orders, see OrderFilters.tsx and
+ * BACKEND_VERIFIED_FACTS.md): `FilterBy=trackNumber`, `ServiceType`,
+ * `DateFilterBy=createdAt` + `FromDate`/`ToDate`, `SortBy=createdAt` + `SortDescending`.
+ *
+ * TODO(backend): status, payment status and "has driver" filters plus
+ * per-status counts are not supported by GET /api/Orders (Status /
+ * FilterBy=status were ignored in the Oct 2026 probe). Add them here once the
+ * backend publishes them; never filter a single page on the client.
+ */
+
+export type QueueDateRange = "all" | "today" | "7d" | "30d" | "custom";
+export type QueueSort = "newest" | "oldest";
+
+export interface QueueFilters {
+  track: string;
+  range: QueueDateRange;
+  /** Local calendar dates (yyyy-mm-dd); used only when `range === "custom"`. */
+  from: string;
+  to: string;
+  sort: QueueSort;
+}
+
+export const DATE_RANGES: readonly QueueDateRange[] = ["all", "today", "7d", "30d", "custom"];
+
+/** URL keys owned by the queue filters (page/preview are handled by the page). */
+export const QUEUE_FILTER_KEYS = ["trackNumber", "range", "from", "to", "sort"] as const;
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+export function toCalendarDate(date: Date): string {
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+function daysAgo(today: Date, days: number): string {
+  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+  return toCalendarDate(date);
+}
+
+export function readQueueFilters(params: URLSearchParams): QueueFilters {
+  const rawRange = params.get("range");
+  const range = DATE_RANGES.includes(rawRange as QueueDateRange)
+    ? (rawRange as QueueDateRange)
+    : "all";
+  const from = params.get("from") ?? "";
+  const to = params.get("to") ?? "";
+  return {
+    track: params.get("trackNumber")?.trim() ?? "",
+    range,
+    from: range === "custom" && isCalendarDate(from) ? from : "",
+    to: range === "custom" && isCalendarDate(to) ? to : "",
+    sort: params.get("sort") === "oldest" ? "oldest" : "newest",
+  };
+}
+
+/** Writes a filter change into the URL, dropping defaults and resetting to page 1. */
+export function writeQueueFilters(
+  current: URLSearchParams,
+  patch: Partial<QueueFilters>,
+): URLSearchParams {
+  const next = new URLSearchParams(current);
+  const merged = { ...readQueueFilters(current), ...patch };
+  const set = (key: string, value: string, isDefault: boolean) => {
+    if (isDefault || !value) next.delete(key);
+    else next.set(key, value);
+  };
+  set("trackNumber", merged.track.trim(), false);
+  set("range", merged.range, merged.range === "all");
+  const custom = merged.range === "custom";
+  set("from", merged.from, !custom || !isCalendarDate(merged.from));
+  set("to", merged.to, !custom || !isCalendarDate(merged.to));
+  set("sort", merged.sort, merged.sort === "newest");
+  next.delete("page");
+  return next;
+}
+
+export function clearQueueFilters(current: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(current);
+  QUEUE_FILTER_KEYS.forEach((key) => next.delete(key));
+  next.delete("page");
+  return next;
+}
+
+/** Only the filter keys, for carrying the same view across service workspaces. */
+export function pickQueueFilterParams(search: URLSearchParams | string): URLSearchParams {
+  const source = new URLSearchParams(search);
+  const next = new URLSearchParams();
+  QUEUE_FILTER_KEYS.forEach((key) => {
+    const value = source.get(key)?.trim();
+    if (value) next.set(key, value);
+  });
+  return writeQueueFilters(next, {});
+}
+
+export type QueueDateProblem = "fromAfterTo" | null;
+
+export function queueDateProblem(filters: QueueFilters): QueueDateProblem {
+  if (filters.range !== "custom" || !filters.from || !filters.to) return null;
+  return filters.from > filters.to ? "fromAfterTo" : null;
+}
+
+/** Inclusive local calendar window, or null when no date filter applies. */
+export function queueDateWindow(
+  filters: QueueFilters,
+  today: Date = new Date(),
+): { from?: string; to?: string } | null {
+  switch (filters.range) {
+    case "today":
+      return { from: toCalendarDate(today), to: toCalendarDate(today) };
+    case "7d":
+      return { from: daysAgo(today, 6), to: toCalendarDate(today) };
+    case "30d":
+      return { from: daysAgo(today, 29), to: toCalendarDate(today) };
+    case "custom":
+      if (queueDateProblem(filters) || (!filters.from && !filters.to)) return null;
+      return { from: filters.from || undefined, to: filters.to || undefined };
+    default:
+      return null;
+  }
+}
+
+export interface QueueRequestFilters {
+  filterBy?: "trackNumber";
+  filterValue?: string;
+  dateFilterBy?: "createdAt";
+  fromDate?: string;
+  toDate?: string;
+  sortDescending: boolean;
+}
+
+/** Maps URL filters to the verified GET /api/Orders parameters. */
+export function queueRequestFilters(
+  filters: QueueFilters,
+  today: Date = new Date(),
+): QueueRequestFilters {
+  const window = queueDateWindow(filters, today);
+  return {
+    filterBy: filters.track ? "trackNumber" : undefined,
+    filterValue: filters.track || undefined,
+    dateFilterBy: window ? "createdAt" : undefined,
+    // Backend dates carry no timezone; whole local days, both ends inclusive.
+    fromDate: window?.from ? `${window.from}T00:00:00` : undefined,
+    toDate: window?.to ? `${window.to}T23:59:59` : undefined,
+    sortDescending: filters.sort === "newest",
+  };
+}
+
+export function activeQueueFilterCount(filters: QueueFilters): number {
+  let count = 0;
+  if (filters.track) count += 1;
+  if (filters.range !== "all" && (filters.range !== "custom" || filters.from || filters.to))
+    count += 1;
+  if (filters.sort !== "newest") count += 1;
+  return count;
+}

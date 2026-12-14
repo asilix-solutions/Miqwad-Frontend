@@ -639,15 +639,16 @@ async function main() {
       const key = assignmentRejection(new AppError(busyMessage, "UNKNOWN", status));
       assert.ok(ar[key] && en[key], key);
     }
-    assert.equal(ar.assignmentRejectedTitle, "تعذر تعيين سائق السطحة");
-    assert.equal(en.assignmentRejectedTitle, "Unable to assign tow truck driver");
+    // Dec 2026 copy rewrite (owner request): shorter operator wording, same meaning.
+    assert.equal(ar.assignmentRejectedTitle, "تعذّر إسناد السائق");
+    assert.equal(en.assignmentRejectedTitle, "Couldn't assign the driver");
     assert.equal(
       ar.assignmentDriverBusy,
-      "السائق المحدد مشغول بطلب آخر حاليًا. اختر سائقًا آخر، ثم راجع الإسناد وأكّد إرساله.",
+      "السائق المختار مشغول بطلب آخر. اختر سائقًا آخر ثم أرسل العرض.",
     );
     assert.equal(
       en.assignmentDriverBusy,
-      "The selected driver is busy with another order. Choose another driver, review assignment, and confirm again.",
+      "The selected driver is busy with another request. Choose another driver, then send the offer.",
     );
   });
   await test("driver page validation handles role 5, boolean/numeric isActive, and empty pages", async () => {

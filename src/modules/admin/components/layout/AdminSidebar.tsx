@@ -41,6 +41,7 @@ import {
   queueNavigationSearch,
 } from "../../config/workspaceNavigation";
 import { usePermissions } from "@shared/auth/usePermissions";
+import { MiqwadLogo } from "@shared/components/brand/MiqwadLogo";
 
 interface NavItem {
   key: AdminRoute;
@@ -142,15 +143,7 @@ export function AdminSidebar({
     >
       {/* Brand Area */}
       <div className="flex h-16 items-center border-b border-[var(--color-divider)] px-6">
-        <span
-          className="text-xl font-bold"
-          style={{
-            fontFamily: "var(--font-main)",
-            color: "var(--color-brand-blue)",
-          }}
-        >
-          مقود
-        </span>
+        <MiqwadLogo />
       </div>
 
       {/* Only one contextual navigation is exposed by the active desktop/Sheet surface. */}
@@ -166,7 +159,7 @@ export function AdminSidebar({
                   ? resolveTowTruckWorkspace(location.pathname)
                   : undefined
               }
-              trackSearch={new URLSearchParams(queueSearch).get("trackNumber") ?? undefined}
+              queueSearch={queueSearch}
               onNavigate={onNavigate}
             />
           )

@@ -1,38 +1,41 @@
 /** Single service navigation, hosted by the existing contextual AdminSidebar/Sheet. */
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LayoutGrid, MapPin, Route } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { type TowTruckWorkspace, buildWorkspaceNavigationUrl } from "../lib/towTruckWorkspace";
+import { TowTruckServiceIcon } from "./TowTruckServiceIcon";
 
-const WORKSPACE_ITEMS = [
-  { workspace: "all", titleKey: "towTruck.qAllRequests", icon: LayoutGrid },
-  { workspace: "intracity", titleKey: "towTruck.navIntraCityBadge", icon: MapPin },
-  { workspace: "intercity", titleKey: "towTruck.navInterCityBadge", icon: Route },
-] as const;
+const WORKSPACE_ITEMS: readonly { workspace: TowTruckWorkspace; titleKey: string }[] = [
+  { workspace: "all", titleKey: "towTruck.qAllRequests" },
+  { workspace: "intracity", titleKey: "towTruck.navIntraCityBadge" },
+  { workspace: "intercity", titleKey: "towTruck.navInterCityBadge" },
+];
 
 interface Props {
   activeWorkspace?: TowTruckWorkspace;
-  trackSearch?: string;
+  /** Current queue query string; its filters are carried to the other workspaces. */
+  queueSearch?: string;
   onNavigate?: () => void;
 }
 
-export function TowTruckOperationsNav({ activeWorkspace, trackSearch, onNavigate }: Props) {
+export function TowTruckOperationsNav({ activeWorkspace, queueSearch, onNavigate }: Props) {
   const { t } = useTranslation();
   return (
     <nav aria-label={t("towTruck.operationsNavLabel")} className="admin-service-navigation">
-      {WORKSPACE_ITEMS.map(({ workspace, titleKey, icon: Icon }) => (
+      {WORKSPACE_ITEMS.map(({ workspace, titleKey }) => (
         <NavLink
           key={workspace}
-          to={buildWorkspaceNavigationUrl(
-            workspace,
-            trackSearch ? `trackNumber=${encodeURIComponent(trackSearch)}` : undefined,
-          )}
+          to={buildWorkspaceNavigationUrl(workspace, queueSearch)}
           end
           onClick={onNavigate}
           className="admin-service-link admin-context-link"
           aria-current={activeWorkspace === workspace ? "page" : undefined}
         >
-          <Icon size={20} aria-hidden="true" />
+          {workspace === "all" ? (
+            <LayoutGrid size={20} aria-hidden="true" />
+          ) : (
+            <TowTruckServiceIcon service={workspace} className="admin-service-pin" />
+          )}
           <span>{t(titleKey)}</span>
         </NavLink>
       ))}

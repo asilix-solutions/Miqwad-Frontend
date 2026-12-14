@@ -996,7 +996,7 @@ async function runAll() {
     assert.equal(resolveTowTruckWorkspace("/admin/tow-truck"), "all");
     assert.equal(resolveTowTruckWorkspace("/admin/tow-truck/intracity"), "intracity");
     assert.equal(resolveTowTruckWorkspace("/admin/tow-truck/intercity"), "intercity");
-    assert.ok(readPage().includes("useTowTruckQueue(page, trackSearch, numericServiceType)"));
+    assert.ok(readPage().includes("useTowTruckQueue(page, requestFilters, numericServiceType)"));
   });
 
   await test("Phase 2B.2 (3/12): Correct corridor data mapping from verified city snapshots", () => {

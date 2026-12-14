@@ -1,23 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { orderListOptions, orderDetailOptions } from "@modules/orders/hooks/useOrdersQueries";
 import { adaptTowTruck, adaptTowTruckPage } from "../lib/towTruckModel";
+import type { QueueRequestFilters } from "../lib/queueFilters";
 
 export const TOW_PAGE_SIZE = 20;
-export function useTowTruckQueue(
-  page: number,
-  trackNumber?: string,
-  serviceType?: number,
-) {
-  const trimmed = trackNumber?.trim();
+/**
+ * One page of tow orders. Every filter is applied by the backend so totals and
+ * pagination stay correct (see lib/queueFilters.ts).
+ */
+export function useTowTruckQueue(page: number, filters: QueueRequestFilters, serviceType?: number) {
   const listParams = {
     orderType: 3,
     pageNumber: page,
     pageSize: TOW_PAGE_SIZE,
     sortBy: "createdAt",
-    sortDescending: true,
-    filterBy: trimmed ? "trackNumber" : undefined,
-    filterValue: trimmed || undefined,
     serviceType,
+    ...filters,
   };
 
   return useQuery({

@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAppSelector } from "@app/store";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTowTruckDetail, useTowTruckQueue, TOW_PAGE_SIZE } from "../hooks/useTowTruckQueries";
 import { TowTruckQuickPreviewDrawer } from "../components/TowTruckQuickPreviewDrawer";
@@ -11,21 +9,30 @@ import { TowTruckQueueList } from "../components/TowTruckQueueList";
 import { TowTruckCorridorExplorer } from "../components/TowTruckCorridorExplorer";
 import { TowTruckNetworkModal } from "../components/TowTruckNetworkModal";
 import { useAvailableRoadsQuery } from "@modules/admin/hooks/useRoadsQueries";
+import { TowTruckQueueFilters } from "../components/TowTruckQueueFilters";
 import { TowTruckQueueSearchFilter } from "../components/TowTruckQueueSearchFilter";
+import { useHeldQueueOrders } from "../hooks/useHeldQueueOrders";
 import { resolveTowTruckWorkspace, workspaceToServiceType } from "../lib/towTruckWorkspace";
 import { formatTowTruckSyncTime } from "../lib/towTruckDate";
 import { readFailureMessage } from "../lib/assignmentFeedback";
-import { driverOperationKey, readDriverJournal } from "../lib/driverOperationGuards";
-import { operationLocked, type DriverOperationState } from "../lib/driverOperations";
-import { cancellationBlocks } from "../lib/cancellationJournal";
+import {
+  activeQueueFilterCount,
+  clearQueueFilters,
+  queueRequestFilters,
+  readQueueFilters,
+  writeQueueFilters,
+  type QueueFilters,
+} from "../lib/queueFilters";
 import { readQueueReturn, safeQueueUrl, restoreQueuePosition } from "../lib/queueContinuity";
 import "../towTruck.css";
 
 function Loading() {
   const { t } = useTranslation();
   return (
-    <div className="tow-empty" role="status">
-      <p>{t("towTruck.loading")}</p>
+    <div className="tow-ql-skeleton" role="status" aria-label={t("towTruck.loading")}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <span key={index} aria-hidden="true" />
+      ))}
     </div>
   );
 }
@@ -100,8 +107,10 @@ export function TowTruckOperationsPage() {
     !!previewId && /^[1-9]\d*$/.test(previewId) && Number.isSafeInteger(Number(previewId));
   const requestedPage = Number(params.get("page") ?? 1);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const trackSearch = params.get("trackNumber")?.trim() ?? "";
-  const queue = useTowTruckQueue(page, trackSearch, numericServiceType);
+  const filters = useMemo(() => readQueueFilters(params), [params]);
+  const requestFilters = useMemo(() => queueRequestFilters(filters), [filters]);
+  const filtered = activeQueueFilterCount(filters) > 0;
+  const queue = useTowTruckQueue(page, requestFilters, numericServiceType);
   const detail = useTowTruckDetail(validPreviewId ? previewId : undefined);
   const queueRef = useRef<HTMLDivElement>(null);
   const queueHeading = useRef<HTMLHeadingElement>(null);
@@ -204,14 +213,9 @@ export function TowTruckOperationsPage() {
     queueHeading.current?.focus({ preventScroll: true });
     queueRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   };
-  const handleTrackSearchSubmit = (value: string) => {
-    const next = new URLSearchParams(params);
-    if (value.trim()) next.set("trackNumber", value.trim());
-    else next.delete("trackNumber");
-    next.delete("page");
-    setParams(next);
-  };
-  const handleTrackSearchClear = () => handleTrackSearchSubmit("");
+  const changeFilters = (patch: Partial<QueueFilters>) =>
+    setParams(writeQueueFilters(params, patch));
+  const clearFilters = () => setParams(clearQueueFilters(params));
   // Never label a previous query's placeholder rows as current matches.
   const rawItems = useMemo(
     () => (hasCurrentData ? (queue.data?.items ?? []) : []),
@@ -223,44 +227,8 @@ export function TowTruckOperationsPage() {
     [previewId, validPreviewId, detail.data],
   );
 
-  const actor = useAppSelector((state) => state.auth.user?.id) ?? "";
-  const qc = useQueryClient();
-  const subscribe = useCallback((notify: () => void) => qc.getQueryCache().subscribe(notify), [qc]);
-  const heldIds = useSyncExternalStore(
-    subscribe,
-    () => {
-      if (!actor) return "";
-      const driverState =
-        qc.getQueryData<DriverOperationState>(driverOperationKey(actor)) ??
-        readDriverJournal(actor);
-      const driverLockedOrderId = operationLocked(driverState)
-        ? driverState.operation?.orderId
-        : undefined;
-      return rawItems
-        .filter((order) => {
-          if (cancellationBlocks(qc, actor, order.id)) return true;
-          if (driverLockedOrderId === order.id) return true;
-          const assignState = qc.getQueryData<{ phase: string }>([
-            "tow-truck-assignment-outcome",
-            actor,
-            order.id,
-          ]);
-          if (assignState && ["busy", "uncertain", "accepted"].includes(assignState.phase))
-            return true;
-          try {
-            return (
-              sessionStorage.getItem(`miqwad:initial-assignment:${actor}:${order.id}`) !== null
-            );
-          } catch {
-            return true;
-          }
-        })
-        .map((order) => order.id)
-        .join(",");
-    },
-    () => "",
-  );
-  const heldSet = useMemo(() => new Set(heldIds ? heldIds.split(",") : []), [heldIds]);
+  const visibleIds = useMemo(() => rawItems.map((order) => order.id), [rawItems]);
+  const heldSet = useHeldQueueOrders(visibleIds);
 
   const handleSelectOrder = (id: string) => {
     const context = {
@@ -306,33 +274,28 @@ export function TowTruckOperationsPage() {
               <h2 id="tow-queue-heading" ref={queueHeading} tabIndex={-1}>
                 {queueTitle}
               </h2>
-              <p className="tow-ql-minor">
+              <p className="tow-ql-minor" aria-live="polite">
                 {hasCurrentData && queue.data
-                  ? `${t("towTruck.wsQTotal", { total: queue.data.total })} · ${t("towTruck.qNewestFirst")}`
-                  : t("towTruck.qNewestFirst")}
+                  ? t(filtered ? "towTruck.wsQTotalFiltered" : "towTruck.wsQTotal", {
+                      total: queue.data.total,
+                    })
+                  : t("towTruck.loading")}
               </p>
             </div>
             <TowTruckQueueSearchFilter
-              trackSearchValue={trackSearch}
-              onTrackSearchSubmit={handleTrackSearchSubmit}
-              onTrackSearchClear={handleTrackSearchClear}
+              trackSearchValue={filters.track}
+              onTrackSearchSubmit={(value) => changeFilters({ track: value })}
+              onTrackSearchClear={() => changeFilters({ track: "" })}
               isSearching={queue.isFetching}
             />
           </div>
-          {trackSearch && (
-            <p className="tow-ql-search-context">
-              {t("towTruck.searchActiveNotice")} <bdi>{trackSearch}</bdi>
-            </p>
-          )}
+          <TowTruckQueueFilters filters={filters} onChange={changeFilters} onClear={clearFilters} />
           <div className="tow-queue-content" aria-busy={queue.isFetching}>
             {queue.isError && (
               <ReadError retry={refresh} stale={hasCurrentData} error={queue.error} />
             )}
-            {queue.isPlaceholderData ? (
-              <div className="tow-empty" role="status">
-                <p>{t("towTruck.qChangingResults")}</p>
-              </div>
-            ) : queue.isPending ? (
+            {queue.isPlaceholderData || queue.isPending ? (
+              // Never show the previous query's rows as matches for the new one.
               <Loading />
             ) : rawItems.length > 0 ? (
               <TowTruckQueueList
@@ -345,16 +308,16 @@ export function TowTruckOperationsPage() {
             ) : (
               !queue.isError && (
                 <div className="tow-empty" role="status">
-                  <Search size={28} aria-hidden="true" />
+                  <SearchX size={28} aria-hidden="true" />
                   <h3>
                     {t(
-                      `towTruck.${trackSearch ? "noSearchResults" : page > 1 ? "emptyPage" : workspace !== "all" ? "noServiceFilterResults" : "emptyTitle"}`,
+                      `towTruck.${filtered ? "noSearchResults" : page > 1 ? "emptyPage" : workspace !== "all" ? "noServiceFilterResults" : "emptyTitle"}`,
                     )}
                   </h3>
-                  <p>{t("towTruck.qEmptyRead")}</p>
-                  {trackSearch ? (
-                    <Button variant="outline" onClick={handleTrackSearchClear}>
-                      {t("towTruck.clearSearch")}
+                  <p>{t(filtered ? "towTruck.qEmptyFiltered" : "towTruck.qEmptyRead")}</p>
+                  {filtered ? (
+                    <Button variant="outline" onClick={clearFilters}>
+                      {t("towTruck.fltClearAll")}
                     </Button>
                   ) : page > 1 ? (
                     <Button variant="outline" onClick={() => changePage(1)}>

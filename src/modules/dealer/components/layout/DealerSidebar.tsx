@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import { MiqwadLogo } from "@shared/components/brand/MiqwadLogo";
 
 // ── Nav items ─────────────────────────────────────────────────────────────────
 
@@ -79,15 +80,7 @@ export function DealerSidebar({ open, onClose }: Props) {
     >
       {/* ── Brand header ──────────────────────────────────────────────── */}
       <div className="flex h-16 shrink-0 items-center justify-between px-6 border-b border-[var(--color-divider)]">
-        <span
-          className="text-xl font-bold"
-          style={{
-            fontFamily: "var(--font-main)",
-            color: "var(--color-brand-blue)",
-          }}
-        >
-          مقود
-        </span>
+        <MiqwadLogo />
 
         {/* Close button — mobile only */}
         <button

@@ -718,11 +718,8 @@ test("payment status resolution: 1=Pending, 2=Paid, 3=Failed, 4=Refunded; 0/null
   assert.equal(towTruckEn.paymentUnknown, "Unconfirmed");
   assert.equal(towTruckAr.opsPaid, "مدفوع");
   assert.equal(towTruckEn.opsPaid, "Paid");
-  assert.equal(towTruckAr.paymentPaidHint, "تم تأكيد دفع هذا الطلب من الخادم.");
-  assert.equal(
-    towTruckEn.paymentPaidHint,
-    "Payment for this request has been confirmed by the server.",
-  );
+  assert.equal(towTruckAr.paymentPaidHint, "تم تأكيد دفع هذا الطلب.");
+  assert.equal(towTruckEn.paymentPaidHint, "Payment for this request is confirmed.");
   assert.equal(towTruckAr.paymentFailedHint, "فشلت عملية الدفع لهذا الطلب.");
   assert.equal(towTruckEn.paymentFailedHint, "Payment for this request has failed.");
   assert.equal(towTruckAr.paymentRefundedHint, "تم استرداد مبلغ هذا الطلب.");
