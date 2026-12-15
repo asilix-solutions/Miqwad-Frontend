@@ -3,7 +3,17 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Tow queue order-status filter, 2026-12-15
+## Current work — Suppliers rate fields aligned with the backend guide, 2026-12-15
+
+- Backend confirmed `commercialRate` (null = no effective rate, 0 is a real 0%),
+  `hasCommercialRate` true/false and `suppliersWithoutCommercialRate`. All three
+  were already wired in PR #100; the only gap: the summary count matches the
+  filter only without other filters, so the "without rate" card now clears
+  search/status/balance and is shown as active only in that exact state.
+- Validation: typecheck/build PASS, eslint + prettier clean, suppliers/rates/alert
+  scripts PASS. Not verified: live backend.
+
+## Previous — Tow queue order-status filter, 2026-12-15
 
 - See `TOW_TRUCK_KNOWN_ISSUES.md` T-16. Status tabs above the date/sort filters,
   URL-backed, sent as `Status` to `GET /api/Orders` (additive change in shared
