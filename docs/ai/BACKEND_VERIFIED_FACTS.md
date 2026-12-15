@@ -1250,3 +1250,16 @@ record, then (with owner approval, test dealer only) one PUT.
   `/api/public/discounts` with `activeDiscount {name, discountAmount}`, final
   price `max(0, price - discountAmount)`; `/api/public/offers` and the `offer`
   field are deprecated.
+
+## 24. Warehouse (`/api/warehouse`) — 2026-12-15 (SWAGGER-CHECKED, NOT LIVE-PROBED)
+
+- Source: owner-provided backend guide + live Swagger
+  (`miqwad-test.runasp.net/swagger/v1/swagger.json`, fetched 2026-12-15); both agree.
+- GET only, Admin only. `/summary?DealerId&LowStockThreshold`,
+  `/stock?Search(≤100)&DealerId&ServiceId&IsActive&StockStatus&LowStockThreshold&PageNumber&PageSize(≤100)`,
+  `/dealers?Search&LowStockThreshold&PageNumber&PageSize`. Standard envelope + paged result.
+- `stockStatus` int enum 1 InStock, 2 LowStock, 3 OutOfStock. Rule: qty ≤ 0 → out;
+  1..threshold → low; above → in. Threshold default 5, range 0..1,000,000.
+- Stock rows sorted lowest quantity first; dealer rows by name (server side).
+- No warehouse table: stock = `ProviderService.Quantity`, lowered by issuing an invoice.
+

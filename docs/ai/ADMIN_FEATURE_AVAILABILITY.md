@@ -187,3 +187,9 @@ This audit does not establish replacement contracts for approvals, platform
 aggregates or settings. Their Swagger candidates require a separate live
 contract task. No new API integration, live write, browser automation,
 dependency, commit, push or merge is included. User visual QA remains required.
+
+## Addendum — Warehouse, 2026-12-15
+
+`/admin/warehouse` → `AdminWarehousePage` → `/warehouse/{summary,stock,dealers}`
+(no mock handler). Classified **LIVE** (real contract in Swagger), Admin RoleGuard,
+no permission code (none exists for warehouse). Read-only.
