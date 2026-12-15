@@ -2796,6 +2796,22 @@ const ar = {
       notSetHint: "لن تظهر منتجاتك في حسابك ولا للعملاء حتى تحدّد إدارة مقود نسبتك.",
       error: "تعذّر تحميل نسبتك حاليًا.",
     },
+    profile: {
+      subtitle: "بيانات حسابك ومنشأتك",
+      edit: "تعديل",
+      editAccountTitle: "تعديل بيانات الحساب",
+      notAdded: "غير مضاف",
+      taxRegistered: "مسجل ضريبيًا",
+      taxNotRegistered: "غير مسجل ضريبيًا",
+      shortNumber: "الرمز المختصر",
+      openMap: "عرض على الخريطة",
+      bankHint: "تُحوَّل مستحقاتك إلى هذا الحساب.",
+      copy: "نسخ {{label}}",
+      copied: "تم النسخ",
+      missingTitle: "بيانات المنشأة غير متوفرة",
+      missingHint: "لا توجد بيانات منشأة أو حساب بنكي مسجلة لهذا الحساب.",
+      loadFailed: "تعذّر تحميل بيانات المنشأة.",
+    },
     status: {
       product: {
         active: "نشط",
@@ -6458,6 +6474,22 @@ const en: typeof ar = {
       notSetHint:
         "Your products are not shown in your account or to customers until Miqwad sets your rate.",
       error: "Could not load your rate right now.",
+    },
+    profile: {
+      subtitle: "Your account and business details",
+      edit: "Edit",
+      editAccountTitle: "Edit account details",
+      notAdded: "Not added",
+      taxRegistered: "VAT registered",
+      taxNotRegistered: "Not VAT registered",
+      shortNumber: "Short address",
+      openMap: "View on map",
+      bankHint: "Your payouts are transferred to this account.",
+      copy: "Copy {{label}}",
+      copied: "Copied",
+      missingTitle: "Business details unavailable",
+      missingHint: "No business or bank details are on file for this account.",
+      loadFailed: "Could not load your business details.",
     },
     status: {
       product: {

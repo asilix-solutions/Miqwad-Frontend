@@ -14,53 +14,19 @@ export function DealerCommercialRateCard() {
   const { status, rate, isFetching, refetch } = useDealerCommercialRate();
 
   return (
-    <ProviderCard
-      interactive
-      style={{ animationDelay: "55ms" }}
-      aria-busy={status === "loading" || isFetching}
-    >
-      <div className="flex flex-wrap items-start gap-4">
-        <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)] text-[var(--color-brand-orange)]"
+    <ProviderCard as="section" className="p-5" aria-busy={status === "loading" || isFetching}>
+      <div className="flex items-center gap-2.5">
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-brand-50)] text-[var(--color-brand-orange)]"
           aria-hidden
         >
-          <Percent className="h-5 w-5" />
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-1">
-          <h2 className="text-sm font-semibold text-[var(--color-ink-body)]">
-            {t("dealer.commercialRate.title")}
-          </h2>
-          <p className="text-xs text-[var(--color-muted)]">
-            {t("dealer.commercialRate.description")}
-          </p>
-          {status === "set" && rate !== null && (
-            <p className="text-xs text-[var(--color-muted)]">
-              {t("dealerFinance.summary.currentRateHint")}
-            </p>
-          )}
-          {status === "missing" && (
-            <p className="text-xs font-medium text-[var(--color-ink-body)]">
-              {t("dealer.commercialRate.notSetHint")}
-            </p>
-          )}
-          {status === "error" && (
-            <p className="text-xs text-[var(--color-muted)]" role="status">
-              {t("dealer.commercialRate.error")}{" "}
-              <button
-                type="button"
-                onClick={refetch}
-                disabled={isFetching}
-                className="font-medium text-[var(--color-brand-orange)] hover:underline disabled:opacity-60"
-              >
-                {t("common.retry")}
-              </button>
-            </p>
-          )}
-        </div>
-
-        <div className="shrink-0 self-center">
-          {status === "loading" && <ProviderSkeleton variant="block" width={72} height={32} />}
+          <Percent className="h-4 w-4" />
+        </span>
+        <h2 className="min-w-0 flex-1 text-sm font-semibold text-[var(--color-ink-body)]">
+          {t("dealer.commercialRate.title")}
+        </h2>
+        <div className="shrink-0">
+          {status === "loading" && <ProviderSkeleton variant="block" width={64} height={28} />}
           {status === "set" && rate !== null && (
             <bdi className="text-2xl font-[var(--font-display)] font-bold text-[var(--color-ink-body)] tabular-nums">
               {formatFinancePercent(rate, i18n.language)}
@@ -70,6 +36,35 @@ export function DealerCommercialRateCard() {
             <ProviderStatusPill label={t("dealer.commercialRate.notSet")} tone="warning" />
           )}
         </div>
+      </div>
+
+      <div className="mt-3 space-y-1">
+        <p className="text-xs text-[var(--color-muted)]">
+          {t("dealer.commercialRate.description")}
+        </p>
+        {status === "set" && rate !== null && (
+          <p className="text-xs text-[var(--color-muted)]">
+            {t("dealerFinance.summary.currentRateHint")}
+          </p>
+        )}
+        {status === "missing" && (
+          <p className="text-xs font-medium text-[var(--color-ink-body)]">
+            {t("dealer.commercialRate.notSetHint")}
+          </p>
+        )}
+        {status === "error" && (
+          <p className="text-xs text-[var(--color-muted)]" role="status">
+            {t("dealer.commercialRate.error")}{" "}
+            <button
+              type="button"
+              onClick={refetch}
+              disabled={isFetching}
+              className="font-medium text-[var(--color-brand-orange)] hover:underline disabled:opacity-60"
+            >
+              {t("common.retry")}
+            </button>
+          </p>
+        )}
       </div>
     </ProviderCard>
   );
