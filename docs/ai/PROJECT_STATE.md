@@ -3,7 +3,16 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Tow center polish (filters, copy, sidebar logo), 2026-12-14
+## Current work — Tow queue order-status filter, 2026-12-15
+
+- See `TOW_TRUCK_KNOWN_ISSUES.md` T-16. Status tabs above the date/sort filters,
+  URL-backed, sent as `Status` to `GET /api/Orders` (additive change in shared
+  `ordersApi.ts`). Notice shown if the server ignores the filter.
+- Validation: typecheck/build PASS, eslint + prettier clean on touched files, tow
+  scripts: same 5 baseline failures, queue-filters and corridor PASS. Playwright
+  previews with mocked API (ar/en, 1440 and 390 px). Not verified: live backend.
+
+## Previous — Tow center polish (filters, copy, sidebar logo), 2026-12-14
 
 - See `TOW_TRUCK_KNOWN_ISSUES.md` T-14. Builds on the row-click commit (T-13).
 - Filters are server-side and URL-backed; status/payment/driver filters and counts

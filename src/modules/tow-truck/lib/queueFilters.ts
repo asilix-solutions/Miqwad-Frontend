@@ -11,17 +11,23 @@
  * BACKEND_VERIFIED_FACTS.md): `FilterBy=trackNumber`, `ServiceType`,
  * `DateFilterBy=createdAt` + `FromDate`/`ToDate`, `SortBy=createdAt` + `SortDescending`.
  *
- * TODO(backend): status, payment status and "has driver" filters plus
- * per-status counts are not supported by GET /api/Orders (Status /
- * FilterBy=status were ignored in the Oct 2026 probe). Add them here once the
- * backend publishes them; never filter a single page on the client.
+ * Order status uses the `Status` query parameter. It was ignored by the server
+ * in the Oct 2026 probe, so the page checks every filtered response and says so
+ * when rows of another status come back (`statusFilterIgnored`).
+ *
+ * TODO(backend): payment status and "has driver" filters plus per-status
+ * counts are not supported. Never filter a single page on the client.
  */
+import { orderStatusToNumber } from "@modules/orders/lib/orderEnums";
+import type { OrderStatus } from "@modules/orders/types";
 
 export type QueueDateRange = "all" | "today" | "7d" | "30d" | "custom";
 export type QueueSort = "newest" | "oldest";
+export type QueueStatus = "all" | OrderStatus;
 
 export interface QueueFilters {
   track: string;
+  status: QueueStatus;
   range: QueueDateRange;
   /** Local calendar dates (yyyy-mm-dd); used only when `range === "custom"`. */
   from: string;
@@ -30,9 +36,18 @@ export interface QueueFilters {
 }
 
 export const DATE_RANGES: readonly QueueDateRange[] = ["all", "today", "7d", "30d", "custom"];
+/** In the order a request moves through. */
+export const STATUS_FILTERS: readonly QueueStatus[] = [
+  "all",
+  "InWaiting",
+  "Ready",
+  "Shipped",
+  "Received",
+  "Canceled",
+];
 
 /** URL keys owned by the queue filters (page/preview are handled by the page). */
-export const QUEUE_FILTER_KEYS = ["trackNumber", "range", "from", "to", "sort"] as const;
+export const QUEUE_FILTER_KEYS = ["trackNumber", "status", "range", "from", "to", "sort"] as const;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -61,8 +76,10 @@ export function readQueueFilters(params: URLSearchParams): QueueFilters {
     : "all";
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
+  const rawStatus = params.get("status");
   return {
     track: params.get("trackNumber")?.trim() ?? "",
+    status: STATUS_FILTERS.includes(rawStatus as QueueStatus) ? (rawStatus as QueueStatus) : "all",
     range,
     from: range === "custom" && isCalendarDate(from) ? from : "",
     to: range === "custom" && isCalendarDate(to) ? to : "",
@@ -82,6 +99,7 @@ export function writeQueueFilters(
     else next.set(key, value);
   };
   set("trackNumber", merged.track.trim(), false);
+  set("status", merged.status, merged.status === "all");
   set("range", merged.range, merged.range === "all");
   const custom = merged.range === "custom";
   set("from", merged.from, !custom || !isCalendarDate(merged.from));
@@ -137,6 +155,8 @@ export function queueDateWindow(
 }
 
 export interface QueueRequestFilters {
+  /** Numeric order status for the `Status` query parameter. */
+  status?: number;
   filterBy?: "trackNumber";
   filterValue?: string;
   dateFilterBy?: "createdAt";
@@ -164,6 +184,7 @@ export function queueRequestFilters(
 ): QueueRequestFilters {
   const window = queueDateWindow(filters, today);
   return {
+    status: filters.status === "all" ? undefined : orderStatusToNumber(filters.status),
     filterBy: filters.track ? "trackNumber" : undefined,
     filterValue: filters.track || undefined,
     dateFilterBy: window ? "createdAt" : undefined,
@@ -177,8 +198,22 @@ export function queueRequestFilters(
 export function activeQueueFilterCount(filters: QueueFilters): number {
   let count = 0;
   if (filters.track) count += 1;
+  if (filters.status !== "all") count += 1;
   if (filters.range !== "all" && (filters.range !== "custom" || filters.from || filters.to))
     count += 1;
   if (filters.sort !== "newest") count += 1;
   return count;
+}
+
+/**
+ * True when a status filter is on but the server returned rows of another
+ * status, i.e. it ignored `Status`. The rows are still shown as returned.
+ */
+export function statusFilterIgnored(
+  filters: QueueFilters,
+  statusCodes: readonly (number | null | undefined)[],
+): boolean {
+  if (filters.status === "all") return false;
+  const wanted = orderStatusToNumber(filters.status);
+  return statusCodes.some((code) => typeof code === "number" && code !== wanted);
 }
