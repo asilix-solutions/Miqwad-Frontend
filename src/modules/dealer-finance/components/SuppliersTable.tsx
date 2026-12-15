@@ -23,13 +23,7 @@ import type { SupplierListItem } from "../types";
 import { supplierDisplayName as supplierName } from "../lib/dealerName";
 import { supplierPageLink, type SupplierPage } from "../lib/supplierList";
 import { FinanceMoney } from "./FinanceMoney";
-import {
-  SupplierAgingBar,
-  SupplierBalance,
-  SupplierCommercialRate,
-  SupplierOverdueFlag,
-  SupplierStatusBadge,
-} from "./SupplierFigures";
+import { SupplierCommercialRate, SupplierStatusBadge } from "./SupplierFigures";
 
 const ROW_LINKS: readonly SupplierPage[] = ["sales", "payouts", "statement"];
 
@@ -74,7 +68,7 @@ export function SuppliersTable({
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] shadow-[var(--shadow-1)]">
-      <Table className="min-w-[62rem]" aria-busy={loading}>
+      <Table className="min-w-[48rem]" aria-busy={loading}>
         <caption className="sr-only">{t("dealerFinance.suppliers.table.caption")}</caption>
         <TableHeader>
           <TableRow className="bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-2)]">
@@ -92,12 +86,6 @@ export function SuppliersTable({
             </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-end")}>
               {t("dealerFinance.suppliers.table.totalPaid")}
-            </TableHead>
-            <TableHead scope="col" className={cn(HEAD, "text-end")}>
-              {t("dealerFinance.suppliers.table.balanceDue")}
-            </TableHead>
-            <TableHead scope="col" className={cn(HEAD, "min-w-36 text-start")}>
-              {t("dealerFinance.suppliers.table.aging")}
             </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-start")}>
               {t("dealerFinance.suppliers.table.actions")}
@@ -118,14 +106,11 @@ export function SuppliersTable({
                   <TableCell className={CELL}>
                     <Skeleton className="h-5 w-16 rounded-full" />
                   </TableCell>
-                  {[0, 1, 2].map((cell) => (
+                  {[0, 1].map((cell) => (
                     <TableCell key={cell} className={CELL}>
                       <Skeleton className="ms-auto h-3.5 w-20 rounded" />
                     </TableCell>
                   ))}
-                  <TableCell className={CELL}>
-                    <Skeleton className="h-2.5 w-28 rounded-full" />
-                  </TableCell>
                   <TableCell className={CELL}>
                     <Skeleton className="h-9 w-24 rounded" />
                   </TableCell>
@@ -133,28 +118,15 @@ export function SuppliersTable({
               ))
             : rows.map((row) => {
                 const name = supplierName(row, t);
-                const overdue = row.unpaidOver90Days > 0;
                 return (
                   <TableRow
                     key={row.id}
                     onClick={(event) => {
                       if (!isFromControl(event)) onView(row);
                     }}
-                    className={cn(
-                      "cursor-pointer border-b border-[color-mix(in_srgb,var(--color-divider)_70%,transparent)]",
-                      overdue
-                        ? "bg-[color-mix(in_srgb,var(--color-danger-50)_70%,white)] hover:bg-[var(--color-danger-50)]"
-                        : "bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]",
-                    )}
+                    className="cursor-pointer border-b border-[color-mix(in_srgb,var(--color-divider)_70%,transparent)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]"
                   >
-                    <TableCell
-                      className={cn(
-                        CELL,
-                        STICKY,
-                        "max-w-72 whitespace-normal",
-                        overdue && "border-s-[3px] border-s-[var(--color-danger-500)]",
-                      )}
-                    >
+                    <TableCell className={cn(CELL, STICKY, "max-w-72 whitespace-normal")}>
                       <div className="min-w-0 space-y-0.5">
                         <bdi className="block font-bold break-words">{name}</bdi>
                         <span className="block text-xs text-[var(--color-muted)]">
@@ -163,11 +135,6 @@ export function SuppliersTable({
                         {row.email && (
                           <span className="hidden truncate text-xs text-[var(--color-muted)] lg:block">
                             <bdi>{row.email}</bdi>
-                          </span>
-                        )}
-                        {overdue && (
-                          <span className="block pt-1">
-                            <SupplierOverdueFlag />
                           </span>
                         )}
                       </div>
@@ -200,18 +167,6 @@ export function SuppliersTable({
                     </TableCell>
                     <TableCell className={cn(CELL, "text-end")}>
                       <FinanceMoney value={row.totalPaid} currency={row.currency} />
-                    </TableCell>
-                    <TableCell className={cn(CELL, "text-end")}>
-                      <SupplierBalance value={row.outstandingBalance} currency={row.currency} />
-                    </TableCell>
-                    <TableCell className={CELL}>
-                      <SupplierAgingBar
-                        aging={row}
-                        currency={row.currency}
-                        className="hidden lg:block"
-                        chips
-                      />
-                      <SupplierAgingBar aging={row} currency={row.currency} className="lg:hidden" />
                     </TableCell>
                     <TableCell className={CELL}>
                       <div className="flex items-center gap-1">

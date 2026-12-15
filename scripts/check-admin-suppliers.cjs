@@ -75,12 +75,16 @@ const row = {
   isActive: true,
   totalPurchases: 20000,
   totalPaid: 15000,
+  currency: "SAR",
+  commercialRate: null,
+};
+// Balance + aging live only on GET /suppliers/{id} since 2026-12-15.
+const detailsFigures = {
   outstandingBalance: 5000,
   unpaid0To30Days: 3000,
   unpaid31To60Days: 1500,
   unpaid61To90Days: 500,
   unpaidOver90Days: 0,
-  currency: "SAR",
 };
 const page = (items) => ({ items, pageNumber: 1, pageSize: 10, totalCount: 37, totalPages: 4 });
 
@@ -139,16 +143,20 @@ async function test(name, fn) {
     );
   });
 
-  await test("negative balance and numbers are kept exactly as sent", async () => {
-    respond = () => ok(page([{ ...row, outstandingBalance: -120.55, totalPaid: 20120.55 }]));
+  await test("list rows parse without balance/aging; numbers kept exactly", async () => {
+    respond = () => ok(page([{ ...row, totalPaid: 20120.55 }]));
     const result = await suppliersApi.list({ pageNumber: 1, pageSize: 10 });
-    assert.equal(result.items[0].outstandingBalance, -120.55);
     assert.equal(result.items[0].totalPaid, 20120.55);
+    assert.equal("outstandingBalance" in result.items[0], false);
     assert.equal(result.totalPages, 4);
+    // An older build that still sends the removed fields must not break the list.
+    respond = () => ok(page([{ ...row, ...detailsFigures }]));
+    const legacy = await suppliersApi.list({ pageNumber: 1, pageSize: 10 });
+    assert.equal(legacy.items[0].id, 10);
   });
 
   await test("an invalid payload is a contract error, not silent zeros", async () => {
-    respond = () => ok(page([{ ...row, outstandingBalance: "5000" }]));
+    respond = () => ok(page([{ ...row, totalPaid: "5000" }]));
     await assert.rejects(() => suppliersApi.list({ pageNumber: 1, pageSize: 10 }), AppError);
     respond = () => ({
       status: 200,
@@ -177,6 +185,8 @@ async function test(name, fn) {
     respond = () =>
       ok({
         ...row,
+        ...detailsFigures,
+        outstandingBalance: -120.55,
         fullName: "Dealer Owner",
         companyName: "Alpha Parts",
         vatNumber: "300000000000003",
@@ -189,6 +199,10 @@ async function test(name, fn) {
     const details = await suppliersApi.details(10);
     assert.equal(calls[1].url, "/suppliers/10");
     assert.equal(details.oldestUnpaidSince, null);
+    assert.equal(details.outstandingBalance, -120.55);
+    assert.equal(details.unpaid31To60Days, 1500);
+    respond = () => ok({ ...row, pendingDelivery: 0, oldestUnpaidSince: null });
+    await assert.rejects(() => suppliersApi.details(10), AppError);
     assert.equal(details.address, null);
   });
 
@@ -282,7 +296,7 @@ async function test(name, fn) {
   });
 
   await test("aging shares, page bounds and page window", () => {
-    const shares = list.agingShares(row);
+    const shares = list.agingShares(detailsFigures);
     assert.equal(shares.total, 5000);
     assert.equal(shares.unpaid0To30Days, 0.6);
     assert.equal(

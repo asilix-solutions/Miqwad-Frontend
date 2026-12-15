@@ -298,6 +298,7 @@ export interface FileDownload {
 // ── Admin Suppliers (/api/suppliers) ─────────────────────────────────────────
 // A supplier is a Dealer account seen from accounting: what Miqwad owes it,
 // what was paid, and how old the unpaid amounts are. All-time figures.
+// Since 2026-12-15 the list rows carry no balance/aging; only details do.
 
 export interface SupplierAging {
   unpaid0To30Days: number;
@@ -306,7 +307,7 @@ export interface SupplierAging {
   unpaidOver90Days: number;
 }
 
-export interface SupplierListItem extends SupplierAging {
+export interface SupplierListItem {
   /** The dealer's user id (same id as `/financial-accounts/{id}`). */
   id: number;
   /** Company name, or the full name when there is none. */
@@ -316,8 +317,6 @@ export interface SupplierListItem extends SupplierAging {
   isActive: boolean;
   totalPurchases: number;
   totalPaid: number;
-  /** `totalPurchases - totalPaid`. Negative = the dealer owes Miqwad (after a reversal). */
-  outstandingBalance: number;
   currency: string;
   /**
    * The ACTIVE Miqwad percentage (12.5 = 12.5%). `null` = no active rate
@@ -327,7 +326,9 @@ export interface SupplierListItem extends SupplierAging {
   commercialRate: number | null | undefined;
 }
 
-export interface SupplierDetails extends SupplierListItem {
+export interface SupplierDetails extends SupplierListItem, SupplierAging {
+  /** What Miqwad owes now. Negative = the dealer owes Miqwad (after a reversal). */
+  outstandingBalance: number;
   fullName: string | null;
   companyName: string | null;
   vatNumber: string | null;

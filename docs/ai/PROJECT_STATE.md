@@ -3,7 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Dealer profile redesign, 2026-12-15
+## Current work — Suppliers list without balance/aging, 2026-12-15
+
+- Backend removed `outstandingBalance` and the four `unpaid*Days` buckets from
+  `GET /api/suppliers` rows (Swagger `SupplierResponseDto`, checked 2026-12-15);
+  the strict list parser rejected every page ("contract" error). They remain on
+  `GET /api/suppliers/{id}` (`SupplierDetailsResponseDto`), so the details drawer
+  keeps balance + aging. `HasOutstandingBalance` filter still exists → kept.
+- Table: Balance and Aging columns, 90+ overdue row tint/flag removed. Phone
+  cards show total purchases/paid instead. Unused i18n keys removed (ar+en).
+- Validation: typecheck/build PASS, lint 125 = baseline, eslint + prettier clean,
+  suppliers 11/11, rates 17/17, alert 14/14. Playwright with mocked API (ar 1440,
+  390, en 1440, drawer). Not verified: live backend.
+
+## Previous — Dealer profile redesign, 2026-12-15
 
 - `/provider/dealer/profile` is now its own page (`DealerProfilePage`), no longer
   the shared `ProviderAccountPage`. Side column: identity (photo, store/owner

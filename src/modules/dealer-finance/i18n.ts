@@ -415,8 +415,6 @@ export const dealerFinanceAr = {
       rate: "نسبة مقود",
       totalPurchases: "إجمالي المشتريات",
       totalPaid: "إجمالي المدفوع",
-      balanceDue: "الرصيد المستحق",
-      aging: "عمر المستحقات",
       actions: "الإجراءات",
     },
     status: {
@@ -442,12 +440,7 @@ export const dealerFinanceAr = {
       unpaid31To60Days: "من 31 إلى 60 يومًا",
       unpaid61To90Days: "من 61 إلى 90 يومًا",
       unpaidOver90Days: "أكثر من 90 يومًا",
-      short0To30: "0–30",
-      short31To60: "31–60",
-      short61To90: "61–90",
-      shortOver90: "90+",
       none: "لا توجد مبالغ غير مدفوعة",
-      over90Flag: "متأخر +90 يومًا",
     },
     actions: {
       view: "عرض",
@@ -933,8 +926,6 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       rate: "Miqwad %",
       totalPurchases: "Total purchases",
       totalPaid: "Total paid",
-      balanceDue: "Balance due",
-      aging: "Aging",
       actions: "Actions",
     },
     status: {
@@ -960,12 +951,7 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       unpaid31To60Days: "31–60 days",
       unpaid61To90Days: "61–90 days",
       unpaidOver90Days: "Over 90 days",
-      short0To30: "0–30",
-      short31To60: "31–60",
-      short61To90: "61–90",
-      shortOver90: "90+",
       none: "Nothing unpaid",
-      over90Flag: "90+ days overdue",
     },
     actions: {
       view: "View",
