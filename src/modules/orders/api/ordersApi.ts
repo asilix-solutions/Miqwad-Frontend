@@ -153,12 +153,11 @@ export interface OrdersListParams {
   /** Numeric order-type enum (SpareParts=1…Mojaz=5). Omitted when undefined. */
   orderType?: number;
   /**
-   * ServiceType filter for TowTruck orders (IntraCity=1, InterCity=2).
-   * Exact backend query parameter: ServiceType.
-   * Omitted when undefined.
+   * Tow service type filter (IntraCity=1, InterCity=2), sent as
+   * `ServiceTypes`. Omitted when undefined.
    */
   serviceType?: number;
-  /** Numeric order status (InWaiting=1…Canceled=5). Omitted when undefined. */
+  /** Numeric order status (InWaiting=1…Canceled=5), sent as `Statuses`. Omitted when undefined. */
   status?: number;
 }
 
@@ -222,10 +221,12 @@ export const ordersApi = {
           // Sent only when defined; axios drops `undefined` params, so an
           // "all" selection (orderType === undefined) omits the key entirely.
           OrderType: params.orderType,
-          // Exact backend query parameter per verified Swagger (1=IntraCity, 2=InterCity).
-          // Omitted when undefined.
-          ServiceType: params.serviceType,
-          Status: params.status,
+          // Live Swagger (2026-12-15) names these filters `ServiceTypes` and
+          // `Statuses` (arrays). A single scalar is sent as `Statuses=1`, which
+          // ASP.NET binds to a one-item array. The old singular names are
+          // ignored by the server. Omitted when undefined.
+          ServiceTypes: params.serviceType,
+          Statuses: params.status,
         },
       },
     );

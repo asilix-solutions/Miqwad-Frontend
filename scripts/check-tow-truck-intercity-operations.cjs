@@ -836,37 +836,47 @@ async function runAll() {
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 13. Server-Side Tow Truck Service-Type Filtering (Phase 1B)
+  // Live Swagger 2026-12-15 renamed the param to `ServiceTypes` (array); the
+  // singular `ServiceType` is ignored by the server.
   // ─────────────────────────────────────────────────────────────────────────────
 
-  await test("Server-Side Service-Type: All orders omit ServiceType parameter and never send TowTruckServiceType", async () => {
+  await test("Server-Side Service-Type: All orders omit ServiceTypes parameter and never send TowTruckServiceType", async () => {
     mockApiResponse = { data: { success: true, data: { items: [], totalCount: 0 } } };
     await ordersApi.list({ orderType: 3, pageNumber: 1, pageSize: 20 });
     assert.equal(lastApiRequest.method, "GET");
     assert.equal(lastApiRequest.url, "/Orders");
     assert.equal(lastApiRequest.config.params.OrderType, 3);
-    assert.equal(lastApiRequest.config.params.ServiceType, undefined, "All orders must omit ServiceType");
+    assert.equal(lastApiRequest.config.params.ServiceTypes, undefined, "All orders must omit ServiceTypes");
     assert.equal("TowTruckServiceType" in lastApiRequest.config.params, false, "Must never send TowTruckServiceType");
     assert.equal("towTruckServiceType" in lastApiRequest.config.params, false, "Must never send lowercase towTruckServiceType");
   });
 
-  await test("Server-Side Service-Type: IntraCity requests send ServiceType=1", async () => {
+  await test("Server-Side Service-Type: IntraCity requests send ServiceTypes=1", async () => {
     mockApiResponse = { data: { success: true, data: { items: [], totalCount: 0 } } };
     await ordersApi.list({ orderType: 3, serviceType: 1, pageNumber: 1, pageSize: 20 });
     assert.equal(lastApiRequest.method, "GET");
     assert.equal(lastApiRequest.url, "/Orders");
     assert.equal(lastApiRequest.config.params.OrderType, 3);
-    assert.equal(lastApiRequest.config.params.ServiceType, 1, "IntraCity must send ServiceType=1");
+    assert.equal(lastApiRequest.config.params.ServiceTypes, 1, "IntraCity must send ServiceTypes=1");
     assert.equal("TowTruckServiceType" in lastApiRequest.config.params, false);
   });
 
-  await test("Server-Side Service-Type: InterCity requests send ServiceType=2", async () => {
+  await test("Server-Side Service-Type: InterCity requests send ServiceTypes=2", async () => {
     mockApiResponse = { data: { success: true, data: { items: [], totalCount: 0 } } };
     await ordersApi.list({ orderType: 3, serviceType: 2, pageNumber: 1, pageSize: 20 });
     assert.equal(lastApiRequest.method, "GET");
     assert.equal(lastApiRequest.url, "/Orders");
     assert.equal(lastApiRequest.config.params.OrderType, 3);
-    assert.equal(lastApiRequest.config.params.ServiceType, 2, "InterCity must send ServiceType=2");
+    assert.equal(lastApiRequest.config.params.ServiceTypes, 2, "InterCity must send ServiceTypes=2");
     assert.equal("TowTruckServiceType" in lastApiRequest.config.params, false);
+  });
+
+  await test("Server-Side Status: status filter is sent as Statuses, never the ignored Status", async () => {
+    mockApiResponse = { data: { success: true, data: { items: [], totalCount: 0 } } };
+    await ordersApi.list({ orderType: 3, status: 1, pageNumber: 1, pageSize: 20 });
+    assert.equal(lastApiRequest.config.params.Statuses, 1);
+    assert.equal("Status" in lastApiRequest.config.params, false, "Singular Status is ignored by the server");
+    assert.equal("ServiceType" in lastApiRequest.config.params, false, "Singular ServiceType is ignored by the server");
   });
 
   await test("Server-Side Service-Type: Service-type changes produce distinct query keys", () => {
@@ -953,7 +963,7 @@ async function runAll() {
 
     const params = lastApiRequest.config.params;
     assert.equal(params.OrderType, 3);
-    assert.equal(params.ServiceType, 2);
+    assert.equal(params.ServiceTypes, 2);
     assert.equal(params.PageNumber, 2);
     assert.equal(params.PageSize, 20);
     assert.equal(params.SortBy, "createdAt");

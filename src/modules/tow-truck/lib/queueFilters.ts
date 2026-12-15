@@ -7,13 +7,13 @@
  * list is paginated: filtering one loaded page in the browser would hide
  * matches on other pages and make totals wrong.
  *
- * Supported today (live-confirmed on GET /api/Orders, see OrderFilters.tsx and
- * BACKEND_VERIFIED_FACTS.md): `FilterBy=trackNumber`, `ServiceType`,
+ * Supported today (live Swagger 2026-12-15, see BACKEND_VERIFIED_FACTS.md):
+ * `FilterBy=trackNumber`, `ServiceTypes`, `Statuses`,
  * `DateFilterBy=createdAt` + `FromDate`/`ToDate`, `SortBy=createdAt` + `SortDescending`.
  *
- * Order status uses the `Status` query parameter. It was ignored by the server
- * in the Oct 2026 probe, so the page checks every filtered response and says so
- * when rows of another status come back (`statusFilterIgnored`).
+ * Order status is sent as `Statuses` (the singular `Status` is ignored by the
+ * server). The page still checks every filtered response and says so when rows
+ * of another status come back (`statusFilterIgnored`).
  *
  * TODO(backend): payment status and "has driver" filters plus per-status
  * counts are not supported. Never filter a single page on the client.
