@@ -309,6 +309,11 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
   backend actually applying `Status` on tow orders.
 - `scripts/check-tow-truck-phase2c-corridor.cjs` no longer lists `status:` as an
   unsupported request param (backend confirmation + the ignore notice).
+- 2026-12-15 fix: live test showed the filter ignored. Live Swagger names the
+  params `Statuses` and `ServiceTypes` (arrays of the enum); the singular
+  `Status`/`ServiceType` the frontend sent are ignored. Both renamed in
+  `ordersApi.ts` (a scalar binds as a one-item array). This also means the
+  IntraCity/InterCity pages were not filtered by the server either.
 
 ## 4. Before you touch the tow module
 
