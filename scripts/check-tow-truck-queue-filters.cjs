@@ -17,6 +17,8 @@ function load(relative) {
   const module = { exports: {} };
   const local = (name) => {
     if (name === "./queueFilters") return load("src/modules/tow-truck/lib/queueFilters.ts");
+    if (name === "@modules/orders/lib/orderEnums")
+      return load("src/modules/orders/lib/orderEnums.ts");
     return require(name);
   };
   new Function("require", "module", "exports", outputText)(local, module, module.exports);
@@ -36,6 +38,7 @@ const test = (name, fn) => {
 test("defaults when the URL has no filters", () => {
   assert.deepEqual(f.readQueueFilters(new URLSearchParams("")), {
     track: "",
+    status: "all",
     range: "all",
     from: "",
     to: "",
@@ -84,6 +87,7 @@ test("custom dates are kept only for the custom range", () => {
 test("presets map to whole local days, both ends inclusive", () => {
   const read = (qs) => f.queueRequestFilters(f.readQueueFilters(new URLSearchParams(qs)), today);
   assert.deepEqual(read("range=today"), {
+    status: undefined,
     filterBy: undefined,
     filterValue: undefined,
     dateFilterBy: "createdAt",
@@ -120,6 +124,7 @@ test("only verified parameters are produced", () => {
     "filterValue",
     "fromDate",
     "sortDescending",
+    "status",
     "toDate",
   ]);
 });
@@ -130,6 +135,28 @@ test("switching service keeps the filters but not the page", () => {
     "/admin/tow-truck/intercity?trackNumber=Q1&range=7d",
   );
   assert.equal(workspace.buildWorkspaceNavigationUrl("all", ""), "/admin/tow-truck");
+});
+
+test("status filter: URL round trip, Status param, ignored-filter detection", () => {
+  const read = (qs) => f.readQueueFilters(new URLSearchParams(qs));
+  assert.equal(read("status=Canceled").status, "Canceled");
+  assert.equal(read("status=bogus").status, "all");
+  assert.equal(
+    f.writeQueueFilters(new URLSearchParams(""), { status: "Ready" }).get("status"),
+    "Ready",
+  );
+  assert.equal(
+    f.writeQueueFilters(new URLSearchParams("status=Ready"), { status: "all" }).get("status"),
+    null,
+  );
+  assert.equal(f.queueRequestFilters(read("status=InWaiting"), today).status, 1);
+  assert.equal(f.queueRequestFilters(read("status=Canceled"), today).status, 5);
+  assert.equal(f.queueRequestFilters(read(""), today).status, undefined);
+  assert.equal(f.activeQueueFilterCount(read("status=Shipped")), 1);
+  assert.equal(f.pickQueueFilterParams("status=Received&page=3").toString(), "status=Received");
+  assert.equal(f.statusFilterIgnored(read("status=Canceled"), [5, 5]), false);
+  assert.equal(f.statusFilterIgnored(read("status=Canceled"), [5, 1]), true);
+  assert.equal(f.statusFilterIgnored(read(""), [1, 5]), false);
 });
 
 console.log(`${count} tow queue filter checks passed (browser rendering NOT VERIFIED here).`);

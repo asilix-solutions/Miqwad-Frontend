@@ -517,6 +517,7 @@ Any temporary client-side financial calculation must remain clearly marked and s
 - The frontend currently queries `GET /api/Orders?OrderType=3` and performs client-side filtering on the loaded page batch (20 items) using `order.isInterCity`.
 - This causes pagination distortion: `totalCount` and `totalPages` reflect all TowTruck orders rather than the filtered subset, and InterCity orders on subsequent pages are not discoverable without paginating through all orders.
 - The frontend must NOT send an unverified `TowTruckServiceType` query parameter until the backend implements and publishes it.
+- 2026-12-15: the backend team confirmed `Status` filters `GET /api/Orders` by order status (1..5 enum). The tow queue sends it and flags any response containing other statuses; not yet verified against a live response.
 - A visible warning notice must remain in place to inform operators that the current view is scoped to the loaded page batch until server-side filtering is deployed.
 
 **Re-verification trigger:**

@@ -345,7 +345,9 @@ console.log("=== RUNNING TOW TRUCK PHASE 2C.2 CORRIDOR EXPERIENCE TEST SUITE ===
       "utf8",
     );
     const requestBody = filtersSrc.slice(filtersSrc.indexOf("export function queueRequestFilters"));
-    for (const unsupported of ["status:", "paymentStatus", "towTruckDriverId", "hasDriver"])
+    // `Status` is supported (backend confirmed 2026-12-14; the page still flags
+    // responses that ignore it). The others remain unsupported.
+    for (const unsupported of ["paymentStatus", "towTruckDriverId", "hasDriver"])
       assert.ok(!requestBody.includes(unsupported), `queue must not send ${unsupported}`);
   });
 

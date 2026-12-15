@@ -158,6 +158,8 @@ export interface OrdersListParams {
    * Omitted when undefined.
    */
   serviceType?: number;
+  /** Numeric order status (InWaiting=1…Canceled=5). Omitted when undefined. */
+  status?: number;
 }
 
 const DEFAULT_PAGE_SIZE = 100;
@@ -223,6 +225,7 @@ export const ordersApi = {
           // Exact backend query parameter per verified Swagger (1=IntraCity, 2=InterCity).
           // Omitted when undefined.
           ServiceType: params.serviceType,
+          Status: params.status,
         },
       },
     );

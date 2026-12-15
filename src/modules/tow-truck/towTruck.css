@@ -235,6 +235,75 @@
   background: var(--color-surface, #fff);
   border: 1px solid var(--tow-line);
 }
+/* Status tabs: the main split of the list, on their own line above the date
+   refinements. Underline marks the active tab; a small dot carries the status
+   colour so tabs read the same as the status chips in the rows. */
+.tow-ql-status {
+  display: flex;
+  gap: 4px;
+  margin: 0 24px 14px;
+  border-block-end: 1px solid var(--tow-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tow-ql-status::-webkit-scrollbar {
+  display: none;
+}
+.tow-workspace .tow-ql-status-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 14px;
+  margin-block-end: -1px;
+  border-block-end: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tow-muted);
+  white-space: nowrap;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease;
+}
+.tow-ql-status-tab:hover {
+  color: var(--tow-ink);
+}
+.tow-workspace .tow-ql-status-tab[aria-pressed="true"] {
+  border-block-end-color: var(--tow-blue);
+  color: var(--tow-blue);
+  font-weight: 700;
+}
+.tow-ql-status-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--color-muted-2);
+}
+.tow-ql-status-tab[data-status="InWaiting"] .tow-ql-status-dot {
+  background: var(--color-warning-500);
+}
+.tow-ql-status-tab[data-status="Ready"] .tow-ql-status-dot {
+  background: var(--color-info-500);
+}
+.tow-ql-status-tab[data-status="Shipped"] .tow-ql-status-dot {
+  background: var(--tow-blue);
+}
+.tow-ql-status-tab[data-status="Received"] .tow-ql-status-dot {
+  background: var(--color-success-500);
+}
+.tow-ql-status-tab[data-status="Canceled"] .tow-ql-status-dot {
+  background: var(--color-danger-500);
+}
+.tow-ql-filter-notice {
+  margin: 12px 24px 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-warning-500) 35%, transparent);
+  border-radius: 12px;
+  background: var(--color-warning-50);
+  font-size: 13px;
+  color: var(--tow-ink);
+}
 /* Filter bar: search, order-date presets, sort. Applied by the backend. */
 .tow-ql-filters {
   display: grid;
@@ -616,6 +685,12 @@
   }
   .tow-ql-filters {
     padding: 0 16px 12px;
+  }
+  .tow-ql-status {
+    margin-inline: 16px;
+  }
+  .tow-ql-filter-notice {
+    margin-inline: 16px;
   }
   .tow-ql-dates {
     inline-size: 100%;

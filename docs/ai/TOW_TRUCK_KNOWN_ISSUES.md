@@ -296,6 +296,20 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
 - `TowTruckDriver.Unavailable` means the driver is offline. The picker still
   shows account status only; no online flag is exposed to the frontend.
 
+### T-16 Order status filter on the tow queue (2026-12-15)
+
+- Backend confirmed (owner, 2026-12-14) that `GET /api/Orders?Status=<n>` filters
+  by order status; an Oct 2026 probe had seen it ignored. The queue now has status
+  tabs (all / InWaiting / Ready / Shipped / Received / Canceled) above the date and
+  sort row. The value lives in the URL (`?status=Ready`) and is sent as `Status`
+  via the shared enum helper (`orderStatusToNumber`), never a hardcoded number.
+- Safety net: if any returned row has another status, the page shows a notice that
+  the server ignored the filter (`statusFilterIgnored` in `lib/queueFilters.ts`).
+- Not built: counts per status (no counts endpoint). **Not live-verified**: the
+  backend actually applying `Status` on tow orders.
+- `scripts/check-tow-truck-phase2c-corridor.cjs` no longer lists `status:` as an
+  unsupported request param (backend confirmation + the ignore notice).
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.

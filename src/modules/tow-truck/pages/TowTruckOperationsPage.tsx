@@ -10,6 +10,7 @@ import { TowTruckCorridorExplorer } from "../components/TowTruckCorridorExplorer
 import { TowTruckNetworkModal } from "../components/TowTruckNetworkModal";
 import { useAvailableRoadsQuery } from "@modules/admin/hooks/useRoadsQueries";
 import { TowTruckQueueFilters } from "../components/TowTruckQueueFilters";
+import { TowTruckQueueStatusTabs } from "../components/TowTruckQueueStatusTabs";
 import { TowTruckQueueSearchFilter } from "../components/TowTruckQueueSearchFilter";
 import { useHeldQueueOrders } from "../hooks/useHeldQueueOrders";
 import { resolveTowTruckWorkspace, workspaceToServiceType } from "../lib/towTruckWorkspace";
@@ -20,6 +21,7 @@ import {
   clearQueueFilters,
   queueRequestFilters,
   readQueueFilters,
+  statusFilterIgnored,
   writeQueueFilters,
   type QueueFilters,
 } from "../lib/queueFilters";
@@ -228,6 +230,12 @@ export function TowTruckOperationsPage() {
   );
 
   const visibleIds = useMemo(() => rawItems.map((order) => order.id), [rawItems]);
+  const statusIgnored =
+    !queue.isPlaceholderData &&
+    statusFilterIgnored(
+      filters,
+      rawItems.map((order) => order.statusCode),
+    );
   const heldSet = useHeldQueueOrders(visibleIds);
 
   const handleSelectOrder = (id: string) => {
@@ -289,7 +297,16 @@ export function TowTruckOperationsPage() {
               isSearching={queue.isFetching}
             />
           </div>
+          <TowTruckQueueStatusTabs
+            value={filters.status}
+            onChange={(status) => changeFilters({ status })}
+          />
           <TowTruckQueueFilters filters={filters} onChange={changeFilters} onClear={clearFilters} />
+          {statusIgnored && (
+            <p className="tow-ql-filter-notice" role="status">
+              {t("towTruck.fltStatusIgnored")}
+            </p>
+          )}
           <div className="tow-queue-content" aria-busy={queue.isFetching}>
             {queue.isError && (
               <ReadError retry={refresh} stale={hasCurrentData} error={queue.error} />
