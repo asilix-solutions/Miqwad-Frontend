@@ -56,11 +56,6 @@ const listItemSchema = z.object({
   isActive: z.boolean(),
   totalPurchases: money,
   totalPaid: money,
-  outstandingBalance: money,
-  unpaid0To30Days: money,
-  unpaid31To60Days: money,
-  unpaid61To90Days: money,
-  unpaidOver90Days: money,
   currency,
   // Active Miqwad percentage; null = none (0% at checkout). Missing key = older build.
   commercialRate: z
@@ -73,7 +68,13 @@ const listItemSchema = z.object({
     .transform((value): number | null | undefined => value),
 });
 
+// Balance and aging exist only on `GET /suppliers/{id}` (removed from list rows 2026-12-15).
 const detailsSchema = listItemSchema.extend({
+  outstandingBalance: money,
+  unpaid0To30Days: money,
+  unpaid31To60Days: money,
+  unpaid61To90Days: money,
+  unpaidOver90Days: money,
   fullName: text,
   companyName: text,
   vatNumber: text,

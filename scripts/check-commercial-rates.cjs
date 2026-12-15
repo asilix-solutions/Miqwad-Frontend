@@ -163,11 +163,6 @@ async function test(name, fn) {
       isActive: true,
       totalPurchases: 0,
       totalPaid: 0,
-      outstandingBalance: 0,
-      unpaid0To30Days: 0,
-      unpaid31To60Days: 0,
-      unpaid61To90Days: 0,
-      unpaidOver90Days: 0,
       currency: "SAR",
     };
     respond = () =>

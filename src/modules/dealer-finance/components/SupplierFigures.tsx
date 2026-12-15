@@ -1,6 +1,6 @@
 /**
  * Small presentational pieces shared by the Suppliers table, mobile cards and
- * details drawer: status badge, balance due and the aging bar.
+ * details drawer: status badge, Miqwad percentage, balance due and the aging bar.
  */
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Info } from "lucide-react";
@@ -95,13 +95,6 @@ const BUCKET_COLOR: Record<AgingBucket, string> = {
   unpaidOver90Days: "bg-[var(--color-danger-700)]",
 };
 
-const BUCKET_SHORT: Record<AgingBucket, string> = {
-  unpaid0To30Days: "short0To30",
-  unpaid31To60Days: "short31To60",
-  unpaid61To90Days: "short61To90",
-  unpaidOver90Days: "shortOver90",
-};
-
 function useAgingText(aging: SupplierAging, currency: string): string {
   const { t, i18n } = useTranslation();
   return AGING_BUCKETS.map(
@@ -112,19 +105,15 @@ function useAgingText(aging: SupplierAging, currency: string): string {
 
 /**
  * Compact stacked bar of unpaid amounts by age. Colours are never the only
- * signal: the exact amounts are in the tooltip and in screen-reader text, and
- * `chips` adds the four labelled amounts under the bar.
+ * signal: the exact amounts are in the tooltip and in screen-reader text.
  */
 export function SupplierAgingBar({
   aging,
   currency,
-  chips = false,
   className,
 }: {
   aging: SupplierAging;
   currency: string;
-  /** Four labelled amounts under the bar (desktop table only). */
-  chips?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -175,38 +164,7 @@ export function SupplierAgingBar({
           )}
         </TooltipContent>
       </Tooltip>
-      {chips && (
-        <ul aria-hidden className="flex flex-wrap gap-1">
-          {AGING_BUCKETS.map((key) => (
-            <li
-              key={key}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] leading-none tabular-nums",
-                aging[key] > 0
-                  ? key === "unpaidOver90Days"
-                    ? "border-[var(--color-danger-200)] bg-[var(--color-danger-50)] font-semibold text-[var(--color-danger-700)]"
-                    : "border-[var(--color-divider)] text-[var(--color-ink-secondary)]"
-                  : "border-transparent text-[var(--color-muted)]",
-              )}
-            >
-              <span className={cn("size-1.5 rounded-full", BUCKET_COLOR[key])} />
-              <bdi dir="ltr">{t(`dealerFinance.suppliers.aging.${BUCKET_SHORT[key]}`)}</bdi>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
-  );
-}
-
-/** Text flag for rows with amounts unpaid for more than 90 days. */
-export function SupplierOverdueFlag() {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-danger-50)] px-2 py-0.5 text-xs font-medium text-[var(--color-danger-700)]">
-      <AlertTriangle aria-hidden className="size-3" />
-      {t("dealerFinance.suppliers.aging.over90Flag")}
-    </span>
   );
 }
 
