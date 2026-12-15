@@ -74,6 +74,11 @@ export function SuppliersPanel() {
     [update],
   );
   const clearFilters = () => update({ search: "", status: null, balance: null, rate: null });
+  // The summary count matches `hasCommercialRate=false` only with no other
+  // filters (backend contract), so the card resets them to show that exact set.
+  const showWithoutRate = () => update({ search: "", status: null, balance: null, rate: "notset" });
+  const showsExactlyWithoutRate =
+    state.rate === "notset" && !state.search && state.status === null && state.balance === null;
   const [rateEditor, setRateEditor] = useState<{ id: number; name: string } | null>(null);
   const editRate = (row: SupplierListItem) =>
     setRateEditor({ id: row.id, name: supplierDisplayName(row, t) });
@@ -117,8 +122,8 @@ export function SuppliersPanel() {
         </header>
 
         <SuppliersSummaryCards
-          rateFilterOn={state.rate === "notset"}
-          onShowWithoutRate={() => update({ rate: "notset" })}
+          rateFilterOn={showsExactlyWithoutRate}
+          onShowWithoutRate={showWithoutRate}
         />
 
         <SuppliersFilters state={state} onChange={onFilterChange} onClear={clearFilters} />
