@@ -173,6 +173,17 @@ live sign-up confirms it.
   `message`. Language follows `Accept-Language`.
 - Success 200: `data` = `{ id, fullName, email, userRole, … }`, no token
   (email OTP verification follows, as before).
+- `GET /api/profile/dealer` (Swagger re-read 2026-12-15, NOT live-probed):
+  `DealerProfileResponseDto` = companyName, commercialRegister,
+  taxRegistrationStatus (1/2), vatNumber, address (composed), city, district,
+  street, buildingNumber, postalCode, additionalNumber, bankName,
+  bankAccountHolderName, iban, shortNumber, latitude, longitude,
+  businessAddressId, businessAddress, miqwadPercentage. `POST`/`PUT` take the
+  same business/address/bank fields (+ optional shortNumber ≤50, lat/lng);
+  `DELETE` exists. `GET /api/profile` itself is documented only as an
+  untyped object; `PUT /api/profile` returns `ProfileResponseDto` (id,
+  fullName, email, phoneNumber, address, city, identityNumber, emailConfirmed,
+  isActive) and its body has no `phoneNumber`.
 
 ---
 

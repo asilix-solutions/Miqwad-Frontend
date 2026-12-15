@@ -174,11 +174,12 @@ check("dealer products are only fetched and shown with a backend commercial rate
 });
 
 check("dealer profile shows the commercial rate", () => {
+  // The dealer profile is its own page since Dec 2026 (business data from
+  // /api/profile/dealer); it still renders the read-only rate card.
   assert.match(
     read("src/modules/dealer/pages/DealerProfilePage.tsx"),
     /<DealerCommercialRateCard \/>/,
   );
-  assert.match(read("src/modules/profile/pages/ProviderAccountPage.tsx"), /\{extraSections\}/);
 });
 
 // ── Admin naming + shimmer ───────────────────────────────────────────────────

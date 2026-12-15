@@ -3,7 +3,27 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Suppliers rate fields aligned with the backend guide, 2026-12-15
+## Current work — Dealer profile redesign, 2026-12-15
+
+- `/provider/dealer/profile` is now its own page (`DealerProfilePage`), no longer
+  the shared `ProviderAccountPage`. Side column: identity (photo, store/owner
+  name, name/email/phone/ID with an edit dialog, password/phone actions) and the
+  read-only Miqwad rate. Main column: business & VAT, national address, payout
+  bank — from `GET /api/profile/dealer` (new `dealerProfileApi.ts`; 404 = no
+  record → empty state). Copy buttons for CR, VAT, short address, IBAN; map link
+  when coordinates exist.
+- Left out on purpose (owner: show only what the dealer needs): raw lat/lng,
+  `businessAddressId`, legacy free-text `address`/`city`, and the generic
+  addresses list (still on workshop/scrap). Business/address/bank are read-only;
+  `PUT /api/profile/dealer` exists but editing payout data is a separate task.
+- Password/phone dialogs moved unchanged into `profile/components/AccountSecurityActions.tsx`
+  (used by `ProviderAccountPage` too).
+- Validation: typecheck/build PASS, eslint clean on touched files, prettier clean
+  on new files (ProviderAccountPage was already unformatted on main), dealer /
+  provider scripts PASS. Playwright previews with mocked API (ar/en, 1440/900/390,
+  not-registered, no record, edit dialog). Not verified: live `GET /api/profile/dealer`.
+
+## Previous — Suppliers rate fields aligned with the backend guide, 2026-12-15
 
 - Backend confirmed `commercialRate` (null = no effective rate, 0 is a real 0%),
   `hasCommercialRate` true/false and `suppliersWithoutCommercialRate`. All three

@@ -218,3 +218,33 @@ export interface DealerDues {
   debtAlert: boolean; // true if outstandingDebt > 500 (SRS FR-MKT-07)
   updatedAt: string;
 }
+
+// ── Business profile (GET /api/profile/dealer) ──────────────────────────────
+
+/**
+ * The dealer's own business record, adapted from `DealerProfileResponseDto`.
+ * Every field is nullable: the live shape is not yet confirmed and older
+ * dealers may have partial data. `composedAddress` is the full national
+ * address string the backend builds at registration.
+ */
+export interface DealerBusinessProfile {
+  companyName: string | null;
+  commercialRegister: string | null;
+  /** 1 Registered in VAT, 2 Not registered, null unknown. */
+  taxRegistrationStatus: 1 | 2 | null;
+  vatNumber: string | null;
+  composedAddress: string | null;
+  city: string | null;
+  district: string | null;
+  street: string | null;
+  buildingNumber: string | null;
+  postalCode: string | null;
+  additionalNumber: string | null;
+  /** National address short code (e.g. "RRRD2929"). */
+  shortNumber: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  bankName: string | null;
+  bankAccountHolderName: string | null;
+  iban: string | null;
+}
