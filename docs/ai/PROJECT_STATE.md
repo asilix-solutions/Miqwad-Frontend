@@ -3,7 +3,27 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Suppliers list without balance/aging, 2026-12-15
+## Current work — Admin Warehouse page (المستودع), 2026-12-15
+
+- New read-only admin page `/admin/warehouse` on `/api/warehouse`
+  (summary, stock, dealers). Sidebar item «المستودع» right after
+  «الموردين - التجار» (lucide `Warehouse`). Admin RoleGuard only; capability
+  `warehouse: LIVE`. Owner first called the item «السندات»; built as
+  «المستودع» to match the backend spec — the label is `adminNav.warehouse`.
+- Module `src/modules/warehouse/{api,hooks,lib,components,pages,i18n.ts,types.ts}`.
+  Reuses dealer-finance `FinanceMoney`, `SuppliersPagination`, `parse`,
+  `financeServerMessages`, `retryTransient`, and provider-ui primitives.
+- UX: low-stock threshold stepper (debounced, sent to all 3 endpoints);
+  4 totals + a stock-status bar whose 3 parts filter the Stock tab; tabs
+  Stock / By dealer; a dealer row (or a dealer name in the stock table)
+  filters Stock + summary by `dealerId` with a removable chip; all view
+  state in the URL (`tab, low, dealer, q, stock, active, page, size, dq, dpage, dsize`).
+- Validation: typecheck/build PASS, eslint/prettier clean on touched files,
+  `scripts/check-admin-warehouse.cjs` 8/8, suppliers 11/11. Playwright with
+  mocked API (ar/en 1440, tablet 834, phone 390, error/empty/loading).
+  Not verified: live backend with an admin token.
+
+## Previous — Suppliers list without balance/aging, 2026-12-15
 
 - Backend removed `outstandingBalance` and the four `unpaid*Days` buckets from
   `GET /api/suppliers` rows (Swagger `SupplierResponseDto`, checked 2026-12-15);

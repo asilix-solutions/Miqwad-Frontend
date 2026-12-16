@@ -1,12 +1,14 @@
 import i18n from "i18next";
 import { towTruckAr, towTruckEn } from "@modules/tow-truck/i18n";
 import { dealerFinanceAr, dealerFinanceEn } from "@modules/dealer-finance/i18n";
+import { warehouseAr, warehouseEn } from "@modules/warehouse/i18n";
 import { initReactI18next } from "react-i18next";
 import { storage, StorageKeys } from "@shared/lib/storage";
 
 const ar = {
   towTruck: towTruckAr,
   dealerFinance: dealerFinanceAr,
+  warehouse: warehouseAr,
   transactions: {
     title: "الموردين - التجار",
     subtitle: "إدارة أرصدة حسابات الموردين (التجار) وحالة تفعيلها",
@@ -1105,6 +1107,7 @@ const ar = {
 
     plans: "خطط الاشتراك",
     subscriptions: "الاشتراكات",
+    warehouse: "المستودع",
     revenues: "الإيرادات",
   },
   attachments: {
@@ -3658,6 +3661,7 @@ const ar = {
 const en: typeof ar = {
   towTruck: towTruckEn,
   dealerFinance: dealerFinanceEn,
+  warehouse: warehouseEn,
   transactions: {
     title: "Suppliers - Dealers",
     subtitle: "Manage supplier (dealer) account balances and activation status.",
@@ -4766,6 +4770,7 @@ const en: typeof ar = {
 
     plans: "Subscription Plans",
     subscriptions: "Subscriptions",
+    warehouse: "Warehouse",
     revenues: "Revenues",
   },
   attachments: {

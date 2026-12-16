@@ -827,6 +827,15 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
+                    // Read-only stock view; protected by the Admin RoleGuard above.
+                    path: "warehouse",
+                    lazy: async () => {
+                      const { AdminWarehousePage } =
+                        await import("@modules/warehouse/pages/AdminWarehousePage");
+                      return { Component: AdminWarehousePage };
+                    },
+                  },
+                  {
                     path: "users",
                     element: <PermissionGuard permission="users.view" />,
                     children: [
