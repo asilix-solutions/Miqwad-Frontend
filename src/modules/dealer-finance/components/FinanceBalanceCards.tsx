@@ -24,7 +24,9 @@ export function FinanceBalanceCards({ scope }: { scope: FinanceScope }) {
           label={
             owedToMiqwad
               ? t("dealerFinance.balance.owedToMiqwad")
-              : t("dealerFinance.balance.balanceDue")
+              : scope.kind === "admin"
+                ? t("dealerFinance.balance.payableNow")
+                : t("dealerFinance.balance.balanceDue")
           }
           value={
             balance ? (

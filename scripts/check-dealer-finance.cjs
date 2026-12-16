@@ -463,6 +463,17 @@ async function test(name, fn) {
     assert.equal(periods.isDateRangeValid("2026-11-02", "2026-11-01"), false);
   });
 
+  await test("record payment availability uses balanceDue, not outstandingBalance (§8.4)", () => {
+    assert.equal(form.payoutAvailability(998.3, 2483.3), "payable");
+    assert.equal(form.payoutAvailability(0.01, null), "payable");
+    // Paid orders still in delivery: owed in total, nothing payable yet.
+    assert.equal(form.payoutAvailability(0, 1485), "awaitingDelivery");
+    assert.equal(form.payoutAvailability(-20, 50), "awaitingDelivery");
+    assert.equal(form.payoutAvailability(0, 0), "nothingDue");
+    assert.equal(form.payoutAvailability(-20, -20), "nothingDue");
+    assert.equal(form.payoutAvailability(0, undefined), "nothingDue");
+  });
+
   await test("payout form rules: amount, decimals, balance, future date, reference", () => {
     const now = () => new Date("2026-12-08T10:00:00Z");
     const schema = form.createPayoutFormSchema(30, now);

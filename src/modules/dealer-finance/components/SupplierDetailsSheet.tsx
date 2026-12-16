@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/sheet";
 import { AppError } from "@shared/types/api";
 import { cn } from "@shared/lib/utils";
-import type { SupplierDetails } from "../types";
+import type { DealerBalance, SupplierDetails } from "../types";
 import { useSupplierDetailsQuery } from "../hooks/useSuppliersQueries";
+import { useDealerBalanceQuery } from "../hooks/useDealerFinanceQueries";
 import { formatFinanceDate } from "../lib/financeFormat";
 import {
   AGING_BUCKETS,
@@ -29,6 +30,7 @@ import { SupplierAgingBar, SupplierBalance, SupplierStatusBadge } from "./Suppli
 import { supplierDisplayName as supplierName } from "../lib/dealerName";
 import { SupplierPhone } from "./SuppliersTable";
 import { CommercialRateCard } from "./CommercialRateCard";
+import { RecordPayoutButton } from "./RecordPayoutButton";
 
 const PAGE_ICONS: Record<SupplierPage, ReactNode> = {
   sales: <ShoppingBag aria-hidden className="size-4" />,
@@ -75,7 +77,80 @@ function FigureRow({
   );
 }
 
-function DetailsBody({ supplier }: { supplier: SupplierDetails }) {
+interface BalanceState {
+  data: DealerBalance | undefined;
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => unknown;
+}
+
+/**
+ * The two figures that look alike (guide §8.4): what we owe the supplier in
+ * total, and what a payout can settle today, with the "Record payment" action.
+ */
+function PaymentPanel({ supplier, balance }: { supplier: SupplierDetails; balance: BalanceState }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] p-3">
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs font-semibold text-[var(--color-ink-secondary)]">
+            {t("dealerFinance.suppliers.details.balanceDue")}
+          </dt>
+          <dd>
+            <SupplierBalance
+              value={supplier.outstandingBalance}
+              currency={supplier.currency}
+              className="text-lg"
+            />
+          </dd>
+          <dd className="text-xs text-[var(--color-muted)]">
+            {t("dealerFinance.suppliers.details.balanceDueHint")}
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs font-semibold text-[var(--color-ink-secondary)]">
+            {t("dealerFinance.suppliers.details.payableNow")}
+          </dt>
+          <dd aria-live="polite" aria-busy={balance.isPending}>
+            {balance.data ? (
+              <SupplierBalance
+                value={balance.data.balanceDue}
+                currency={supplier.currency}
+                className="text-lg"
+              />
+            ) : balance.isError ? (
+              <Button
+                type="button"
+                variant="link"
+                size="xs"
+                className="h-auto px-0"
+                onClick={() => void balance.refetch()}
+              >
+                {t("dealerFinance.suppliers.details.payableNowFailed")}
+              </Button>
+            ) : (
+              <Skeleton className="h-7 w-28 rounded" />
+            )}
+          </dd>
+          <dd className="text-xs text-[var(--color-muted)]">
+            {t("dealerFinance.suppliers.details.payableNowHint")}
+          </dd>
+        </div>
+      </dl>
+      <RecordPayoutButton
+        block
+        dealerId={supplier.id}
+        dealerName={supplierName(supplier, t)}
+        balanceDue={balance.data?.balanceDue}
+        outstandingBalance={supplier.outstandingBalance}
+        balanceFailed={balance.isError}
+      />
+    </div>
+  );
+}
+
+function DetailsBody({ supplier, balance }: { supplier: SupplierDetails; balance: BalanceState }) {
   const { t, i18n } = useTranslation();
   const missing = (
     <span className="text-[var(--color-muted)]">
@@ -96,14 +171,8 @@ function DetailsBody({ supplier }: { supplier: SupplierDetails }) {
     <div className="space-y-5">
       <CommercialRateCard dealerId={supplier.id} dealerName={supplierName(supplier, t)} />
       <Section title={t("dealerFinance.suppliers.details.figures")}>
+        <PaymentPanel supplier={supplier} balance={balance} />
         <dl className="divide-y divide-[var(--color-divider)]">
-          <FigureRow label={t("dealerFinance.suppliers.details.balanceDue")}>
-            <SupplierBalance
-              value={supplier.outstandingBalance}
-              currency={supplier.currency}
-              className="text-lg"
-            />
-          </FigureRow>
           <FigureRow label={t("dealerFinance.suppliers.details.totalPurchases")}>
             <FinanceMoney value={supplier.totalPurchases} currency={supplier.currency} />
           </FigureRow>
@@ -269,6 +338,11 @@ export function SupplierDetailsSheet({
 }: SupplierDetailsSheetProps) {
   const { t, i18n } = useTranslation();
   const query = useSupplierDetailsQuery(supplierId);
+  // Loaded in parallel with the details (guide §8.4): `balanceDue` caps a payout.
+  const balance = useDealerBalanceQuery(
+    { kind: "admin", dealerId: supplierId ?? 0 },
+    supplierId !== null,
+  );
   const supplier = query.data;
   const notFound = query.error instanceof AppError && query.error.status === 404;
   const forbidden = query.error instanceof AppError && query.error.status === 403;
@@ -332,7 +406,7 @@ export function SupplierDetailsSheet({
               onRetry={forbidden ? undefined : () => void query.refetch()}
             />
           ) : supplier ? (
-            <DetailsBody supplier={supplier} />
+            <DetailsBody supplier={supplier} balance={balance} />
           ) : null}
         </div>
 

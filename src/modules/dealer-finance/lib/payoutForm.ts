@@ -86,3 +86,20 @@ export function createPayoutFormSchema(balanceDue: number, now: () => Date = () 
 }
 
 export type PayoutFormValues = z.infer<ReturnType<typeof createPayoutFormSchema>>;
+
+/**
+ * Whether a payout can be recorded now (guide §8.4). Only `balanceDue` (received
+ * sales less payouts) caps a payout; `outstandingBalance` also counts paid orders
+ * still in delivery, so a positive outstanding with nothing due means "wait".
+ */
+export type PayoutAvailability = "payable" | "awaitingDelivery" | "nothingDue";
+
+export function payoutAvailability(
+  balanceDue: number,
+  outstandingBalance: number | null | undefined,
+): PayoutAvailability {
+  if (balanceDue > 0) return "payable";
+  return outstandingBalance !== null && outstandingBalance !== undefined && outstandingBalance > 0
+    ? "awaitingDelivery"
+    : "nothingDue";
+}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, ExternalLink, HandCoins } from "lucide-react";
+import { Eye, ExternalLink, HandCoins, Trash2 } from "lucide-react";
 import {
   ProviderDataView,
   ProviderEmptyState,
@@ -15,6 +15,7 @@ import { formatFinanceCount, formatFinanceDate } from "../lib/financeFormat";
 import { FinanceMoney } from "./FinanceMoney";
 import { FinanceErrorPanel } from "./FinanceErrorPanel";
 import { FinancePayoutDetailDialog } from "./FinancePayoutDetailDialog";
+import { VoidPayoutDialog } from "./VoidPayoutDialog";
 
 const PAGE_SIZE = 20;
 
@@ -22,7 +23,7 @@ interface FinancePayoutsProps {
   scope: FinanceScope;
   filters: FinanceFilters;
   enabled: boolean;
-  /** Admin only: allows voiding from the detail dialog. */
+  /** Admin only: allows voiding from the row and from the detail dialog. */
   canManage: boolean;
 }
 
@@ -34,6 +35,10 @@ export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePa
   const { t, i18n } = useTranslation();
   const [pageState, setPageState] = useState({ filters, page: 1 });
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [voiding, setVoiding] = useState<DealerPayout | null>(null);
+  // Only paid payouts can be voided (guide §4.4, §8.4); dealers never see it.
+  const canVoid = (row: DealerPayout) =>
+    canManage && scope.kind === "admin" && row.status === PAYOUT_STATUS.Paid;
   const page = pageState.filters === filters ? pageState.page : 1;
   const query = useDealerPayoutsQuery(
     scope,
@@ -141,20 +146,40 @@ export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePa
             isLoading={query.isPending && enabled}
             onRowClick={(row) => setSelectedId(row.id)}
             rowActions={(row) => (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("dealerFinance.payouts.detailsFor", {
-                  reference: referenceLabel(row),
-                })}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setSelectedId(row.id);
-                }}
-              >
-                <Eye aria-hidden className="size-4" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("dealerFinance.payouts.detailsFor", {
+                    reference: referenceLabel(row),
+                  })}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSelectedId(row.id);
+                  }}
+                >
+                  <Eye aria-hidden className="size-4" />
+                </Button>
+                {canVoid(row) && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-[var(--color-danger-600)] hover:bg-[var(--color-danger-50)] hover:text-[var(--color-danger-700)]"
+                    aria-label={t("dealerFinance.payouts.voidFor", {
+                      reference: referenceLabel(row),
+                    })}
+                    title={t("dealerFinance.actions.voidPayout")}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setVoiding(row);
+                    }}
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </Button>
+                )}
+              </div>
             )}
             emptyState={
               <ProviderEmptyState
@@ -180,6 +205,16 @@ export function FinancePayouts({ scope, filters, enabled, canManage }: FinancePa
         canManage={canManage}
         onClose={() => setSelectedId(null)}
       />
+      {/* Mounted only while open so every void starts with an empty reason. A 409
+          (already voided) keeps it open with the message while the list refreshes. */}
+      {voiding && (
+        <VoidPayoutDialog
+          open
+          payout={voiding}
+          onCancel={() => setVoiding(null)}
+          onVoided={() => setVoiding(null)}
+        />
+      )}
     </section>
   );
 }

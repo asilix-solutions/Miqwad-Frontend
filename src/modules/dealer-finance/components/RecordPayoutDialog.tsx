@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
 import type { DealerBalance, DealerPayoutDetail } from "../types";
 import { useDealerBalanceQuery } from "../hooks/useDealerFinanceQueries";
+import { useSupplierDetailsQuery } from "../hooks/useSuppliersQueries";
 import { useCreatePayoutMutation } from "../hooks/useDealerPayoutMutations";
 import { formatFinanceMoneyText } from "../lib/financeFormat";
 import {
@@ -50,6 +51,9 @@ export function RecordPayoutDialog({
 }: RecordPayoutDialogProps) {
   const { t } = useTranslation();
   const balance = useDealerBalanceQuery({ kind: "admin", dealerId }, open);
+  // Same cache entry as the supplier drawer; only adds the "owed in total"
+  // context, so a failure here never blocks recording.
+  const supplier = useSupplierDetailsQuery(open ? dealerId : null);
   const [result, setResult] = useState<DealerPayoutDetail | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -108,6 +112,7 @@ export function RecordPayoutDialog({
         <PayoutForm
           key={balance.data.dealerId}
           balance={balance.data}
+          outstandingBalance={supplier.data?.outstandingBalance ?? null}
           dealerName={dealerName}
           onCancel={close}
           onSubmittingChange={setSubmitting}
@@ -120,12 +125,14 @@ export function RecordPayoutDialog({
 
 function PayoutForm({
   balance,
+  outstandingBalance,
   dealerName,
   onCancel,
   onSubmittingChange,
   onRecorded,
 }: {
   balance: DealerBalance;
+  outstandingBalance: number | null;
   dealerName: string;
   onCancel: () => void;
   onSubmittingChange: (submitting: boolean) => void;
@@ -150,6 +157,21 @@ function PayoutForm({
       receipt: null,
     },
   });
+  // Every write invalidates the finance cache, so a rejected amount (e.g.
+  // `DealerPayout.ExceedsBalance` after another payout) re-reads `balanceDue`
+  // while the dialog stays open. Follow the new cap: an untouched amount moves
+  // to it, an edited one is re-validated against it.
+  const shownBalance = useRef(balance.balanceDue);
+  useEffect(() => {
+    if (shownBalance.current === balance.balanceDue) return;
+    shownBalance.current = balance.balanceDue;
+    if (balance.balanceDue <= 0) return;
+    if (!form.getFieldState("amount").isDirty) {
+      form.setValue("amount", balance.balanceDue.toFixed(2), { shouldValidate: true });
+    } else {
+      void form.trigger("amount");
+    }
+  }, [balance.balanceDue, form]);
   const fieldError = (name: keyof PayoutFormValues) => {
     const message = form.formState.errors[name]?.message;
     return message
@@ -182,14 +204,33 @@ function PayoutForm({
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-[var(--color-surface-2)] p-3 text-sm">
-        <span className="flex items-center gap-2 text-[var(--color-ink-secondary)]">
-          <HandCoins aria-hidden className="size-4" />
+      <div className="space-y-3 rounded-[var(--radius-md)] bg-[var(--color-surface-2)] p-3 text-sm">
+        <p className="flex items-center gap-2 text-[var(--color-ink-secondary)]">
+          <HandCoins aria-hidden className="size-4 shrink-0" />
           <bdi>{t("dealerFinance.recordPayout.dealer", { name: dealerName })}</bdi>
-        </span>
-        <span className="font-semibold text-[var(--color-ink-body)]">
-          {t("dealerFinance.balance.balanceDue")}: <FinanceMoney value={balance.balanceDue} />
-        </span>
+        </p>
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="min-w-0">
+            <dt className="text-xs text-[var(--color-muted)]">
+              {t("dealerFinance.recordPayout.outstanding")}
+            </dt>
+            <dd className="font-semibold text-[var(--color-ink-body)]">
+              {outstandingBalance === null ? (
+                <span className="text-[var(--color-muted)]">—</span>
+              ) : (
+                <FinanceMoney value={outstandingBalance} />
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs text-[var(--color-muted)]">
+              {t("dealerFinance.recordPayout.payableNow")}
+            </dt>
+            <dd className="font-bold text-[var(--color-brand-blue)]">
+              <FinanceMoney value={balance.balanceDue} />
+            </dd>
+          </div>
+        </dl>
       </div>
 
       {nothingDue ? (
