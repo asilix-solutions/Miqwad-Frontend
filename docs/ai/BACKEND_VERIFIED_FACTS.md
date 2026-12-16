@@ -1209,6 +1209,18 @@ Implemented in `src/modules/dealer-finance/api/suppliersApi.ts`. Admin only
 appears with the figures of §23, a negative-balance dealer keeps its minus, and
 the 400 text for `pageSize=101`.
 
+### 23.1.1 Paying a supplier (guide §8.4, owner-provided 2026-12-16 — NOT live-probed)
+
+- No supplier-payment endpoint: `POST /api/payouts` (multipart) with `DealerId` =
+  supplier id; void `POST /api/payouts/{id}/void {reason}`.
+- Two figures: `outstandingBalance` (`GET /suppliers/{id}`, purchases − paid,
+  includes paid orders not received) vs `balanceDue` (`GET /financial-accounts/{id}`,
+  received sales − payouts) = the payout cap. Example Dealer2 on Testing:
+  2,483.30 vs 998.30 (1,485.00 in delivery).
+- Button enabled only when `balanceDue > 0`. `400 DealerPayout.ExceedsBalance`
+  message includes the available amount → reload `balanceDue`, keep dialog open.
+  The frontend cannot read error keys from this envelope, so any 400 re-reads it.
+
 ### 23.2 Commercial rates / Miqwad commission (owner-provided contract, 2026-12-10 — NOT live-probed)
 
 Implemented in `src/modules/dealer-finance/api/commercialRatesApi.ts`. Admin,

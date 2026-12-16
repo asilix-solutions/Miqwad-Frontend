@@ -2,16 +2,16 @@
  * Admin view of one dealer's finance (balance, sales, payouts, statement),
  * reached from "الموردين - التجار". Every request carries this `dealerId`.
  */
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowRight, HandCoins, Wallet } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Wallet } from "lucide-react";
 import { ErrorState } from "@shared/components/feedback/ErrorState";
 import { CommissionSetupAlert } from "@modules/dealer-finance/components/CommissionSetupAlert";
 import { CommercialRateCard } from "@modules/dealer-finance/components/CommercialRateCard";
 import { FinanceWorkspace } from "@modules/dealer-finance/components/FinanceWorkspace";
-import { RecordPayoutDialog } from "@modules/dealer-finance/components/RecordPayoutDialog";
+import { RecordPayoutButton } from "@modules/dealer-finance/components/RecordPayoutButton";
+import { useDealerBalanceQuery } from "@modules/dealer-finance/hooks/useDealerFinanceQueries";
+import { useSupplierDetailsQuery } from "@modules/dealer-finance/hooks/useSuppliersQueries";
 import { dealerDisplayName } from "@modules/dealer-finance/lib/dealerName";
 
 function parseDealerId(value: string | undefined): number | null {
@@ -31,7 +31,12 @@ export function AdminDealerFinancePage() {
   const { dealerId: rawDealerId } = useParams();
   const location = useLocation();
   const dealerId = parseDealerId(rawDealerId);
-  const [recording, setRecording] = useState(false);
+  // Same cache entries as the balance cards and the supplier drawer.
+  const balance = useDealerBalanceQuery(
+    { kind: "admin", dealerId: dealerId ?? 0 },
+    dealerId !== null,
+  );
+  const supplier = useSupplierDetailsQuery(dealerId);
 
   if (dealerId === null) {
     return <ErrorState title={t("dealerFinance.admin.invalidDealer")} />;
@@ -59,10 +64,14 @@ export function AdminDealerFinancePage() {
             </p>
           </div>
         </div>
-        <Button type="button" onClick={() => setRecording(true)} className="print:hidden">
-          <HandCoins aria-hidden className="size-4" />
-          {t("dealerFinance.actions.recordPayout")}
-        </Button>
+        <RecordPayoutButton
+          dealerId={dealerId}
+          dealerName={name}
+          balanceDue={balance.data?.balanceDue}
+          outstandingBalance={supplier.data?.outstandingBalance}
+          balanceFailed={balance.isError}
+          className="max-w-xs print:hidden"
+        />
       </header>
       <CommissionSetupAlert scope={{ kind: "admin", dealerId }} className="print:hidden" />
       <CommercialRateCard dealerId={dealerId} dealerName={name} className="print:hidden" />
@@ -72,14 +81,6 @@ export function AdminDealerFinancePage() {
         canManage
         accountName={name}
       />
-      {recording && (
-        <RecordPayoutDialog
-          open
-          dealerId={dealerId}
-          dealerName={name}
-          onClose={() => setRecording(false)}
-        />
-      )}
     </div>
   );
 }

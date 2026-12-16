@@ -3,7 +3,33 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Admin Warehouse page (المستودع), 2026-12-15
+## Current work — Pay a supplier from the Suppliers page (guide §8.4), 2026-12-16
+
+- Backend guide §8.4: a supplier is a dealer, so payments reuse `/api/payouts`
+  (`DealerId` = supplier id). No new page: the supplier details drawer
+  (`?supplier=<id>`) now loads `GET /suppliers/{id}` and
+  `GET /financial-accounts/{id}` in parallel and shows both figures:
+  «الرصيد المستحق» (`outstandingBalance`, all owed incl. paid orders not received)
+  and «المستحق للدفع الآن» (`balanceDue`, the payout cap).
+- `RecordPayoutButton` (drawer + admin dealer page header): enabled only when
+  `balanceDue > 0`; otherwise disabled with a visible reason
+  (`payoutAvailability()` in `lib/payoutForm.ts`: awaiting delivery vs nothing due).
+  Opens the existing `RecordPayoutDialog`, which now shows both figures; after a
+  rejected amount (e.g. `DealerPayout.ExceedsBalance`) the invalidated balance is
+  re-read, an untouched amount follows the new cap, an edited one is re-validated,
+  dialog stays open. Allocations shown on 201 (existing).
+- Payments tab: a Void icon on each Paid row (admin only) opens the existing
+  `VoidPayoutDialog`; 409 keeps the message while the list refreshes.
+- Refresh: every payout write invalidates `dealerFinanceKeys.all` (header,
+  payouts, sales, transactions, suppliers list/summary/details).
+- Admin dealer page balance card renamed «المستحق للدفع الآن» (admin scope only)
+  so admin never sees «الرصيد المستحق» with two meanings. Dealer view unchanged.
+- Validation: typecheck/build PASS, eslint clean on touched files, dealer finance
+  30/30, suppliers 11/11. Playwright with a stateful mocked API (ar/en 1440, 390):
+  pay, ExceedsBalance, allocations, awaiting-delivery, void. Not verified: live
+  backend (Testing shares Production DB — no real payouts recorded).
+
+## Previous — Admin Warehouse page (المستودع), 2026-12-15
 
 - New read-only admin page `/admin/warehouse` on `/api/warehouse`
   (summary, stock, dealers). Sidebar item «المستودع» right after
