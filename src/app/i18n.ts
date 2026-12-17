@@ -1136,7 +1136,7 @@ const ar = {
 
     plans: "خطط الاشتراك",
     subscriptions: "الاشتراكات",
-    warehouse: "المستودع",
+    warehouse: "المخزون",
     revenues: "الإيرادات",
   },
   attachments: {
@@ -4634,7 +4634,7 @@ const en: typeof ar = {
 
     plans: "Subscription Plans",
     subscriptions: "Subscriptions",
-    warehouse: "Warehouse",
+    warehouse: "Inventory",
     revenues: "Revenues",
   },
   attachments: {

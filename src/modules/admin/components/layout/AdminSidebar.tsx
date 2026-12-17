@@ -24,7 +24,7 @@ import {
   ReceiptText,
   TicketPercent,
   Wallet,
-  Warehouse,
+  Package,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
@@ -91,10 +91,10 @@ const NAV_ITEMS: NavItem[] = [
     icon: Wallet,
   },
   {
-    key: "warehouse",
+    key: "inventory",
     labelPath: "adminNav.warehouse",
-    path: "/admin/warehouse",
-    icon: Warehouse,
+    path: "/admin/inventory",
+    icon: Package,
   },
   { key: "revenues", labelPath: "adminNav.revenues", path: "/admin/revenues", icon: TrendingUp },
 
