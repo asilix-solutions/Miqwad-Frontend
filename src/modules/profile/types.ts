@@ -28,12 +28,22 @@ export interface AccountProfile {
    * field at all (other roles, or a backend build that predates it).
    */
   miqwadPercentage: number | null | undefined;
+  /**
+   * Workshop only (`WorkshopProfileResponseDto.rating` / `ratingCount`).
+   * `null` when the response does not carry a numeric value.
+   */
+  rating: number | null;
+  ratingCount: number | null;
 }
 
-/** PUT /api/profile body. */
+/**
+ * PUT /api/profile body (`UpdateProfileRequestDto`): only `fullName` is
+ * required. The DTO has no phone field — the phone changes through the OTP
+ * flow — so `phoneNumber` is optional and ignored by the backend.
+ */
 export interface UpdateAccountProfileRequest {
   fullName: string;
-  phoneNumber: string;
+  phoneNumber?: string;
   address: string;
   identityNumber: string;
   city: string;

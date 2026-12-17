@@ -1,8 +1,9 @@
 /**
  * @file ProviderAddressesSection.tsx
  *
- * Provider-styled addresses card for {@link ProviderAccountPage}. Lists the
- * signed-in provider's own addresses (server-side `FilterBy=userId` — the
+ * Provider-styled "locations" section for {@link ProviderAccountPage} (and
+ * the scrap profile). Lists the signed-in provider's own addresses as map
+ * cards (server-side `FilterBy=userId` — the
  * only scoping the real `/api/Addresses` endpoint supports, see
  * `AddressesPage.tsx`), with an "add address" action and inline
  * create/edit/delete via the reused addresses module hooks.
@@ -62,27 +63,53 @@ export function ProviderAddressesSection({ style }: ProviderAddressesSectionProp
   };
 
   const items = addressesQuery.data?.items ?? [];
+  const total = addressesQuery.data?.total ?? items.length;
+  const isEmpty = addressesQuery.isSuccess && items.length === 0;
 
   return (
-    <ProviderCard interactive style={style}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[var(--color-ink-body)]">
-          {t("accountProfile.addresses.sectionTitle")}
-        </h2>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-brand-orange)] px-3 text-xs font-semibold text-white shadow-[var(--shadow-provider-sm)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-orange-hover,#E3460F)]"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          {t("accountProfile.addresses.add")}
-        </button>
+    <ProviderCard as="section" style={style} aria-labelledby="provider-addresses-title">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-brand-50)] text-[var(--color-brand-orange)]"
+            aria-hidden
+          >
+            <MapPin className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2
+              id="provider-addresses-title"
+              className="flex items-center gap-2 text-base font-semibold text-[var(--color-ink-body)]"
+            >
+              {t("accountProfile.addresses.sectionTitle")}
+              {items.length > 0 && (
+                <span className="rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--color-muted)]">
+                  {total}
+                </span>
+              )}
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+              {t("accountProfile.addresses.sectionSubtitle")}
+            </p>
+          </div>
+        </div>
+        {/* The empty state carries its own "add" call to action. */}
+        {!isEmpty && (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-brand-orange)] px-3 text-xs font-semibold text-white shadow-[var(--shadow-provider-sm)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-orange-hover,#E3460F)]"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            {t("accountProfile.addresses.add")}
+          </button>
+        )}
       </div>
 
       {addressesQuery.isLoading ? (
-        <div className="space-y-3">
-          <ProviderSkeleton variant="block" height={72} />
-          <ProviderSkeleton variant="block" height={72} />
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <ProviderSkeleton variant="block" height={236} />
+          <ProviderSkeleton variant="block" height={236} />
         </div>
       ) : addressesQuery.isError ? (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -112,7 +139,7 @@ export function ProviderAddressesSection({ style }: ProviderAddressesSectionProp
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
           {items.map((address) => (
             <ProviderAddressCard
               key={address.id}

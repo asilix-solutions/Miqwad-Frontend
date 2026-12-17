@@ -633,9 +633,9 @@ export const router = createBrowserRouter([
                       {
                         path: "account",
                         async lazy() {
-                          const { ProviderAccountPage } =
-                            await import("@modules/profile/pages/ProviderAccountPage");
-                          return { Component: ProviderAccountPage };
+                          const { WorkshopAccountPage } =
+                            await import("@modules/workshop/pages/WorkshopAccountPage");
+                          return { Component: WorkshopAccountPage };
                         },
                       },
                     ],

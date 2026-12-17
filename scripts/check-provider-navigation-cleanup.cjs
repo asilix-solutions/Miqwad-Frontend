@@ -117,7 +117,14 @@ check("the generic AppLayout shell and the 'My services' pages are gone", () => 
 check("each dashboard opens the account page inside its own layout", () => {
   const router = read("src/app/router.tsx");
   assert.match(router, /path: "profile",[\s\S]{0,200}DealerProfilePage/);
-  assert.equal((router.match(/path: "account",[\s\S]{0,200}ProviderAccountPage/g) ?? []).length, 2);
+  // Scrap renders ProviderAccountPage directly; workshop wraps it in
+  // WorkshopAccountPage to turn on the workshop-only working-hours section.
+  assert.equal((router.match(/path: "account",[\s\S]{0,200}ProviderAccountPage/g) ?? []).length, 1);
+  assert.match(router, /path: "account",[\s\S]{0,200}WorkshopAccountPage/);
+  assert.match(
+    read("src/modules/workshop/pages/WorkshopAccountPage.tsx"),
+    /<ProviderAccountPage showWorkingHours \/>/,
+  );
   assert.match(
     read("src/modules/dealer/components/layout/DealerTopbar.tsx"),
     /"\/provider\/dealer\/profile"/,

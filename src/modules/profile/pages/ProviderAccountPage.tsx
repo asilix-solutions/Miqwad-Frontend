@@ -1,162 +1,112 @@
 /**
  * @file ProviderAccountPage.tsx
  *
- * Provider's own account/security page (dealer, workshop, scrap alike),
- * backed by the shared, role-neutral /api/profile surface in
- * `@modules/profile/*` (api/hooks/schemas/types). Built entirely from the
- * provider design system (`@shared/provider-ui`) — visually distinct from
- * `AdminProfilePage`, which this page does not import from or share UI with.
+ * Provider's own profile page (workshop `/provider/workshop/account`, scrap
+ * `/provider/scrap/account`), backed by the role-neutral /api/profile surface
+ * in `@modules/profile/*`. Built from the provider design system
+ * (`@shared/provider-ui`), visually distinct from `AdminProfilePage`.
  *
- * Two-mode page: VIEW (grouped display cards) and EDIT (inline RHF+Zod form).
- * Password reset and the two-step phone-change OTP flow live in
- * `AccountSecurityActions` (shared with the dealer profile).
+ * Layout, by what the provider manages most:
+ *   1. Identity banner — photo, name, e-mail, phone, rating (when sent).
+ *   2. Locations — the provider's addresses as map cards (main column).
+ *   3. Side column — account details (edited in a dialog), working hours
+ *      (workshop only), and security (password / phone OTP).
  *
- * GET /api/profile response shape is unverified in swagger — profileApi's
- * adaptProfile degrades every field to null, rendered here as "—".
- *
- * Rendered inside each provider dashboard's own layout (dealer / workshop /
- * scrap `…/account`). A dashboard can add its own read-only sections below
- * the identity banner via `extraSections`.
+ * There is no page-wide edit mode: each section edits only its own data, so
+ * a field the user did not touch can never block a save.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  User,
-  Pencil,
-  X,
-  Save,
-  Loader2,
-  Phone,
-  Mail,
-  MapPin,
-  IdCard,
-} from "lucide-react";
-import { useToast } from "@shared/components/ui/toastContext";
-import {
-  ProviderCard,
-  ProviderPageHeader,
-  ProviderSkeleton,
-  ProviderInput,
-  ProviderStatusPill,
-} from "@shared/provider-ui";
-import {
-  accountProfileEditSchema,
-  type AccountProfileEditFormValues,
-} from "@modules/profile/schemas/accountProfile.schemas";
-import {
-  useAccountProfileQuery,
-  useUpdateAccountProfileMutation,
-} from "@modules/profile/hooks/useProfileQueries";
-import type { AccountProfile } from "@modules/profile/types";
+import { User, Pencil, Phone, Mail, Star, ShieldCheck, IdCard } from "lucide-react";
+import { ProviderCard, ProviderPageHeader, ProviderSkeleton } from "@shared/provider-ui";
+import { useAccountProfileQuery } from "@modules/profile/hooks/useProfileQueries";
 import { ProfileImageUpload } from "@modules/profile/components/ProfileImageUpload";
 import { ProviderAddressesSection } from "@modules/profile/components/ProviderAddressesSection";
-import {
-  AccountSecurityActions,
-  accountBtnPrimary,
-  accountBtnSecondary,
-} from "@modules/profile/components/AccountSecurityActions";
+import { AccountSecurityActions } from "@modules/profile/components/AccountSecurityActions";
+import { AccountProfileEditDialog } from "@modules/profile/components/AccountProfileEditDialog";
+import { WorkingHoursCard } from "@modules/profile/components/WorkingHoursCard";
+import { SectionHeading } from "@modules/profile/components/SectionHeading";
+import { formatSaudiMobile } from "@modules/profile/lib/saudiPhone";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Building blocks ───────────────────────────────────────────────────────────
 
-function buildDefaults(profile: AccountProfile | undefined): AccountProfileEditFormValues {
-  return {
-    fullName: profile?.fullName ?? "",
-    phoneNumber: profile?.phoneNumber ?? "",
-    address: profile?.address ?? "",
-    city: profile?.city ?? "",
-    identityNumber: profile?.identityNumber ?? "",
-  };
-}
-
-interface DisplayFieldProps {
-  icon: React.ReactNode;
+interface DetailRowProps {
   label: string;
   value: string | null | undefined;
+  /** Digits / e-mail: isolated left-to-right inside Arabic text. */
+  ltr?: boolean;
+  emptyLabel: string;
 }
 
-function DisplayField({ icon, label, value }: DisplayFieldProps) {
+function DetailRow({ label, value, ltr, emptyLabel }: DetailRowProps) {
+  const hasValue = !!value && value.trim() !== "";
   return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] p-3 transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-surface-2)]">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)]">
-        <span className="text-[var(--color-brand-orange)]">{icon}</span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-xs text-[var(--color-muted)]">{label}</p>
-        <p className="text-sm font-medium text-[var(--color-ink-body)]">{value || "—"}</p>
-      </div>
+    <div className="flex min-w-0 items-baseline justify-between gap-4 py-2.5">
+      <dt className="shrink-0 text-xs text-[var(--color-muted)]">{label}</dt>
+      <dd
+        className={
+          hasValue
+            ? "min-w-0 text-end text-sm font-medium break-words text-[var(--color-ink-body)]"
+            : "text-end text-xs text-[var(--color-muted)]"
+        }
+      >
+        {hasValue ? ltr ? <bdi dir="ltr">{value}</bdi> : value : emptyLabel}
+      </dd>
     </div>
   );
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+function IdentityChip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--color-surface-2)] px-3 py-1 text-xs font-medium text-[var(--color-ink-body)]">
+      <span className="shrink-0 text-[var(--color-muted)]" aria-hidden>
+        {icon}
+      </span>
+      {children}
+    </span>
+  );
+}
+
+const editLinkBtn =
+  "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-xs font-semibold " +
+  "text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] " +
+  "hover:bg-[var(--color-brand-50)] focus-visible:outline-none focus-visible:ring-2 " +
+  "focus-visible:ring-[var(--color-brand-orange)]/30";
+
+// ── Page ──────────────────────────────────────────────────────────────────────
 
 interface ProviderAccountPageProps {
   /** Dashboard-specific read-only sections, shown under the identity banner. */
   extraSections?: ReactNode;
+  /**
+   * Shows the working-hours section. Only the workshop role may call
+   * `PUT /api/profile/working-days` (scrap gets a 400).
+   */
+  showWorkingHours?: boolean;
 }
 
-export function ProviderAccountPage({ extraSections }: ProviderAccountPageProps = {}) {
+export function ProviderAccountPage({
+  extraSections,
+  showWorkingHours = false,
+}: ProviderAccountPageProps = {}) {
   const { t } = useTranslation();
-  const toast = useToast();
-  const [isEditing, setIsEditing] = useState(false);
-  const initializedRef = useRef(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const profileQuery = useAccountProfileQuery();
-  const updateMutation = useUpdateAccountProfileMutation();
   const profile = profileQuery.data;
-
-  const form = useForm<AccountProfileEditFormValues>({
-    resolver: zodResolver(accountProfileEditSchema),
-    defaultValues: buildDefaults(undefined),
-  });
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = form;
-
-  useEffect(() => {
-    if (profile && !initializedRef.current) {
-      reset(buildDefaults(profile));
-      initializedRef.current = true;
-    }
-  }, [profile, reset]);
-
-  const handleEdit = () => {
-    reset(buildDefaults(profile));
-    setIsEditing(true);
-  };
-
-  const handleCancel = () => {
-    reset(buildDefaults(profile));
-    setIsEditing(false);
-  };
-
-  const onSubmit = (data: AccountProfileEditFormValues) => {
-    updateMutation.mutate(data, {
-      onSuccess: () => {
-        toast.success(t("accountProfile.saveSuccess"));
-        setIsEditing(false);
-      },
-      onError: () => {
-        toast.error(t("accountProfile.saveFailed"));
-      },
-    });
-  };
 
   // ── Loading ──────────────────────────────────────────────────────────────────
 
   if (profileQuery.isLoading) {
     return (
-      <div className="space-y-6 provider-fade-up">
+      <div className="provider-fade-up space-y-6" aria-busy="true">
         <ProviderSkeleton variant="block" height={48} />
-        <ProviderSkeleton variant="block" height={180} />
-        <ProviderSkeleton variant="block" height={180} />
-        <ProviderSkeleton variant="block" height={130} />
+        <ProviderSkeleton variant="block" height={120} />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+          <ProviderSkeleton variant="block" height={320} />
+          <ProviderSkeleton variant="block" height={320} />
+        </div>
       </div>
     );
   }
@@ -179,169 +129,127 @@ export function ProviderAccountPage({ extraSections }: ProviderAccountPageProps 
   }
 
   const initial = profile.fullName?.trim().charAt(0) || "م";
-
-  const btnPrimary = accountBtnPrimary;
-  const btnSecondary = accountBtnSecondary;
+  const phone = formatSaudiMobile(profile.phoneNumber);
+  const notAdded = t("accountProfile.notAdded");
+  const hasRating = profile.rating !== null && (profile.ratingCount ?? 0) > 0;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="space-y-6 provider-fade-up">
-        {/* ── Header ──────────────────────────────────────────────────────── */}
-        <ProviderPageHeader
-          icon={<User className="h-5 w-5" aria-hidden />}
-          title={t("accountProfile.title")}
-          subtitle={t("accountProfile.subtitle")}
-          actions={
-            isEditing ? (
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={handleCancel} className={btnSecondary}>
-                  <X className="h-4 w-4" aria-hidden />
-                  {t("common.cancel")}
-                </button>
-                <button type="submit" disabled={updateMutation.isPending} className={btnPrimary}>
-                  {updateMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  ) : (
-                    <Save className="h-4 w-4" aria-hidden />
-                  )}
-                  {t("common.save")}
-                </button>
-              </div>
-            ) : (
-              <button type="button" onClick={handleEdit} className={btnPrimary}>
-                <Pencil className="h-4 w-4" aria-hidden />
-                {t("accountProfile.editBtn")}
-              </button>
-            )
-          }
-        />
+    <div className="provider-fade-up space-y-6">
+      <ProviderPageHeader
+        icon={<User className="h-5 w-5" aria-hidden />}
+        title={t("accountProfile.title")}
+        subtitle={t("accountProfile.subtitle")}
+      />
 
-        {/* ── Identity banner ─────────────────────────────────────────────── */}
-        <ProviderCard interactive style={{ animationDelay: "40ms" }}>
-          <div className="flex flex-wrap items-center gap-4">
-            <ProfileImageUpload fallbackInitial={initial} />
-            <div className="min-w-0 flex-1">
-              <h2 className="truncate font-[var(--font-display)] text-xl font-bold text-[var(--color-ink-body)]">
-                {profile.fullName || "—"}
-              </h2>
-              <p className="text-sm text-[var(--color-muted)]">
-                {profile.email || t("accountProfile.subtitle")}
-              </p>
+      {/* ── Identity banner ─────────────────────────────────────────────── */}
+      <ProviderCard style={{ animationDelay: "40ms" }}>
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-start">
+          <ProfileImageUpload fallbackInitial={initial} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-[var(--font-display)] font-bold break-words text-[var(--color-ink-body)]">
+              {profile.fullName || "—"}
+            </h2>
+            <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+              {phone && (
+                <IdentityChip icon={<Phone className="h-3.5 w-3.5" />}>
+                  <bdi dir="ltr">{phone}</bdi>
+                </IdentityChip>
+              )}
+              {profile.email && (
+                <IdentityChip icon={<Mail className="h-3.5 w-3.5" />}>
+                  <bdi dir="ltr" className="truncate">
+                    {profile.email}
+                  </bdi>
+                </IdentityChip>
+              )}
+              {hasRating && (
+                <IdentityChip icon={<Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}>
+                  {t("accountProfile.ratingValue", {
+                    rating: profile.rating?.toFixed(1),
+                    total: profile.ratingCount ?? 0,
+                  })}
+                </IdentityChip>
+              )}
             </div>
-            <ProviderStatusPill label={t("accountProfile.securitySection")} tone="brand" />
           </div>
-        </ProviderCard>
+        </div>
+      </ProviderCard>
 
-        {extraSections}
+      {extraSections}
 
-        {/* ── Personal Info ───────────────────────────────────────────────── */}
-        <ProviderCard interactive style={{ animationDelay: "70ms" }}>
-          <h2 className="mb-4 text-sm font-semibold text-[var(--color-ink-body)]">
-            {t("accountProfile.personalSection")}
-          </h2>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
+        {/* ── Locations (main column) ─────────────────────────────────────── */}
+        <ProviderAddressesSection style={{ animationDelay: "70ms" }} />
 
-          {isEditing ? (
-            <div className="space-y-4">
-              <ProviderInput
-                id="fullName"
-                label={t("accountProfile.fullName")}
-                error={errors.fullName?.message ? t(errors.fullName.message) : undefined}
-                {...register("fullName")}
-              />
-              <ProviderInput
-                id="identityNumber"
-                label={t("accountProfile.identityNumber")}
-                error={errors.identityNumber?.message ? t(errors.identityNumber.message) : undefined}
-                {...register("identityNumber")}
-              />
-            </div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <DisplayField
-                icon={<User className="h-4 w-4" aria-hidden />}
+        {/* ── Side column ─────────────────────────────────────────────────── */}
+        <div className="space-y-6">
+          <ProviderCard as="section" className="p-5" style={{ animationDelay: "100ms" }}>
+            <SectionHeading
+              icon={<IdCard className="h-4 w-4" />}
+              title={t("accountProfile.accountSection")}
+              action={
+                <button type="button" onClick={() => setEditOpen(true)} className={editLinkBtn}>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden />
+                  {t("accountProfile.editBtn")}
+                </button>
+              }
+            />
+            <dl className="divide-y divide-[var(--color-divider)]">
+              <DetailRow
                 label={t("accountProfile.fullName")}
                 value={profile.fullName}
+                emptyLabel={notAdded}
               />
-              <DisplayField
-                icon={<IdCard className="h-4 w-4" aria-hidden />}
+              <DetailRow
                 label={t("accountProfile.identityNumber")}
                 value={profile.identityNumber}
+                ltr
+                emptyLabel={notAdded}
               />
-            </div>
-          )}
-        </ProviderCard>
-
-        {/* ── Contact ──────────────────────────────────────────────────────── */}
-        <ProviderCard interactive style={{ animationDelay: "100ms" }}>
-          <h2 className="mb-4 text-sm font-semibold text-[var(--color-ink-body)]">
-            {t("accountProfile.contactSection")}
-          </h2>
-
-          {isEditing ? (
-            <div className="space-y-4">
-              <ProviderInput
-                id="phoneNumber"
-                type="tel"
+              <DetailRow
                 label={t("accountProfile.phoneNumber")}
-                leadingIcon={<Phone className="h-4 w-4" aria-hidden />}
-                error={errors.phoneNumber?.message ? t(errors.phoneNumber.message) : undefined}
-                {...register("phoneNumber")}
+                value={phone}
+                ltr
+                emptyLabel={notAdded}
               />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ProviderInput
-                  id="address"
-                  label={t("accountProfile.address")}
-                  error={errors.address?.message ? t(errors.address.message) : undefined}
-                  {...register("address")}
-                />
-                <ProviderInput
-                  id="city"
-                  label={t("accountProfile.city")}
-                  error={errors.city?.message ? t(errors.city.message) : undefined}
-                  {...register("city")}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              <DisplayField
-                icon={<Phone className="h-4 w-4" aria-hidden />}
-                label={t("accountProfile.phoneNumber")}
-                value={profile.phoneNumber}
-              />
-              <DisplayField
-                icon={<Mail className="h-4 w-4" aria-hidden />}
-                label={t("accountProfile.email")}
-                value={profile.email}
-              />
-              <DisplayField
-                icon={<MapPin className="h-4 w-4" aria-hidden />}
-                label={t("accountProfile.address")}
-                value={profile.address}
-              />
-              <DisplayField
-                icon={<MapPin className="h-4 w-4" aria-hidden />}
+              <DetailRow
                 label={t("accountProfile.city")}
                 value={profile.city}
+                emptyLabel={notAdded}
+              />
+              <DetailRow
+                label={t("accountProfile.address")}
+                value={profile.address}
+                emptyLabel={notAdded}
+              />
+            </dl>
+          </ProviderCard>
+
+          {showWorkingHours && (
+            <WorkingHoursCard profile={profile} style={{ animationDelay: "115ms" }} />
+          )}
+
+          <ProviderCard as="section" className="p-5" style={{ animationDelay: "130ms" }}>
+            <SectionHeading
+              icon={<ShieldCheck className="h-4 w-4" />}
+              title={t("accountProfile.securitySection")}
+            />
+            <p className="mb-4 text-xs leading-5 text-[var(--color-muted)]">
+              {t("accountProfile.securityDescription")}
+            </p>
+            <div className="flex flex-col gap-2">
+              <AccountSecurityActions
+                currentPhone={profile.phoneNumber}
+                buttonClassName="w-full justify-center"
               />
             </div>
-          )}
-        </ProviderCard>
-
-        {/* ── Addresses ────────────────────────────────────────────────────── */}
-        <ProviderAddressesSection style={{ animationDelay: "115ms" }} />
-
-        {/* ── Security ─────────────────────────────────────────────────────── */}
-        <ProviderCard interactive style={{ animationDelay: "130ms" }}>
-          <h2 className="mb-4 text-sm font-semibold text-[var(--color-ink-body)]">
-            {t("accountProfile.securitySection")}
-          </h2>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <AccountSecurityActions currentPhone={profile.phoneNumber} />
-          </div>
-        </ProviderCard>
+          </ProviderCard>
+        </div>
       </div>
 
-    </form>
+      {editOpen && (
+        <AccountProfileEditDialog profile={profile} onClose={() => setEditOpen(false)} />
+      )}
+    </div>
   );
 }

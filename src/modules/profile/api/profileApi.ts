@@ -31,6 +31,8 @@ interface RawAccountProfile {
   workingDays?: string | null;
   workingHours?: string | null;
   miqwadPercentage?: unknown;
+  rating?: unknown;
+  ratingCount?: unknown;
   [key: string]: unknown;
 }
 
@@ -44,6 +46,10 @@ function adaptMiqwadPercentage(data: RawAccountProfile): number | null | undefin
   const value = data.miqwadPercentage;
   if (value === null) return null;
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function finiteNumberOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /**
@@ -64,6 +70,8 @@ function adaptProfile(raw: unknown): AccountProfile {
     workingDays: data.workingDays ?? null,
     workingHours: data.workingHours ?? null,
     miqwadPercentage: adaptMiqwadPercentage(data),
+    rating: finiteNumberOrNull(data.rating),
+    ratingCount: finiteNumberOrNull(data.ratingCount),
   };
 }
 

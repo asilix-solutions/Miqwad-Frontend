@@ -36,9 +36,11 @@ export interface WorkingHoursSelectorProps {
   /** When true, renders a read-only summary line instead of the editable dropdowns. */
   readOnly?: boolean;
   style?: CSSProperties;
+  /** Called after the backend confirmed the save (e.g. to close an editor). */
+  onSaved?: () => void;
 }
 
-export function WorkingHoursSelector({ readOnly = false, style }: WorkingHoursSelectorProps) {
+export function WorkingHoursSelector({ readOnly = false, style, onSaved }: WorkingHoursSelectorProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const lang = i18n.language.startsWith("ar") ? "ar" : "en";
@@ -74,7 +76,10 @@ export function WorkingHoursSelector({ readOnly = false, style }: WorkingHoursSe
   const handleSave = () => {
     if (!validation.isValid) return;
     mutation.mutate(serializeWorkingDaysRange(value), {
-      onSuccess: () => toast.success(t("accountProfile.workingHours.saveSuccess")),
+      onSuccess: () => {
+        toast.success(t("accountProfile.workingHours.saveSuccess"));
+        onSaved?.();
+      },
       onError: () => toast.error(t("accountProfile.workingHours.saveFailed")),
     });
   };
