@@ -17,7 +17,6 @@ import {
   MessageSquare,
   Bell,
   CreditCard,
-  UserCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
@@ -66,12 +65,6 @@ const NAV_ITEMS: NavItem[] = [
     labelPath: "scrap.nav.subscription",
     path: "/provider/scrap/subscription",
     icon: CreditCard,
-  },
-  {
-    key: "profile",
-    labelPath: "scrap.nav.profile",
-    path: "/provider/scrap/profile",
-    icon: UserCircle,
   },
 ];
 

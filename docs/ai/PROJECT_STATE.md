@@ -28,7 +28,29 @@
   durationInDays` and no `billingCycle`; the admin plans screen still models
   `billingCycle` (separate task).
 
-## Current work — Workshop profile: validation fix + redesign, 2026-12-17
+## Current work — Phone change from the profile + scrap single profile, 2026-12-17
+
+- Owner follow-up to #119: after the phone left the edit form there was no
+  visible way to change it from «تعديل», and the scrap sidebar still had
+  «ملف التشليح» (legacy `ScrapProfilePage` on mock-only `/scrap/profile` →
+  «حصل خطأ» on the real backend).
+- Phone: the account edit dialog shows the current phone (+966 …) with a
+  «تغيير الرقم» action that opens the OTP flow. The flow is now its own
+  `ChangePhoneDialog` (also used by the security card). New number is typed in
+  `SaudiMobileInput` after a fixed «+966» (pasted 05…/966…/00966…/Arabic digits
+  reduced to 9 local digits) and sent as `00966XXXXXXXXX`. Button styles moved
+  to `profile/components/accountButtons.ts`.
+- Scrap: removed the sidebar item, `ScrapProfilePage`, `scrapProfileSchema`,
+  `scrapApi.getProfile/updateProfile`, `useScrapProfileQuery`/mutation and the
+  unused `scrap.nav.profile` / `scrap.profile.*` keys (brand labels
+  `scrap.profile.specializations.brand.*` kept — used by part-request rows).
+  `/provider/scrap/profile` redirects to `/account`. Mock handlers and the
+  `ScrapProfile` type left as-is (mock mode only).
+- Validation: typecheck/build PASS, eslint no new issues, check scripts = baseline
+  (+1 new check in `check-provider-navigation-cleanup.cjs`). Playwright with
+  mocked API (ar/en, 390). Not verified: live change-phone on the backend.
+
+## Previous — Workshop profile: validation fix + redesign, 2026-12-17
 
 - Owner ask (after PR #118): on `/provider/workshop/account` the edit mode showed
   «هذا الحقل مطلوب» on identity number / address / city and «يجب أن يبدأ بـ 5» on

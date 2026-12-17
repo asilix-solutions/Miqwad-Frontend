@@ -25,6 +25,7 @@ import { ProfileImageUpload } from "@modules/profile/components/ProfileImageUplo
 import { ProviderAddressesSection } from "@modules/profile/components/ProviderAddressesSection";
 import { AccountSecurityActions } from "@modules/profile/components/AccountSecurityActions";
 import { AccountProfileEditDialog } from "@modules/profile/components/AccountProfileEditDialog";
+import { ChangePhoneDialog } from "@modules/profile/components/ChangePhoneDialog";
 import { WorkingHoursCard } from "@modules/profile/components/WorkingHoursCard";
 import { SectionHeading } from "@modules/profile/components/SectionHeading";
 import { formatSaudiMobile } from "@modules/profile/lib/saudiPhone";
@@ -92,6 +93,7 @@ export function ProviderAccountPage({
 }: ProviderAccountPageProps = {}) {
   const { t } = useTranslation();
   const [editOpen, setEditOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
 
   const profileQuery = useAccountProfileQuery();
   const profile = profileQuery.data;
@@ -248,7 +250,17 @@ export function ProviderAccountPage({
       </div>
 
       {editOpen && (
-        <AccountProfileEditDialog profile={profile} onClose={() => setEditOpen(false)} />
+        <AccountProfileEditDialog
+          profile={profile}
+          onClose={() => setEditOpen(false)}
+          onChangePhone={() => {
+            setEditOpen(false);
+            setPhoneOpen(true);
+          }}
+        />
+      )}
+      {phoneOpen && (
+        <ChangePhoneDialog currentPhone={profile.phoneNumber} onClose={() => setPhoneOpen(false)} />
       )}
     </div>
   );
