@@ -2,6 +2,7 @@ import i18n from "i18next";
 import { towTruckAr, towTruckEn } from "@modules/tow-truck/i18n";
 import { dealerFinanceAr, dealerFinanceEn } from "@modules/dealer-finance/i18n";
 import { warehouseAr, warehouseEn } from "@modules/warehouse/i18n";
+import { notificationsAr, notificationsEn } from "@modules/notifications/i18n";
 import { initReactI18next } from "react-i18next";
 import { storage, StorageKeys } from "@shared/lib/storage";
 
@@ -3490,17 +3491,7 @@ const ar = {
     unreadLabel: "غير مقروءة",
     newMessages: "رسائل جديدة",
   },
-  notifications: {
-    title: "الإشعارات",
-    subtitle: "إشعارات هذه الجلسة — تظهر هنا الإشعارات المستلمة منذ فتح الصفحة",
-    bellLabel: "الإشعارات",
-    markAllRead: "تعليم الكل كمقروء",
-    mute: "كتم صوت الإشعارات",
-    unmute: "إلغاء كتم صوت الإشعارات",
-    viewAll: "عرض كل الإشعارات",
-    emptyTitle: "لا توجد إشعارات بعد",
-    emptyDescription: "ستظهر هنا الإشعارات الجديدة فور وصولها خلال هذه الجلسة.",
-  },
+  notifications: notificationsAr,
 };
 
 const en: typeof ar = {
@@ -7026,17 +7017,7 @@ const en: typeof ar = {
     unreadLabel: "unread",
     newMessages: "New messages",
   },
-  notifications: {
-    title: "Notifications",
-    subtitle: "This session's notifications — shown here since you opened the page",
-    bellLabel: "Notifications",
-    markAllRead: "Mark all as read",
-    mute: "Mute notification sound",
-    unmute: "Unmute notification sound",
-    viewAll: "View all notifications",
-    emptyTitle: "No notifications yet",
-    emptyDescription: "New notifications will appear here as soon as they arrive this session.",
-  },
+  notifications: notificationsEn,
 };
 
 export const SUPPORTED_LANGS = ["ar", "en"] as const;

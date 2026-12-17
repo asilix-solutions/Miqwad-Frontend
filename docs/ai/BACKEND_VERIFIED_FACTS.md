@@ -922,6 +922,15 @@ Therefore:
 
 Do not treat the historical Scrap notification shell as proof that real order notifications exist.
 
+**Update 2026-12-17 (documented, not yet live-verified):** the backend team's
+"Frontend: Notifications reference" (backend main `a3eb13d`) defines real
+per-recipient events on `/hubs/notifications` (admins: tow-truck lifecycle;
+salvage specialists: salvage `NewOrder`), `?lang=ar|en` on the hub URL,
+localised `title`/`body` on events that also push, and `orderType` on every
+order event. Negotiate without a token returns 401 (probed 2026-12-17), so
+the hub is authenticated. Still no persisted notifications REST API and no
+web FCM platform (`DevicePlatform` = 1 Android, 2 iOS).
+
 A production notification implementation requires re-verification of:
 
 - authenticated hub connection,

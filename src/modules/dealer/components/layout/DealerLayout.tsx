@@ -13,12 +13,17 @@
 import { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
+import { useNotificationsHub } from "@modules/notifications/hooks/useNotificationsHub";
+import { NotificationToastHost } from "@shared/provider-ui";
 import { DealerSidebar } from "./DealerSidebar";
 import { DealerTopbar } from "./DealerTopbar";
 
 export function DealerLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+
+  // Live notifications for the whole shell; torn down only on logout.
+  useNotificationsHub("dealer");
 
   // Close drawer whenever the route changes (NavLink click, programmatic nav)
   useEffect(() => {
@@ -36,6 +41,7 @@ export function DealerLayout() {
 
   return (
     <div className="min-h-screen bg-[var(--color-app-bg,#F5F6FA)] flex">
+      <NotificationToastHost viewAllHref="/provider/dealer/notifications" />
       {/* ── Mobile backdrop (click to close) ───────────────────────────── */}
       {sidebarOpen && (
         <div

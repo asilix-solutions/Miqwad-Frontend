@@ -3,6 +3,43 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Live notifications on every dashboard, 2026-12-17
+
+- Contract: backend "Frontend: Notifications reference" (backend main `a3eb13d`),
+  owner-provided. Hub `/hubs/notifications?lang=ar|en` + JWT, server→client
+  events only; `title`/`body` already localised on events that also push;
+  `orderType` on every order event.
+- One layer in `src/modules/notifications/`:
+  - `api/notificationsHub.ts` — single connection, subscribes every known event,
+    automatic reconnect + own restart back-off after SignalR gives up / first
+    start fails / browser `online`; restarts on UI language switch (`lang` is
+    read only at connection start). Any gap → "reconnected" → refetch.
+  - `lib/notificationEvents.ts` — pure per-dashboard decision. Admin: tow
+    NewOrder, OrderPaid, OrderReady, TripArrivedAtPickup, TripLoaded,
+    TripConfirmationRequested, OrderCompleted, TripCancelled (by driver/admin),
+    OrderCancelled vs **driver left** (`towTruckDriverId: null` + status 1).
+    `TripArrived` ignored (duplicate). `OrderShipped` = silent refresh. Scrap:
+    salvage NewOrder. Dealer/workshop: no backend events yet (TestNotification
+    only). `OrderQuoteReady` normalised to `OrderWaiting` (customer-only).
+  - `lib/notificationText.ts` — server `title`/`body` shown as-is; local ar/en
+    text (`notifications/i18n.ts`) only when absent (e.g. SignalR-only NewOrder).
+    `#123` wrapped in a bidi isolate.
+  - `lib/notificationRefresh.ts` — invalidates tow lists/detail, admin stats,
+    driver lists, salvage orders; coalesced (400 ms). Never optimistic.
+- UI: `NotificationBell` in admin, dealer, workshop and scrap top bars (count
+  badge, ring on arrival, calm ring every 30 s while unread, halo; off under
+  reduced motion; offline line). Toasts under the bell, deep links
+  (`/admin/tow-truck/{id}`, `/provider/scrap/part-requests/{id}`), hidden while
+  the bell is open. Notifications page now also on dealer/workshop
+  (`/provider/{role}/notifications`, reached from the bell).
+- Session-only (no persisted notifications API); duplicates within 60 s dropped;
+  list capped at 100.
+- Web FCM push NOT added: `DevicePlatform` enum is only 1 Android / 2 iOS, and
+  the repo has no Firebase web config / service worker.
+- Check: `node scripts/check-notification-events.cjs`.
+- Not live-verified: hub auth with a real admin/scrap token, `?lang` behaviour,
+  real payloads. Verify with `POST /api/notifications/test/signalr-broadcast`.
+
 ## Current work — Workshop + Scrap «الاشتراك» wired to the backend, 2026-12-17
 
 - Owner report: `/provider/workshop/subscription` and `/provider/scrap/subscription`
