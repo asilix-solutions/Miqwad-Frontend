@@ -1,10 +1,11 @@
 /**
- * Admin Warehouse strings. Registered under `warehouse` in `src/app/i18n.ts`.
+ * Admin Inventory («المخزون») strings for the `/api/warehouse` page. Registered
+ * under `warehouse` in `src/app/i18n.ts` (the key follows the backend name).
  * Keep `ar` and `en` in parity (`en` is typed from `ar`). Backend `message` /
  * `errors[]` arrive already translated and are not keyed here.
  */
 export const warehouseAr = {
-  title: "المستودع",
+  title: "المخزون",
   subtitle: "كميات منتجات التجار وقيمتها. للعرض فقط.",
   threshold: {
     label: "حد المخزون المنخفض",
@@ -20,11 +21,11 @@ export const warehouseAr = {
     unknown: "التاجر المحدد",
   },
   summary: {
-    label: "ملخص المستودع",
+    label: "ملخص المخزون",
     items: "المنتجات",
     itemsHint: "منتج معروض لدى التجار",
     quantity: "إجمالي الكمية",
-    quantityHint: "قطعة في المستودع",
+    quantityHint: "قطعة في المخزون",
     value: "قيمة المخزون",
     valueHint: "الكمية × سعر الوحدة",
     dealers: "التجار",
@@ -42,7 +43,7 @@ export const warehouseAr = {
   },
   tabs: {
     label: "طريقة العرض",
-    stock: "المخزون",
+    stock: "المنتجات",
     dealers: "حسب التاجر",
   },
   filters: {
@@ -64,7 +65,7 @@ export const warehouseAr = {
     apply: "عرض النتائج",
   },
   stock: {
-    caption: "منتجات المستودع، الأقل كمية أولًا",
+    caption: "منتجات المخزون، الأقل كمية أولًا",
     service: "المنتج",
     dealer: "التاجر",
     quantity: "الكمية",
@@ -107,17 +108,17 @@ export const warehouseAr = {
     dealersFilteredHint: "لا يوجد تاجر بهذا الاسم أو الجوال.",
   },
   errors: {
-    generic: "تعذّر تحميل المستودع. أعد المحاولة.",
-    contract: "بيانات المستودع وصلت بشكل غير متوقع، فلم نعرضها.",
+    generic: "تعذّر تحميل المخزون. أعد المحاولة.",
+    contract: "بيانات المخزون وصلت بشكل غير متوقع، فلم نعرضها.",
     forbidden: "هذه الصفحة للآدمن فقط.",
-    serviceUnavailable: "خدمة المستودع غير متاحة على الخادم حاليًا.",
+    serviceUnavailable: "خدمة المخزون غير متاحة على الخادم حاليًا.",
     invalid: "الطلب غير صالح.",
     retry: "إعادة المحاولة",
   },
 };
 
 export const warehouseEn: typeof warehouseAr = {
-  title: "Warehouse",
+  title: "Inventory",
   subtitle: "Dealers' product quantities and their value. View only.",
   threshold: {
     label: "Low-stock threshold",
@@ -133,11 +134,11 @@ export const warehouseEn: typeof warehouseAr = {
     unknown: "Selected dealer",
   },
   summary: {
-    label: "Warehouse summary",
+    label: "Inventory summary",
     items: "Products",
     itemsHint: "Products listed by dealers",
     quantity: "Total quantity",
-    quantityHint: "Pieces in the warehouse",
+    quantityHint: "Pieces in inventory",
     value: "Stock value",
     valueHint: "Quantity × unit price",
     dealers: "Dealers",
@@ -155,7 +156,7 @@ export const warehouseEn: typeof warehouseAr = {
   },
   tabs: {
     label: "View",
-    stock: "Stock",
+    stock: "Products",
     dealers: "By dealer",
   },
   filters: {
@@ -177,7 +178,7 @@ export const warehouseEn: typeof warehouseAr = {
     apply: "Show results",
   },
   stock: {
-    caption: "Warehouse products, lowest quantity first",
+    caption: "Inventory products, lowest quantity first",
     service: "Product",
     dealer: "Dealer",
     quantity: "Quantity",
@@ -220,10 +221,10 @@ export const warehouseEn: typeof warehouseAr = {
     dealersFilteredHint: "No dealer matches this name or phone.",
   },
   errors: {
-    generic: "Could not load the warehouse. Please try again.",
-    contract: "The warehouse data came back in an unexpected shape, so it is not shown.",
+    generic: "Could not load the inventory. Please try again.",
+    contract: "The inventory data came back in an unexpected shape, so it is not shown.",
     forbidden: "This page is for admins only.",
-    serviceUnavailable: "The warehouse service is not available on the server right now.",
+    serviceUnavailable: "The inventory service is not available on the server right now.",
     invalid: "The request is not valid.",
     retry: "Try again",
   },

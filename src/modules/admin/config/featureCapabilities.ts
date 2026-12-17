@@ -101,6 +101,8 @@ export const adminRoutes = {
   // No dedicated Transactions permission exists; the router retains Admin RoleGuard.
   transactions: { feature: "transactions" },
   // Read-only stock view; Admin-only on the server. No dedicated permission code exists.
+  inventory: { feature: "warehouse" },
+  // Old path, redirects to /admin/inventory.
   warehouse: { feature: "warehouse" },
   reference: { feature: "reference", permission: "categories.view" },
   taxonomy: { feature: "taxonomy", permission: "categories.view" },

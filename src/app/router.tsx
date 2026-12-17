@@ -841,12 +841,21 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
-                    // Read-only stock view; protected by the Admin RoleGuard above.
-                    path: "warehouse",
+                    // Read-only stock view («المخزون», /api/warehouse); Admin RoleGuard above.
+                    path: "inventory",
                     lazy: async () => {
                       const { AdminWarehousePage } =
                         await import("@modules/warehouse/pages/AdminWarehousePage");
                       return { Component: AdminWarehousePage };
+                    },
+                  },
+                  {
+                    // Old path (before the rename to «المخزون»); keeps the query string.
+                    path: "warehouse",
+                    lazy: async () => {
+                      const { LegacyWarehouseRedirect } =
+                        await import("@modules/warehouse/pages/LegacyWarehouseRedirect");
+                      return { Component: LegacyWarehouseRedirect };
                     },
                   },
                   {

@@ -1,5 +1,5 @@
 /**
- * Admin "المستودع" (Warehouse). Read-only view of dealers' stock from
+ * Admin "المخزون" (Inventory, route `/admin/inventory`). Read-only view of dealers' stock from
  * `/api/warehouse`: summary, a Stock tab (one row per provider-service, lowest
  * quantity first) and a By-dealer tab. The low-stock threshold, tab, filters and
  * pages all live in the URL, so a view can be shared and survives a reload.
@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { PackageSearch, SearchX, Warehouse, X } from "lucide-react";
+import { Package, PackageSearch, SearchX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@shared/components/feedback/EmptyState";
 import { ProviderCard, ProviderSearchBar, ProviderTabs } from "@shared/provider-ui";
@@ -125,7 +125,7 @@ export function AdminWarehousePage() {
     <div dir={i18n.dir()} className="min-w-0 space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <Warehouse aria-hidden className="mt-1 size-6 shrink-0 text-[var(--color-brand-blue)]" />
+          <Package aria-hidden className="mt-1 size-6 shrink-0 text-[var(--color-brand-blue)]" />
           <div>
             <h1 className="text-xl font-bold">{t("warehouse.title")}</h1>
             <p className="mt-1 text-sm text-[var(--color-muted)]">{t("warehouse.subtitle")}</p>

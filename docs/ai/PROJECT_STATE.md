@@ -62,7 +62,7 @@
 - Not live-verified (no provider token): `/active` "none" shape, whether
   provider tokens may read plan/history endpoints, money/date formats.
 - Drift noted, not fixed: Swagger plan DTO now has `taxRate/taxAmount/totalPrice/
-  durationInDays` and no `billingCycle`; the admin plans screen still models
+durationInDays` and no `billingCycle`; the admin plans screen still models
   `billingCycle` (separate task).
 
 ## Current work — Phone change from the profile + scrap single profile, 2026-12-17
