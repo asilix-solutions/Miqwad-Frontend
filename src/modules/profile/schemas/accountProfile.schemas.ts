@@ -3,7 +3,7 @@
  * @description Zod schemas for the signed-in user's own profile: edit form,
  * password reset, and the two-step phone-change flow. Role-neutral — reused
  * by admin, dealer, workshop, and scrap account pages. Error messages are
- * i18n keys, resolved at render time — same convention as workshop.schemas.ts.
+ * i18n keys, resolved at render time.
  */
 
 import { z } from "zod";

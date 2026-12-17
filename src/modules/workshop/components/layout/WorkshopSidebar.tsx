@@ -14,7 +14,6 @@ import {
   LayoutDashboard,
   MessageSquare,
   CreditCard,
-  UserCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@shared/lib/utils";
@@ -31,7 +30,6 @@ const NAV_ITEMS: NavItem[] = [
   { key: "dashboard",    labelPath: "workshop.nav.dashboard",    path: "/provider/workshop/dashboard",    icon: LayoutDashboard },
   { key: "conversations", labelPath: "workshop.nav.conversations", path: "/provider/workshop/conversations", icon: MessageSquare },
   { key: "subscription", labelPath: "workshop.nav.subscription", path: "/provider/workshop/subscription", icon: CreditCard },
-  { key: "profile",      labelPath: "workshop.nav.profile",      path: "/provider/workshop/profile",      icon: UserCircle },
 ];
 
 interface Props {

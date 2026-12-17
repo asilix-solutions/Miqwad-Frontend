@@ -9,21 +9,9 @@
  */
 
 import { apiClient } from "@shared/lib/axios";
-import type { WorkshopProfile, WorkshopSubscription } from "../types";
+import type { WorkshopSubscription } from "../types";
 
 export const workshopApi = {
-  // ── Profile ─────────────────────────────────────────────────────────────────
-
-  getProfile: async (): Promise<WorkshopProfile> => {
-    const { data } = await apiClient.get<WorkshopProfile>("/workshop/profile");
-    return data;
-  },
-
-  updateProfile: async (payload: Partial<WorkshopProfile>): Promise<WorkshopProfile> => {
-    const { data } = await apiClient.put<WorkshopProfile>("/workshop/profile", payload);
-    return data;
-  },
-
   // ── Subscription ─────────────────────────────────────────────────────────────
 
   getSubscription: async (): Promise<WorkshopSubscription> => {
