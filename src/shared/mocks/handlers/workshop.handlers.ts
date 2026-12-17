@@ -2,14 +2,13 @@
  * In-process mock for Workshop Dashboard.
  * Mirrors the dealer.handlers.ts structure: seed-version self-heal,
  * safe URLSearchParams param parsing (strips undefined/null/""), and
- * profile + subscription endpoints only. Inquiries are handled by the
+ * profile endpoints only. Inquiries are handled by the
  * external chat system (not this module).
  */
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { AxiosHeaders } from "axios";
 import type {
   WorkshopProfile,
-  WorkshopSubscription,
   WeeklyHours,
 } from "../../../modules/workshop/types";
 
@@ -17,7 +16,6 @@ import type {
 
 interface WorkshopDb {
   profile: WorkshopProfile | null;
-  subscription: WorkshopSubscription | null;
   seeded: boolean;
 }
 
@@ -38,7 +36,7 @@ function loadDb(): WorkshopDb {
     if (storedVersion !== MOCK_SEED_VERSION) {
       localStorage.removeItem(WORKSHOP_DB_KEY);
       localStorage.setItem(MOCK_SEED_VERSION_KEY, MOCK_SEED_VERSION.toString());
-      return { profile: null, subscription: null, seeded: false };
+      return { profile: null, seeded: false };
     }
 
     const raw = localStorage.getItem(WORKSHOP_DB_KEY);
@@ -46,7 +44,7 @@ function loadDb(): WorkshopDb {
   } catch {
     /* ignore */
   }
-  return { profile: null, subscription: null, seeded: false };
+  return { profile: null, seeded: false };
 }
 
 function saveDb(db: WorkshopDb): void {
@@ -175,25 +173,6 @@ function seedIfEmpty(db: WorkshopDb): void {
     updatedAt: now,
   };
 
-  // ── Subscription ──────────────────────────────────────────────────────────
-  const startDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
-  const endDate = new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString();
-
-  db.subscription = {
-    id: "sub_ws_001",
-    workshopId: WORKSHOP_ID,
-    planName: "الباقة المميزة",
-    price: 299,
-    billingCycle: "monthly",
-    status: "active",
-    startDate,
-    endDate,
-    privileges: {
-      topListing: true,
-      freeInspectionOffers: true,
-    },
-  };
-
   db.seeded = true;
   saveDb(db);
 }
@@ -254,28 +233,6 @@ export async function tryWorkshopMock(
     };
     saveDb(db);
     return ok(config, db.profile);
-  }
-
-  // ── GET /workshop/subscription ────────────────────────────────────────────
-  if (path === "workshop/subscription" && method === "get") {
-    if (!db.subscription) throw fail(config, 404, "NOT_FOUND", "No active subscription");
-    return ok(config, db.subscription);
-  }
-
-  // ── POST /workshop/subscription/renew ─────────────────────────────────────
-  if (path === "workshop/subscription/renew" && method === "post") {
-    if (!db.subscription) throw fail(config, 404, "NOT_FOUND", "No subscription to renew");
-    const now = new Date().toISOString();
-    const currentEnd = new Date(db.subscription.endDate);
-    const newEnd = new Date(currentEnd.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    db.subscription = {
-      ...db.subscription,
-      status: "active",
-      endDate: newEnd,
-      renewedAt: now,
-    };
-    saveDb(db);
-    return ok(config, db.subscription);
   }
 
   return null;

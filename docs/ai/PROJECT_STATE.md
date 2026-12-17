@@ -3,6 +3,31 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Workshop + Scrap «الاشتراك» wired to the backend, 2026-12-17
+
+- Owner report: `/provider/workshop/subscription` and `/provider/scrap/subscription`
+  always showed «حصل خطأ». Cause: both pages called mock-only
+  `GET /workshop/subscription` / `/scrap/subscription` (and `POST …/renew`),
+  which do not exist on the backend.
+- Now one shared view `src/modules/subscriptions/components/ProviderSubscriptionView.tsx`
+  (both pages are thin wrappers): `GET /api/ProviderSubscriptions/active`
+  (404 or `data: null` → "no active subscription"), plan price/VAT/duration from
+  `GET /api/SubscriptionPlans/{id}` and history from
+  `GET /api/ProviderSubscriptions/user/{me}` — both optional, hidden on failure.
+- States: active (days left, progress, amber ≤7 days), upcoming (start date in
+  the future), expired / none (with "last subscription ended on …" from history),
+  loading, error + retry. Phase comes from the dates; the bare `status` int
+  `[1, 2]` is undocumented and not shown.
+- Removed false affordances: renew button (mock endpoint), fake privileges, fake
+  "other plans" prices. No subscribe/renew action: the only provider write is
+  `POST /ProviderSubscriptions/checkout`, which needs a payment `chargeId`.
+- Workshop dashboard «الاشتراك» KPI now reads the same query (was "—").
+- Not live-verified (no provider token): `/active` "none" shape, whether
+  provider tokens may read plan/history endpoints, money/date formats.
+- Drift noted, not fixed: Swagger plan DTO now has `taxRate/taxAmount/totalPrice/
+  durationInDays` and no `billingCycle`; the admin plans screen still models
+  `billingCycle` (separate task).
+
 ## Current work — Workshop profile: validation fix + redesign, 2026-12-17
 
 - Owner ask (after PR #118): on `/provider/workshop/account` the edit mode showed

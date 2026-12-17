@@ -11,7 +11,6 @@ import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { AxiosHeaders } from "axios";
 import type {
   ScrapProfile,
-  ScrapSubscription,
   PartRequest,
   PartRequestStatus,
   Escrow,
@@ -27,7 +26,6 @@ import { canPartRequestTransition } from "../../../modules/scrap/lib/partRequest
 
 interface ScrapDb {
   profile: ScrapProfile | null;
-  subscription: ScrapSubscription | null;
   partRequests: Record<string, PartRequest>;
   escrows: Record<string, Escrow>;
   seeded: boolean;
@@ -50,7 +48,7 @@ function loadDb(): ScrapDb {
     if (storedVersion !== MOCK_SEED_VERSION) {
       localStorage.removeItem(SCRAP_DB_KEY);
       localStorage.setItem(MOCK_SEED_VERSION_KEY, MOCK_SEED_VERSION.toString());
-      return { profile: null, subscription: null, partRequests: {}, escrows: {}, seeded: false };
+      return { profile: null, partRequests: {}, escrows: {}, seeded: false };
     }
 
     const raw = localStorage.getItem(SCRAP_DB_KEY);
@@ -58,7 +56,7 @@ function loadDb(): ScrapDb {
   } catch {
     /* ignore */
   }
-  return { profile: null, subscription: null, partRequests: {}, escrows: {}, seeded: false };
+  return { profile: null, partRequests: {}, escrows: {}, seeded: false };
 }
 
 function saveDb(db: ScrapDb): void {
@@ -263,25 +261,6 @@ function seedIfEmpty(db: ScrapDb): void {
     updatedAt: now,
   };
 
-  // ── Subscription ──────────────────────────────────────────────────────────
-  const startDate = new Date(Date.now() - 8 * dayMs).toISOString();
-  const endDate = new Date(Date.now() + 22 * dayMs).toISOString();
-
-  db.subscription = {
-    id: "sub_sc_001",
-    scrapId: SCRAP_ID,
-    planName: "باقة التشليح المميزة",
-    price: 249,
-    billingCycle: "monthly",
-    status: "active",
-    startDate,
-    endDate,
-    privileges: {
-      priorityListing: true,
-      verifiedBadge: true,
-    },
-  };
-
   // ── Part Requests + Escrows ───────────────────────────────────────────────
   for (const seed of SEED_REQUESTS) {
     const createdAt = new Date(Date.now() - seed.daysAgo * dayMs).toISOString();
@@ -414,28 +393,6 @@ export async function tryScrapMock(
     };
     saveDb(db);
     return ok(config, db.profile);
-  }
-
-  // ── GET /scrap/subscription ───────────────────────────────────────────────
-  if (path === "scrap/subscription" && method === "get") {
-    if (!db.subscription) throw fail(config, 404, "NOT_FOUND", "No active subscription");
-    return ok(config, db.subscription);
-  }
-
-  // ── POST /scrap/subscription/renew ────────────────────────────────────────
-  if (path === "scrap/subscription/renew" && method === "post") {
-    if (!db.subscription) throw fail(config, 404, "NOT_FOUND", "No subscription to renew");
-    const now = new Date().toISOString();
-    const currentEnd = new Date(db.subscription.endDate);
-    const newEnd = new Date(currentEnd.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    db.subscription = {
-      ...db.subscription,
-      status: "active",
-      endDate: newEnd,
-      renewedAt: now,
-    };
-    saveDb(db);
-    return ok(config, db.subscription);
   }
 
   // ── GET /scrap/stats ──────────────────────────────────────────────────────

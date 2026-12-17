@@ -24,6 +24,12 @@ import { ProviderCard, ProviderStatCard, ProviderSkeleton } from "@shared/provid
 import type { StatusPillTone } from "@shared/provider-ui";
 import { useAppSelector } from "@app/store";
 import { useAccountProfileQuery } from "@modules/profile/hooks/useProfileQueries";
+import { useMyActiveSubscription } from "@modules/subscriptions/hooks/useSubscriptionQueries";
+import {
+  subscriptionDaysLeft,
+  subscriptionPhase,
+  subscriptionPhaseTone,
+} from "@modules/subscriptions/lib/providerSubscriptionPhase";
 import { computeProfileCompleteness } from "../lib/profileCompleteness";
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -42,10 +48,20 @@ export function WorkshopDashboardPage() {
     .filter(Boolean)
     .join(" · ");
 
-  // Subscription: /workshop/subscription returns 404 on live backend.
-  // Display truthful unavailable state ("—") without calling the legacy endpoint.
-  const subValue = "—";
-  const subTone: StatusPillTone = "info";
+  // Subscription: same source as the «الاشتراك» page (/ProviderSubscriptions/active).
+  const subscriptionQuery = useMyActiveSubscription();
+  const activeSub = subscriptionQuery.data ?? null;
+  const subPhase = activeSub ? subscriptionPhase(activeSub) : null;
+  const subDaysLeft = activeSub ? subscriptionDaysLeft(activeSub.endDate) : 0;
+  const subValue = subscriptionQuery.isError
+    ? "—"
+    : !activeSub || subPhase === null
+      ? t("providerSubscription.kpiNone")
+      : subPhase === "active"
+        ? t("providerSubscription.daysLeft", { days: subDaysLeft })
+        : t(`providerSubscription.phase.${subPhase}`);
+  const subTone: StatusPillTone =
+    subPhase === null ? "info" : subscriptionPhaseTone(subPhase, subDaysLeft);
 
   // Completeness & rating: WorkshopProfile is mock-only on legacy endpoint.
   // When no verified WorkshopProfile exists, display "—" rather than false 0% or 0.0.
@@ -153,6 +169,8 @@ export function WorkshopDashboardPage() {
             value={subValue}
             icon={<CalendarClock className="h-5 w-5" aria-hidden />}
             tone={subTone}
+            trend={activeSub?.subscriptionPlanName ?? undefined}
+            loading={subscriptionQuery.isLoading}
           />
         </button>
 
