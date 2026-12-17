@@ -3,7 +3,26 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Pay a supplier from the Suppliers page (guide §8.4), 2026-12-16
+## Current work — Workshop: one profile page only, 2026-12-17
+
+- Owner ask: the workshop sidebar item «ملف الورشة» opened a second, broken
+  profile page (`WorkshopProfilePage` on the mock-only `/workshop/profile`
+  endpoint → «حصل خطأ» on the real backend), conflicting with the real profile
+  opened from the header user menu («الملف الشخصي» → `/provider/workshop/account`,
+  shared `ProviderAccountPage` on `/api/profile`).
+- Removed the sidebar item, `WorkshopProfilePage`, `workshop.schemas.ts`, the
+  profile methods/hooks in `workshopApi`/`useWorkshopQueries`, and the unused
+  `workshop.nav.profile`, `workshop.profile.*`, `accountProfile.image.workshopPhoto`
+  i18n keys (ar + en). `/provider/workshop/profile` now redirects to `/account`
+  (old links/bookmarks). Dashboard «اكتمال الملف» card and quick action now open
+  `/account`; quick action renamed «الملف الشخصي» / "Profile".
+- Left as-is: mock handlers for `/workshop/profile` (mock mode only) and the
+  `WorkshopProfile` type used by `profileCompleteness` (dashboard shows "—").
+- Validation: typecheck/build PASS, eslint on touched files = baseline (39 in
+  router.tsx, 0 new). Playwright with mocked API (ar/en 1440, ar 390). Not
+  verified: live backend with a real workshop account.
+
+## Previous — Pay a supplier from the Suppliers page (guide §8.4), 2026-12-16
 
 - Backend guide §8.4: a supplier is a dealer, so payments reuse `/api/payouts`
   (`DealerId` = supplier id). No new page: the supplier details drawer

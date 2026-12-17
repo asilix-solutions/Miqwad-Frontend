@@ -169,7 +169,7 @@ export function WorkshopDashboardPage() {
         <button
           type="button"
           className="block w-full rounded-[var(--radius-lg)] text-start focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/40 focus-visible:outline-none"
-          onClick={() => void navigate("/provider/workshop/profile")}
+          onClick={() => void navigate("/provider/workshop/account")}
         >
           <ProviderStatCard
             label={t("workshop.dashboard.kpiCompleteness")}
@@ -223,7 +223,7 @@ export function WorkshopDashboardPage() {
         {/* Edit profile */}
         <ProviderCard padded={false} interactive>
           <Link
-            to="/provider/workshop/profile"
+            to="/provider/workshop/account"
             className={[
               "flex items-center gap-4 p-5",
               "rounded-[var(--radius-lg)]",

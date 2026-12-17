@@ -623,13 +623,12 @@ export const router = createBrowserRouter([
                           return { Component: WorkshopSubscriptionPage };
                         },
                       },
+                      // The legacy workshop profile page (/workshop/profile, mock-only
+                      // endpoint) was removed; the single profile is the account page.
+                      // Keep old links/bookmarks working.
                       {
                         path: "profile",
-                        async lazy() {
-                          const { WorkshopProfilePage } =
-                            await import("@modules/workshop/pages/WorkshopProfilePage");
-                          return { Component: WorkshopProfilePage };
-                        },
+                        element: <Navigate to="/provider/workshop/account" replace />,
                       },
                       {
                         path: "account",
