@@ -1287,3 +1287,16 @@ record, then (with owner approval, test dealer only) one PUT.
 - `PUT /api/profile/working-days` returns `WorkshopProfileResponseDto` (adds
   `workingDays`, `workingHours`, `rating`, `ratingCount`, `subscription`); GET
   `/api/profile` is documented as `object`, so those fields are read defensively.
+
+## 26. Provider's own subscription — 2026-12-17 (SWAGGER-CHECKED, NOT LIVE-PROBED)
+
+- `GET /api/ProviderSubscriptions/active` (no params, user from JWT) →
+  `ProviderSubscriptionResponseDto` {id, userId, userFullName, subscriptionPlanId,
+  subscriptionPlanName, startDate, endDate, status (int enum [1,2], names not
+  exposed), invoiceId?, createdAt, updatedAt}. Documents 404.
+- `GET /api/ProviderSubscriptions/user/{userId}` paginated history (same DTO).
+- `GET /api/SubscriptionPlans/{id}` plan DTO now: name, description, price,
+  taxRate, taxAmount, totalPrice, durationInDays, isActive (no `billingCycle`).
+- Provider buy/renew = `POST /api/ProviderSubscriptions/checkout`
+  {subscriptionPlanId, chargeId, paymentMethod} — needs a gateway charge.
+- `/workshop/subscription` and `/scrap/subscription` do NOT exist (mock-only).

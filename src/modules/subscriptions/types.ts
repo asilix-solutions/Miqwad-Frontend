@@ -119,8 +119,34 @@ export interface ProviderSubscription {
   endDate: string;
   /** Raw int enum [1, 2]. See {@link SUBSCRIPTION_STATUS}. */
   status: number;
+  /**
+   * Invoice of the payment that opened this subscription. In Swagger since
+   * the checkout flow was added (not in the 2026-09 probe) — may be absent.
+   */
+  invoiceId?: number | null;
   /** ISO string, UTC-normalised by the api layer. */
   createdAt: string;
   /** ISO string (UTC-normalised) or null. */
   updatedAt: string | null;
+}
+
+// =============================================================================
+// Provider self-service (workshop / scrap "الاشتراك" page)
+// =============================================================================
+
+/**
+ * Plan details shown next to a provider's own subscription, read from
+ * `GET /api/SubscriptionPlans/{id}`. Current Swagger (2026-12-17) lists
+ * `price`, `taxRate`, `taxAmount`, `totalPrice` and `durationInDays` on the
+ * plan DTO; none of them is live-verified for provider tokens yet, so every
+ * field is read defensively and may be null.
+ */
+export interface ProviderPlanDetails {
+  id: number;
+  name: string | null;
+  description: string | null;
+  price: number | null;
+  taxAmount: number | null;
+  totalPrice: number | null;
+  durationInDays: number | null;
 }

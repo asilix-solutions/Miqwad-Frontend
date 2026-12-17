@@ -11,7 +11,6 @@
 import { apiClient } from "@shared/lib/axios";
 import type {
   ScrapProfile,
-  ScrapSubscription,
   PartRequest,
   Escrow,
   ScrapStats,
@@ -37,18 +36,6 @@ export const scrapApi = {
 
   updateProfile: async (payload: Partial<ScrapProfile>): Promise<ScrapProfile> => {
     const { data } = await apiClient.put<ScrapProfile>("/scrap/profile", payload);
-    return data;
-  },
-
-  // ── Subscription ─────────────────────────────────────────────────────────────
-
-  getSubscription: async (): Promise<ScrapSubscription> => {
-    const { data } = await apiClient.get<ScrapSubscription>("/scrap/subscription");
-    return data;
-  },
-
-  renewSubscription: async (): Promise<ScrapSubscription> => {
-    const { data } = await apiClient.post<ScrapSubscription>("/scrap/subscription/renew");
     return data;
   },
 

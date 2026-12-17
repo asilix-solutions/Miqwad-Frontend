@@ -14,7 +14,6 @@ import { toOfferStatus } from "../lib/offerStatus";
 export const scrapKeys = {
   all: ["scrap"] as const,
   profile: () => [...scrapKeys.all, "profile"] as const,
-  subscription: () => [...scrapKeys.all, "subscription"] as const,
   stats: () => [...scrapKeys.all, "stats"] as const,
   partRequests: (params: PartRequestsParams = {}) =>
     [...scrapKeys.all, "part-requests", params] as const,
@@ -38,23 +37,6 @@ export function useUpdateScrapProfileMutation() {
       scrapApi.updateProfile(payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: scrapKeys.profile() });
-    },
-  });
-}
-
-export function useScrapSubscriptionQuery() {
-  return useQuery({
-    queryKey: scrapKeys.subscription(),
-    queryFn: () => scrapApi.getSubscription(),
-  });
-}
-
-export function useRenewScrapSubscriptionMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => scrapApi.renewSubscription(),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: scrapKeys.subscription() });
     },
   });
 }

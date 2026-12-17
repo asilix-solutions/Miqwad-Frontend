@@ -161,3 +161,45 @@ export function useProviderSubscription(id: number) {
     enabled: Number.isFinite(id) && id > 0,
   });
 }
+
+// ── Provider self-service (workshop / scrap "الاشتراك") ─────────────────────
+
+export const myProviderSubscriptionKeys = {
+  all: [...subscriptionKeys.all, "me"] as const,
+  active: () => [...myProviderSubscriptionKeys.all, "active"] as const,
+  history: (userId: number) => [...myProviderSubscriptionKeys.all, "history", userId] as const,
+  plan: (planId: number) => [...myProviderSubscriptionKeys.all, "plan", planId] as const,
+};
+
+/** Signed-in provider's active subscription; `null` = none. */
+export function useMyActiveSubscription() {
+  return useQuery({
+    queryKey: myProviderSubscriptionKeys.active(),
+    queryFn: () => subscriptionsApi.getMyActiveSubscription(),
+  });
+}
+
+/**
+ * Signed-in provider's subscription history. Optional on the page: whether
+ * provider tokens may read `/ProviderSubscriptions/user/{id}` is not
+ * live-verified, so a failure only hides the history section (no retries).
+ */
+export function useMySubscriptionHistory(userId: number | null) {
+  return useQuery({
+    queryKey: myProviderSubscriptionKeys.history(userId ?? 0),
+    queryFn: () => subscriptionsApi.listUserSubscriptions(userId ?? 0),
+    enabled: userId !== null && userId > 0,
+    retry: false,
+  });
+}
+
+/** Price / duration of the subscribed plan. Optional, same reason as history. */
+export function useSubscriptionPlanDetails(planId: number | null) {
+  return useQuery({
+    queryKey: myProviderSubscriptionKeys.plan(planId ?? 0),
+    queryFn: () => subscriptionsApi.getPlanDetails(planId ?? 0),
+    enabled: planId !== null && planId > 0,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+}

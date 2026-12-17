@@ -14,12 +14,13 @@
  * dedicated PATCH routes. Provider subscriptions: READ ONLY.
  */
 import { apiClient } from "@shared/lib/axios";
-import type { PaginatedResponse } from "@shared/types/api";
+import { AppError, type PaginatedResponse } from "@shared/types/api";
 import type { ApiEnvelope } from "@modules/services/lib/categoryAdapter";
 import type {
   SubscriptionPlan,
   SubscriptionPlanWritePayload,
   ProviderSubscription,
+  ProviderPlanDetails,
 } from "../types";
 
 interface RawPage<T> {
@@ -87,6 +88,27 @@ function adaptProviderSubscription(raw: ProviderSubscription): ProviderSubscript
     endDate: toUtcIso(raw.endDate),
     createdAt: toUtcIso(raw.createdAt),
     updatedAt: toUtcIso(raw.updatedAt),
+  };
+}
+
+function finiteOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+/** Plan DTO read defensively — see {@link ProviderPlanDetails}. */
+function adaptPlanDetails(raw: Record<string, unknown>, id: number): ProviderPlanDetails {
+  return {
+    id,
+    name: textOrNull(raw.name),
+    description: textOrNull(raw.description),
+    price: finiteOrNull(raw.price),
+    taxAmount: finiteOrNull(raw.taxAmount),
+    totalPrice: finiteOrNull(raw.totalPrice),
+    durationInDays: finiteOrNull(raw.durationInDays),
   };
 }
 
@@ -164,5 +186,58 @@ export const subscriptionsApi = {
       `/ProviderSubscriptions/${id}`,
     );
     return adaptProviderSubscription(unwrap(data));
+  },
+
+  // ── Provider self-service (current user's own subscription) ───────────────
+
+  /**
+   * `GET /api/ProviderSubscriptions/active` — the signed-in provider's active
+   * subscription (user taken from the JWT). "No active subscription" is
+   * returned as `null`, whether the backend answers 404 or 200 with
+   * `data: null` (which of the two it uses is not live-verified yet).
+   */
+  getMyActiveSubscription: async (): Promise<ProviderSubscription | null> => {
+    try {
+      const { data } = await apiClient.get<ApiEnvelope<ProviderSubscription | null>>(
+        "/ProviderSubscriptions/active",
+      );
+      const sub = unwrap(data);
+      return sub ? adaptProviderSubscription(sub) : null;
+    } catch (err) {
+      if (err instanceof AppError && err.status === 404) return null;
+      throw err;
+    }
+  },
+
+  /**
+   * `GET /api/ProviderSubscriptions/user/{userId}` — every subscription of
+   * one user (history). Used for the signed-in provider's own id only.
+   */
+  listUserSubscriptions: async (
+    userId: number,
+    params: SubscriptionListParams = {},
+  ): Promise<PaginatedResponse<ProviderSubscription>> => {
+    const { data } = await apiClient.get<
+      ApiEnvelope<RawPage<ProviderSubscription> | ProviderSubscription[] | null>
+    >(`/ProviderSubscriptions/user/${userId}`, {
+      params: {
+        PageNumber: params.pageNumber ?? 1,
+        PageSize: Math.min(params.pageSize ?? DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE),
+      },
+    });
+    const page = fromRawPage(unwrap(data));
+    // Newest period first. Sorted here: SortBy field names are not verified.
+    const items = page.items
+      .map(adaptProviderSubscription)
+      .sort((a, b) => Date.parse(b.endDate) - Date.parse(a.endDate));
+    return { ...page, items };
+  },
+
+  /** `GET /api/SubscriptionPlans/{id}` read as {@link ProviderPlanDetails}. */
+  getPlanDetails: async (id: number): Promise<ProviderPlanDetails> => {
+    const { data } = await apiClient.get<ApiEnvelope<Record<string, unknown> | null>>(
+      `/SubscriptionPlans/${id}`,
+    );
+    return adaptPlanDetails(unwrap(data) ?? {}, id);
   },
 };

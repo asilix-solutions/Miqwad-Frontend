@@ -89,27 +89,3 @@ export interface WorkshopProfile {
   isVerified: boolean;
   updatedAt: string;
 }
-
-// ── Subscription ──────────────────────────────────────────────────────────────
-
-export type WorkshopSubscriptionStatus = "active" | "pending" | "expired" | "cancelled";
-
-export type WorkshopBillingCycle = "monthly" | "yearly";
-
-export interface WorkshopSubscriptionPrivileges {
-  topListing: boolean;
-  freeInspectionOffers: boolean;
-}
-
-export interface WorkshopSubscription {
-  id: string;
-  workshopId: number;
-  planName: string;
-  price: number;
-  billingCycle: WorkshopBillingCycle;
-  status: WorkshopSubscriptionStatus;
-  startDate: string;
-  endDate: string;
-  privileges: WorkshopSubscriptionPrivileges;
-  renewedAt?: string;
-}

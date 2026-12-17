@@ -46,30 +46,6 @@ export interface ScrapProfile {
   updatedAt: string;
 }
 
-// ── Subscription ──────────────────────────────────────────────────────────────
-
-export type ScrapSubscriptionStatus = "active" | "pending" | "expired" | "cancelled";
-
-export type ScrapBillingCycle = "monthly" | "yearly";
-
-export interface ScrapSubscriptionPrivileges {
-  priorityListing: boolean;
-  verifiedBadge: boolean;
-}
-
-export interface ScrapSubscription {
-  id: string;
-  scrapId: number;
-  planName: string;
-  price: number;
-  billingCycle: ScrapBillingCycle;
-  status: ScrapSubscriptionStatus;
-  startDate: string;
-  endDate: string;
-  privileges: ScrapSubscriptionPrivileges;
-  renewedAt?: string;
-}
-
 // ── Part Request ──────────────────────────────────────────────────────────────
 
 export type PartRequestStatus =
