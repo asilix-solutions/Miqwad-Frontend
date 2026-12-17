@@ -730,13 +730,12 @@ export const router = createBrowserRouter([
                           return { Component: ScrapSubscriptionPage };
                         },
                       },
+                      // The legacy scrap profile page (/scrap/profile, mock-only
+                      // endpoint) was removed; the single profile is the account page.
+                      // Keep old links/bookmarks working.
                       {
                         path: "profile",
-                        async lazy() {
-                          const { ScrapProfilePage } =
-                            await import("@modules/scrap/pages/ScrapProfilePage");
-                          return { Component: ScrapProfilePage };
-                        },
+                        element: <Navigate to="/provider/scrap/account" replace />,
                       },
                       {
                         path: "account",

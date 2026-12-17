@@ -1,8 +1,7 @@
 /**
  * @file ProviderAddressesSection.tsx
  *
- * Provider-styled "locations" section for {@link ProviderAccountPage} (and
- * the scrap profile). Lists the signed-in provider's own addresses as map
+ * Provider-styled "locations" section for {@link ProviderAccountPage}. Lists the signed-in provider's own addresses as map
  * cards (server-side `FilterBy=userId` — the
  * only scoping the real `/api/Addresses` endpoint supports, see
  * `AddressesPage.tsx`), with an "add address" action and inline

@@ -4,8 +4,8 @@
  * Edits the signed-in provider's own account details through
  * `PUT /api/profile`: full name (required), identity number, city and
  * address (all optional per `UpdateProfileRequestDto`). The phone is not in
- * that DTO and changes through the OTP flow, and the e-mail is not editable,
- * so neither appears here.
+ * that DTO: it is shown here read-only with a "Change" action that hands over
+ * to the OTP flow (`ChangePhoneDialog`). The e-mail is not editable.
  *
  * Validation only judges what the user changes: values already stored on the
  * backend are never flagged on open, and Save stays disabled until something
@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Phone, Save } from "lucide-react";
 import { useToast } from "@shared/components/ui/toastContext";
 import { ProviderDialog, ProviderInput } from "@shared/provider-ui";
 import { useUpdateAccountProfileMutation } from "../hooks/useProfileQueries";
@@ -26,7 +26,8 @@ import {
   type AccountProfileEditFormValues,
 } from "../schemas/accountProfile.schemas";
 import type { AccountProfile } from "../types";
-import { accountBtnPrimary, accountBtnSecondary } from "./AccountSecurityActions";
+import { accountBtnPrimary, accountBtnSecondary } from "./accountButtons";
+import { formatSaudiMobile } from "../lib/saudiPhone";
 
 function toFormValues(profile: AccountProfile): AccountProfileEditFormValues {
   return {
@@ -40,9 +41,15 @@ function toFormValues(profile: AccountProfile): AccountProfileEditFormValues {
 interface AccountProfileEditDialogProps {
   profile: AccountProfile;
   onClose: () => void;
+  /** Opens the OTP phone-change flow (the caller closes this dialog first). */
+  onChangePhone: () => void;
 }
 
-export function AccountProfileEditDialog({ profile, onClose }: AccountProfileEditDialogProps) {
+export function AccountProfileEditDialog({
+  profile,
+  onClose,
+  onChangePhone,
+}: AccountProfileEditDialogProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const mutation = useUpdateAccountProfileMutation();
@@ -130,6 +137,31 @@ export function AccountProfileEditDialog({ profile, onClose }: AccountProfileEdi
           error={fieldError(errors.fullName?.message)}
           {...form.register("fullName")}
         />
+        <div className="flex flex-col gap-1.5">
+          <span id="accountPhoneLabel" className="text-sm font-medium text-[var(--color-ink-body)]">
+            {t("accountProfile.phoneNumber")}
+          </span>
+          <div className="flex h-[var(--size-input-h)] items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] ps-3 pe-1.5">
+            <span
+              className="flex min-w-0 items-center gap-2 text-sm text-[var(--color-ink-body)]"
+              aria-labelledby="accountPhoneLabel"
+            >
+              <Phone className="h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden />
+              <bdi dir="ltr" className="truncate tabular-nums">
+                {formatSaudiMobile(profile.phoneNumber) ?? "—"}
+              </bdi>
+            </span>
+            <button
+              type="button"
+              onClick={onChangePhone}
+              disabled={mutation.isPending}
+              className="h-8 shrink-0 rounded-[var(--radius-sm)] bg-[var(--color-brand-50)] px-3 text-xs font-semibold text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-orange)] hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/30 focus-visible:outline-none disabled:opacity-60"
+            >
+              {t("accountProfile.phone.changeShort")}
+            </button>
+          </div>
+          <p className="text-xs text-[var(--color-muted)]">{t("accountProfile.phone.otpNotice")}</p>
+        </div>
         <ProviderInput
           id="accountIdentityNumber"
           label={optional(t("accountProfile.identityNumber"))}

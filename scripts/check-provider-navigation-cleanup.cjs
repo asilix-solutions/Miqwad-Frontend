@@ -143,6 +143,16 @@ check("each dashboard opens the account page inside its own layout", () => {
   );
 });
 
+check("workshop and scrap each have a single profile, reached from the header menu", () => {
+  const router = read("src/app/router.tsx");
+  assert.ok(!exists("src/modules/workshop/pages/WorkshopProfilePage.tsx"));
+  assert.ok(!exists("src/modules/scrap/pages/ScrapProfilePage.tsx"));
+  assert.match(router, /element: <Navigate to="\/provider\/workshop\/account" replace \/>/);
+  assert.match(router, /element: <Navigate to="\/provider\/scrap\/account" replace \/>/);
+  assert.doesNotMatch(read("src/modules/workshop/components/layout/WorkshopSidebar.tsx"), /\/profile"/);
+  assert.doesNotMatch(read("src/modules/scrap/components/layout/ScrapSidebar.tsx"), /\/profile"/);
+});
+
 check("retired /provider/* links fall back to the provider's own dashboard, never a loop", () => {
   const router = read("src/app/router.tsx");
   assert.match(router, /\{ path: "\*", element: <ProviderIndexRedirect \/> \}/);

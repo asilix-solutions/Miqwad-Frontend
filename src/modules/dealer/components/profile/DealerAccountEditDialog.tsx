@@ -18,7 +18,7 @@ import { useUpdateAccountProfileMutation } from "@modules/profile/hooks/useProfi
 import {
   accountBtnPrimary,
   accountBtnSecondary,
-} from "@modules/profile/components/AccountSecurityActions";
+} from "@modules/profile/components/accountButtons";
 import type { AccountProfile } from "@modules/profile/types";
 
 // Same limits as the dealer signup (fullName ≤100, identityNumber optional ≤20).
