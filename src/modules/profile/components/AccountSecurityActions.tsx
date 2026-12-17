@@ -22,9 +22,15 @@ import {
   accountChangePhoneRequestSchema,
   accountChangePhoneVerifySchema,
   type AccountResetPasswordFormValues,
+  type AccountChangePhoneRequestFormInput,
   type AccountChangePhoneRequestFormValues,
+  type AccountChangePhoneVerifyFormInput,
   type AccountChangePhoneVerifyFormValues,
 } from "../schemas/accountProfile.schemas";
+import { formatSaudiMobile, toBackendSaudiMobile, toLocalSaudiMobile } from "../lib/saudiPhone";
+
+/** Keeps "+966 5…" left-to-right inside an Arabic sentence (LRI … PDI). */
+const isolateLtr = (value: string) => `\u2066${value}\u2069`;
 import {
   useResetAccountPasswordMutation,
   useChangeAccountPhoneRequestMutation,
@@ -76,12 +82,20 @@ export function AccountSecurityActions({
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
-  const phoneRequestForm = useForm<AccountChangePhoneRequestFormValues>({
+  const phoneRequestForm = useForm<
+    AccountChangePhoneRequestFormInput,
+    unknown,
+    AccountChangePhoneRequestFormValues
+  >({
     resolver: zodResolver(accountChangePhoneRequestSchema),
     defaultValues: { newPhoneNumber: "" },
   });
 
-  const phoneVerifyForm = useForm<AccountChangePhoneVerifyFormValues>({
+  const phoneVerifyForm = useForm<
+    AccountChangePhoneVerifyFormInput,
+    unknown,
+    AccountChangePhoneVerifyFormValues
+  >({
     resolver: zodResolver(accountChangePhoneVerifySchema),
     defaultValues: { code: "" },
   });
@@ -113,12 +127,22 @@ export function AccountSecurityActions({
     phoneVerifyForm.reset({ code: "" });
   };
 
+  // The backend stores phones as 00966XXXXXXXXX (signup/login use the same
+  // form), so the new number is sent that way; the old one is sent exactly as
+  // GET /api/profile returned it.
   const onSubmitPhoneRequest = (data: AccountChangePhoneRequestFormValues) => {
+    if (currentPhone && toLocalSaudiMobile(currentPhone) === data.newPhoneNumber) {
+      phoneRequestForm.setError("newPhoneNumber", {
+        message: "accountProfile.phone.errors.samePhone",
+      });
+      return;
+    }
+    const newPhoneNumber = toBackendSaudiMobile(data.newPhoneNumber);
     changePhoneRequestMutation.mutate(
-      { oldPhoneNumber: currentPhone ?? "", newPhoneNumber: data.newPhoneNumber },
+      { oldPhoneNumber: currentPhone ?? "", newPhoneNumber },
       {
         onSuccess: () => {
-          setPendingNewPhone(data.newPhoneNumber);
+          setPendingNewPhone(newPhoneNumber);
           setPhoneStep("verify");
         },
         onError: () => {
@@ -265,7 +289,9 @@ export function AccountSecurityActions({
           title={t("accountProfile.phone.title")}
           description={
             phoneStep === "verify"
-              ? t("accountProfile.phone.codeSentNotice", { phone: pendingNewPhone })
+              ? t("accountProfile.phone.codeSentNotice", {
+                  phone: isolateLtr(formatSaudiMobile(pendingNewPhone) ?? pendingNewPhone),
+                })
               : undefined
           }
           size="sm"
@@ -319,12 +345,19 @@ export function AccountSecurityActions({
               className="space-y-4"
             >
               <p className="text-sm text-[var(--color-muted)]">
-                {t("accountProfile.phone.currentPhone", { phone: currentPhone || "—" })}
+                {t("accountProfile.phone.currentPhone", {
+                  phone: isolateLtr(formatSaudiMobile(currentPhone) ?? "—"),
+                })}
               </p>
               <ProviderInput
                 id="newPhoneNumber"
                 type="tel"
+                dir="ltr"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="5XXXXXXXX"
                 label={t("accountProfile.phone.newPhoneNumber")}
+                hint={t("accountProfile.phone.hint")}
                 leadingIcon={<Phone className="h-4 w-4" aria-hidden />}
                 error={
                   phoneRequestForm.formState.errors.newPhoneNumber?.message
@@ -343,6 +376,9 @@ export function AccountSecurityActions({
               <ProviderInput
                 id="code"
                 inputMode="numeric"
+                autoComplete="one-time-code"
+                dir="ltr"
+                maxLength={6}
                 label={t("accountProfile.phone.code")}
                 error={
                   phoneVerifyForm.formState.errors.code?.message

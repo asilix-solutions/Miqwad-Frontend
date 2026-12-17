@@ -3,7 +3,39 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Workshop: one profile page only, 2026-12-17
+## Current work — Workshop profile: validation fix + redesign, 2026-12-17
+
+- Owner ask (after PR #118): on `/provider/workshop/account` the edit mode showed
+  «هذا الحقل مطلوب» on identity number / address / city and «يجب أن يبدأ بـ 5» on
+  a phone the owner never touched (stored as `00966XXXXXXXXX`). Wanted those
+  three fields optional, every field's validation audited, and the page
+  reorganised around its content with the addresses shown prominently.
+- Contract (swagger 2026-12-17): `PUT /api/profile` = `UpdateProfileRequestDto`
+  — only `fullName` required (1..100); `address` (≤250), `identityNumber`,
+  `city` nullable. The DTO has NO phone field (phone changes via the OTP flow).
+  Verify code = exactly 6 chars. `Create/UpdateAddressDto`: title ≤150,
+  description ≤500, shortNumber ≤50, all required.
+- Validation: account edit moved to `AccountProfileEditDialog` (name required,
+  others optional; identity, when changed, = 10 digits starting 1/2; a value
+  already stored is never flagged; Save disabled until something changed).
+  Phone left the edit form. Change-phone dialog accepts 5…/05…/+966/00966/Arabic
+  digits, rejects the current number, sends `00966…` (same as signup/login);
+  code must be 6 digits. Address schema gained trim + backend max lengths.
+  `AdminProfilePage` used the same schema → same fix applied there (phone input
+  removed from its edit mode).
+- Layout (`ProviderAccountPage`, shared with scrap `/account`): identity banner
+  (photo, name, phone, e-mail, rating when the GET carries `rating`/`ratingCount`),
+  then locations as map cards (`AddressMiniMap`, Google Maps link, short-number
+  badge, no raw coordinates) beside a side column: account details (dialog
+  edit), working hours (workshop only, via new `WorkshopAccountPage` wrapper —
+  restores the editor lost with the old workshop page in #118, shows «not set»
+  instead of a fake default), security. `check-provider-navigation-cleanup.cjs`
+  updated for the wrapper.
+- Not verified: live backend with a real workshop account (GET `/api/profile`
+  shape for workshop, real change-phone with `00966` new number, OSM tiles —
+  previews used placeholder tiles because the sandbox cannot reach them).
+
+## Previous — Workshop: one profile page only, 2026-12-17
 
 - Owner ask: the workshop sidebar item «ملف الورشة» opened a second, broken
   profile page (`WorkshopProfilePage` on the mock-only `/workshop/profile`

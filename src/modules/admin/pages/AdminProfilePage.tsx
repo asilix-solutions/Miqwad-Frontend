@@ -11,7 +11,7 @@
  * adaptProfile degrades every field to null, rendered here as "—".
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,7 +39,7 @@ import {
   ProviderDialog,
 } from "@shared/provider-ui";
 import {
-  accountProfileEditSchema,
+  createAccountProfileEditSchema,
   accountResetPasswordSchema,
   accountChangePhoneRequestSchema,
   accountChangePhoneVerifySchema,
@@ -62,7 +62,6 @@ import type { AccountProfile } from "@modules/profile/types";
 function buildDefaults(profile: AccountProfile | undefined): AccountProfileEditFormValues {
   return {
     fullName: profile?.fullName ?? "",
-    phoneNumber: profile?.phoneNumber ?? "",
     address: profile?.address ?? "",
     city: profile?.city ?? "",
     identityNumber: profile?.identityNumber ?? "",
@@ -117,8 +116,14 @@ export function AdminProfilePage() {
   const changePhoneVerifyMutation = useChangeAccountPhoneVerifyMutation();
   const profile = profileQuery.data;
 
+  // The edit schema only judges changed values, so it is built from the
+  // stored profile (see createAccountProfileEditSchema).
+  const editSchema = useMemo(
+    () => createAccountProfileEditSchema(buildDefaults(profile)),
+    [profile],
+  );
   const form = useForm<AccountProfileEditFormValues>({
-    resolver: zodResolver(accountProfileEditSchema),
+    resolver: (values, context, options) => zodResolver(editSchema)(values, context, options),
     defaultValues: buildDefaults(undefined),
   });
   const {
@@ -372,14 +377,6 @@ export function AdminProfilePage() {
 
           {isEditing ? (
             <div className="space-y-4">
-              <ProviderInput
-                id="phoneNumber"
-                type="tel"
-                label={t("admin.profile.phoneNumber")}
-                leadingIcon={<Phone className="h-4 w-4" aria-hidden />}
-                error={errors.phoneNumber?.message ? t(errors.phoneNumber.message) : undefined}
-                {...register("phoneNumber")}
-              />
               <div className="grid gap-4 sm:grid-cols-2">
                 <ProviderInput
                   id="address"

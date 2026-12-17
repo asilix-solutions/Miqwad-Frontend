@@ -1,14 +1,16 @@
 /**
  * @file ProviderAddressCard.tsx
  *
- * Provider-styled address row for {@link ProviderAddressesSection}. Visually
- * distinct from the admin `AddressCard` (no mini-map thumbnail, no owner
- * column, no `Can` permission gating — every address in this section already
- * belongs to the signed-in provider). Edit/delete are plain callbacks; the
- * section owns the dialog/confirm state.
+ * One of the signed-in provider's locations, shown as a card with a static
+ * map preview (the addresses module's `AddressMiniMap`, mounted only near the
+ * viewport), the location name, national short number, description, a link
+ * that opens the spot in Google Maps, and edit/delete actions. Raw
+ * coordinates are not printed: the map and the link carry them.
  */
-import { MapPin, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AddressMiniMap } from "@modules/addresses/components/AddressMiniMap";
+import { useInViewport } from "@modules/addresses/hooks/useInViewport";
 import type { Address } from "@modules/addresses/types";
 
 interface ProviderAddressCardProps {
@@ -17,55 +19,92 @@ interface ProviderAddressCardProps {
   onDelete: (address: Address) => void;
 }
 
+function googleMapsUrl(address: Address): string {
+  return `https://www.google.com/maps?q=${address.latitude},${address.longitude}`;
+}
+
+const iconBtn =
+  "flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted)] " +
+  "transition-colors duration-[var(--dur-fast)] focus-visible:outline-none focus-visible:ring-2 " +
+  "focus-visible:ring-[var(--color-brand-orange)]/30";
+
 export function ProviderAddressCard({ address, onEdit, onDelete }: ProviderAddressCardProps) {
   const { t } = useTranslation();
+  const { ref, inView } = useInViewport<HTMLDivElement>();
 
   return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-4 transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-surface-2)]">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-50)]">
-        <MapPin className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden />
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-[var(--color-surface)] transition-shadow duration-[var(--dur-fast)] hover:shadow-[var(--shadow-provider-sm)]">
+      <div ref={ref} className="relative h-36 w-full shrink-0 bg-[var(--color-surface-2)]">
+        {inView ? (
+          <AddressMiniMap
+            latitude={address.latitude}
+            longitude={address.longitude}
+            alt={t("addresses.card.miniMapAlt", { title: address.title })}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center">
+            <MapPin className="h-6 w-6 text-[var(--color-muted)]" aria-hidden />
+          </div>
+        )}
+        {address.shortNumber && (
+          <span
+            dir="ltr"
+            title={t("accountProfile.addresses.shortNumber")}
+            className="absolute start-3 top-3 z-[401] rounded-full bg-[var(--color-surface)]/95 px-2.5 py-1 text-xs font-semibold text-[var(--color-ink-body)] shadow-[var(--shadow-provider-sm)]"
+          >
+            {address.shortNumber}
+          </span>
+        )}
       </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-semibold text-[var(--color-ink-body)]" title={address.title}>
-            {address.title}
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <h3
+          className="truncate text-sm font-semibold text-[var(--color-ink-body)]"
+          title={address.title}
+        >
+          {address.title}
+        </h3>
+        {address.description && (
+          <p
+            className="line-clamp-2 text-xs leading-5 text-[var(--color-muted)]"
+            title={address.description}
+          >
+            {address.description}
           </p>
-          {address.shortNumber && (
-            <span
-              dir="ltr"
-              className="shrink-0 rounded-full bg-[var(--color-surface-2)] px-2 py-0.5 text-xs text-[var(--color-muted)]"
-            >
-              {address.shortNumber}
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-xs text-[var(--color-muted)]" title={address.description}>
-          {address.description}
-        </p>
-        <p dir="ltr" className="mt-1 text-xs text-[var(--color-muted)]">
-          {address.latitude.toFixed(4)}, {address.longitude.toFixed(4)}
-        </p>
-      </div>
+        )}
 
-      <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onEdit(address)}
-          aria-label={t("accountProfile.addresses.edit")}
-          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink-body)]"
-        >
-          <Pencil className="h-4 w-4" aria-hidden />
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelete(address)}
-          aria-label={t("accountProfile.addresses.delete")}
-          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-muted)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-danger-500)]/10 hover:text-[var(--color-danger-500)]"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden />
-        </button>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <a
+            href={googleMapsUrl(address)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] text-xs font-medium text-[var(--color-brand-orange)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/30 focus-visible:outline-none"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            {t("accountProfile.addresses.openInMaps")}
+          </a>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onEdit(address)}
+              aria-label={`${t("accountProfile.addresses.edit")} — ${address.title}`}
+              title={t("accountProfile.addresses.edit")}
+              className={`${iconBtn} hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink-body)]`}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(address)}
+              aria-label={`${t("accountProfile.addresses.delete")} — ${address.title}`}
+              title={t("accountProfile.addresses.delete")}
+              className={`${iconBtn} hover:bg-[var(--color-danger-500)]/10 hover:text-[var(--color-danger-500)]`}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </article>
   );
 }

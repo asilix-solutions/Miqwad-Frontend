@@ -123,21 +123,30 @@ export function ProviderAddressDialog({ mode, address, open, onOpenChange }: Pro
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <ProviderInput
           id="providerAddressTitle"
-          label={t("addresses.form.title")}
+          label={t("accountProfile.addresses.form.title")}
+          placeholder={t("accountProfile.addresses.form.titlePlaceholder")}
+          required
+          maxLength={150}
           error={errors.title?.message ? t(errors.title.message) : undefined}
           {...register("title")}
         />
         <ProviderInput
           id="providerAddressDescription"
-          label={t("addresses.form.description")}
+          label={t("accountProfile.addresses.form.description")}
+          placeholder={t("accountProfile.addresses.form.descriptionPlaceholder")}
+          required
+          maxLength={500}
           error={errors.description?.message ? t(errors.description.message) : undefined}
           {...register("description")}
         />
         <ProviderInput
           id="providerAddressShortNumber"
           dir="ltr"
-          label={t("addresses.form.shortNumber")}
-          placeholder={t("addresses.form.shortNumberPlaceholder")}
+          label={t("accountProfile.addresses.shortNumber")}
+          placeholder="RRRD2929"
+          hint={t("accountProfile.addresses.form.shortNumberHint")}
+          required
+          maxLength={50}
           error={errors.shortNumber?.message ? t(errors.shortNumber.message) : undefined}
           {...register("shortNumber")}
         />

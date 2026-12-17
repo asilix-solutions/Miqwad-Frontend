@@ -1275,3 +1275,15 @@ record, then (with owner approval, test dealer only) one PUT.
 - Stock rows sorted lowest quantity first; dealer rows by name (server side).
 - No warehouse table: stock = `ProviderService.Quantity`, lowered by issuing an invoice.
 
+
+## 25. Own profile edit (`PUT /api/profile`) — 2026-12-17 (SWAGGER-CHECKED, NOT LIVE-PROBED)
+
+- `UpdateProfileRequestDto`: `fullName` required (1..100); `address` (≤250),
+  `identityNumber`, `city` nullable/optional. No `phoneNumber` field — the phone
+  changes only via `POST /api/profile/change-phone-number` (+ `/verify`, `code`
+  exactly 6 chars).
+- Stored phones look like `00966594168350` (seen live in the header and owner
+  screenshot); the frontend sends the new phone in the same `00966` form.
+- `PUT /api/profile/working-days` returns `WorkshopProfileResponseDto` (adds
+  `workingDays`, `workingHours`, `rating`, `ratingCount`, `subscription`); GET
+  `/api/profile` is documented as `object`, so those fields are read defensively.
