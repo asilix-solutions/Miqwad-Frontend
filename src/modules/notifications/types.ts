@@ -6,16 +6,17 @@
  * see src/modules/admin/{api,hooks}/*.ts, src/modules/admin/components/notifications/).
  *
  * Also holds the LIVE session-notifications shapes (`NotificationItem`,
- * `NotificationsConnectionStatus`) used by the provider-facing notification
- * bell/toast/page — see ../store/notificationsSlice.ts and
- * ../api/notificationsHub.ts. GROUND TRUTH for that side (live-diagnosed, do
- * not assume beyond this): the backend has no persisted notifications
- * feature for providers yet. The only live surface is the SignalR hub event
- * "TestNotification", whose payload is `{ type, title, message, sentAt }` —
- * no id, no isRead, no per-user targeting (global broadcast). There are no
- * list / unread-count / mark-read REST endpoints (404 verified), so
- * `NotificationItem.id` is generated client-side (crypto.randomUUID) and
- * `isRead` is tracked purely in Redux.
+ * `NotificationsConnectionStatus`) used by the dashboards' notification
+ * bell/toast/page — see ../store/notificationsSlice.ts,
+ * ../api/notificationsHub.ts and ../lib/notificationEvents.ts.
+ *
+ * Backend contract ("Frontend: Notifications reference", backend main
+ * a3eb13d, 2026-12-17): SignalR hub `/hubs/notifications?lang=ar|en` (JWT),
+ * server→client events only, camelCase payloads, numeric enums, `orderType`
+ * on every order event, `title`/`body` on events that also push. Web recipients: Admins (tow-truck order
+ * lifecycle) and salvage specialists (salvage NewOrder). There is still
+ * no persisted notifications REST API (no id / read state), so items are
+ * session-only: `id` is generated client-side and `isRead` lives in Redux.
  *
  * @module modules/notifications/types
  */
@@ -51,18 +52,67 @@ export interface SentNotification {
   recipientsCount: number;
 }
 
-// ── Live session notifications (provider bell/toast/page) ──────────────────
+// ── Live session notifications (admin + scrap bell/toast/page) ────────────
+
+/** Which web dashboard shell owns the hub connection in this tab. */
+export type LiveNotificationAudience = "admin" | "scrap" | "dealer" | "workshop";
+
+/**
+ * UI meaning of a received hub event. One kind per message the user can read.
+ * Text: the payload's own `title`/`body` when sent (already in the user's
+ * language); otherwise built from `kind` + params in the UI language (e.g.
+ * SignalR-only NewOrder carries no text).
+ */
+export type NotificationKind =
+  | "towNewOrder"
+  | "towPaid"
+  | "towAccepted"
+  | "towArrivedPickup"
+  | "towLoaded"
+  | "towConfirmationRequested"
+  | "towCompleted"
+  | "towTripCancelledByDriver"
+  | "towTripCancelledByAdmin"
+  | "towDriverLeft"
+  | "towOrderCancelled"
+  | "salvageNewOrder"
+  | "test";
+
+/** Visual tone of a notification (icon colour in toast / bell / page). */
+export type NotificationTone = "info" | "success" | "warning" | "danger";
 
 export interface NotificationItem {
-  /** Generated client-side (crypto.randomUUID) — the hub payload carries no id. */
+  /** Generated client-side (crypto.randomUUID) — hub payloads carry no id. */
   id: string;
-  /** Raw event type from the hub payload (e.g. "TestNotification"). */
-  type: string;
-  title: string;
-  message: string;
-  /** ISO 8601 — format to relative/local time on display. */
+  kind: NotificationKind;
+  /** Hub event name as received (after alias normalisation), for diagnostics. */
+  event: string;
+  tone: NotificationTone;
+  orderId?: string;
+  /** Business order number as sent by the backend (shown as «#…»). */
+  orderNumber?: string;
+  /** SAR amount (OrderPaid totalPrice). */
+  amount?: number;
+  driverName?: string;
+  customerName?: string;
+  /** Vehicle summary for new-order events, e.g. "Toyota Camry 2020". */
+  vehicle?: string;
+  /** Requested part names (salvage NewOrder). */
+  pieces?: string;
+  /**
+   * Ready-made text from the SignalR payload (`title`/`body`), already in the
+   * hub connection's language (`?lang=`). Present on every event that also
+   * sends a push; shown as-is when present (backend reference §1.3).
+   */
+  serverTitle?: string;
+  serverBody?: string;
+  /** In-app deep link opened from the toast / bell row. */
+  href?: string;
+  /** ISO 8601 receive time (client clock). */
   sentAt: string;
-  /** Client-side only for now — there is no backend read-state yet. */
+  /** Collapses duplicate deliveries of the same event (see notificationsSlice). */
+  dedupeKey: string;
+  /** Client-side only — there is no backend read-state. */
   isRead: boolean;
 }
 

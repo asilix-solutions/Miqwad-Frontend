@@ -562,6 +562,14 @@ export const router = createBrowserRouter([
                         },
                       },
                       {
+                        path: "notifications",
+                        async lazy() {
+                          const { NotificationsPage } =
+                            await import("@modules/notifications/pages/NotificationsPage");
+                          return { Component: NotificationsPage };
+                        },
+                      },
+                      {
                         path: "profile",
                         async lazy() {
                           const { DealerProfilePage } =
@@ -613,6 +621,14 @@ export const router = createBrowserRouter([
                           const { WorkshopConversationsPage } =
                             await import("@modules/workshop/pages/WorkshopConversationsPage");
                           return { Component: WorkshopConversationsPage };
+                        },
+                      },
+                      {
+                        path: "notifications",
+                        async lazy() {
+                          const { NotificationsPage } =
+                            await import("@modules/notifications/pages/NotificationsPage");
+                          return { Component: NotificationsPage };
                         },
                       },
                       {

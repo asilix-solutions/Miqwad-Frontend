@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Menu, X } from "lucide-react";
+import { useNotificationsHub } from "@modules/notifications/hooks/useNotificationsHub";
+import { NotificationToastHost } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetClose } from "@/components/ui/sheet";
 import { AdminSidebar } from "./AdminSidebar";
@@ -11,6 +13,9 @@ import { AdminTopbar } from "./AdminTopbar";
 export function AdminLayout() {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
+  // Live tow-truck order events for the whole admin area (bell, toasts and
+  // query refresh); torn down only on logout.
+  useNotificationsHub("admin");
   useEffect(() => {
     // A Sheet opened on mobile must not coexist with desktop navigation after resize.
     const desktop = window.matchMedia("(min-width: 1024px)");
@@ -22,6 +27,7 @@ export function AdminLayout() {
   }, []);
   return (
     <div className="flex min-h-screen bg-[var(--color-app-bg,#F5F6FA)]">
+      <NotificationToastHost />
       <AdminSidebar />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:ms-[260px]">
         <div className="sticky top-0 z-30">

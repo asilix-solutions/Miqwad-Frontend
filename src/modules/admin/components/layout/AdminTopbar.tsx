@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "@app/store";
 import { useLogout } from "@modules/auth/hooks/useLogout";
+import { NotificationBell } from "@shared/provider-ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -47,6 +48,7 @@ export function AdminTopbar({ children }: AdminTopbarProps) {
       <WorkspaceSwitcher />
 
       <div className="admin-topbar-account">
+        <NotificationBell />
         {user ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

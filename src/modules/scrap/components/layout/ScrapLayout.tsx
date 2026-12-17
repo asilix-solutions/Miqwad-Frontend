@@ -24,7 +24,7 @@ export function ScrapLayout() {
   // keep arriving regardless of which scrap route is active — see
   // @modules/notifications/hooks/useNotificationsHub. Never disconnected
   // here: torn down only on logout (useLogout.ts), same as the chat hub.
-  useNotificationsHub();
+  useNotificationsHub("scrap");
 
   useEffect(() => {
     setSidebarOpen(false);

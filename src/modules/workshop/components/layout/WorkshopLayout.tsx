@@ -10,12 +10,17 @@
 import { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Menu } from "lucide-react";
+import { useNotificationsHub } from "@modules/notifications/hooks/useNotificationsHub";
+import { NotificationToastHost } from "@shared/provider-ui";
 import { WorkshopSidebar } from "./WorkshopSidebar";
 import { WorkshopTopbar } from "./WorkshopTopbar";
 
 export function WorkshopLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+
+  // Live notifications for the whole shell; torn down only on logout.
+  useNotificationsHub("workshop");
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -31,6 +36,7 @@ export function WorkshopLayout() {
 
   return (
     <div className="min-h-screen bg-[var(--color-app-bg,#F5F6FA)] flex">
+      <NotificationToastHost viewAllHref="/provider/workshop/notifications" />
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 lg:hidden"

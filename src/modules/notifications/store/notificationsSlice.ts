@@ -22,13 +22,20 @@ interface NotificationsState {
   unreadCount: number;
   /** Sound mute preference — persisted via @shared/lib/storage, see `setMuted`. */
   muted: boolean;
+  /** Bell list is open — the toast host stays quiet meanwhile (same items). */
+  panelOpen: boolean;
 }
+
+/** Session list cap — oldest entries fall off. */
+const MAX_ITEMS = 100;
+const DUPLICATE_WINDOW_MS = 60_000;
 
 const initialState: NotificationsState = {
   status: "idle",
   items: [],
   unreadCount: 0,
   muted: storage.get<boolean>(StorageKeys.notificationsMuted) ?? false,
+  panelOpen: false,
 };
 
 const notificationsSlice = createSlice({
@@ -38,10 +45,23 @@ const notificationsSlice = createSlice({
     setStatus(state, action: PayloadAction<NotificationsConnectionStatus>) {
       state.status = action.payload;
     },
-    /** Prepends a newly received notification and increments the unread count. */
+    /**
+     * Prepends a newly received notification and increments the unread count.
+     * A second delivery of the same fact (same `dedupeKey`) within
+     * DUPLICATE_WINDOW_MS is dropped — e.g. a re-sent event after a reconnect.
+     */
     notificationReceived(state, action: PayloadAction<NotificationItem>) {
-      state.items.unshift(action.payload);
-      state.unreadCount += 1;
+      const incoming = action.payload;
+      const receivedAt = Date.parse(incoming.sentAt);
+      const duplicate = state.items.some(
+        (n) =>
+          n.dedupeKey === incoming.dedupeKey &&
+          Math.abs(receivedAt - Date.parse(n.sentAt)) < DUPLICATE_WINDOW_MS,
+      );
+      if (duplicate) return;
+      state.items.unshift(incoming);
+      if (state.items.length > MAX_ITEMS) state.items.length = MAX_ITEMS;
+      state.unreadCount = state.items.filter((n) => !n.isRead).length;
     },
     markRead(state, action: PayloadAction<string>) {
       const item = state.items.find((n) => n.id === action.payload);
@@ -60,6 +80,9 @@ const notificationsSlice = createSlice({
       state.items = [];
       state.unreadCount = 0;
     },
+    setPanelOpen(state, action: PayloadAction<boolean>) {
+      state.panelOpen = action.payload;
+    },
     /** Also persists to storage so the preference survives a reload — see @shared/lib/storage. */
     setMuted(state, action: PayloadAction<boolean>) {
       state.muted = action.payload;
@@ -68,8 +91,15 @@ const notificationsSlice = createSlice({
   },
 });
 
-export const { setStatus, notificationReceived, markRead, markAllRead, clearAll, setMuted } =
-  notificationsSlice.actions;
+export const {
+  setStatus,
+  notificationReceived,
+  markRead,
+  markAllRead,
+  clearAll,
+  setMuted,
+  setPanelOpen,
+} = notificationsSlice.actions;
 
 /** Slice of RootState holding this reducer, kept local to avoid importing @app/store here. */
 interface NotificationsRootState {
@@ -88,6 +118,9 @@ export const selectNotificationItems = (state: NotificationsRootState): Notifica
 
 export const selectUnreadCount = (state: NotificationsRootState): number =>
   selectNotificationsSlice(state).unreadCount;
+
+export const selectPanelOpen = (state: NotificationsRootState): boolean =>
+  selectNotificationsSlice(state).panelOpen;
 
 export const selectMuted = (state: NotificationsRootState): boolean =>
   selectNotificationsSlice(state).muted;
