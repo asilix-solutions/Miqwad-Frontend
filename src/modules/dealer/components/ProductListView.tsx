@@ -13,6 +13,7 @@ import { ProviderCard, ProviderSkeleton, ProviderEmptyState } from "@shared/prov
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import type { Product } from "../types";
+import { ProductFitmentLine } from "./ProductFitmentLine";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -157,9 +158,11 @@ export function ProductListView({
                 <span className="truncate text-sm font-medium text-[var(--color-ink-body)]">
                   {product.serviceName}
                 </span>
-                {product.notes && (
-                  <span className="truncate text-xs text-[var(--color-muted)]">{product.notes}</span>
-                )}
+                <ProductFitmentLine
+                  product={product}
+                  lang={i18n.language}
+                  missingLabel={t("dealer.products.fitmentMissing")}
+                />
               </div>
 
               {/* Price · Quantity — hidden on mobile */}

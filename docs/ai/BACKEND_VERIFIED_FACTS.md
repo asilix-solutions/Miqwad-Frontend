@@ -1312,3 +1312,15 @@ record, then (with owner approval, test dealer only) one PUT.
 - Provider buy/renew = `POST /api/ProviderSubscriptions/checkout`
   {subscriptionPlanId, chargeId, paymentMethod} — needs a gateway charge.
 - `/workshop/subscription` and `/scrap/subscription` do NOT exist (mock-only).
+
+## 27. Provider-service vehicle fitment — 2026-12-21 (SWAGGER-CHECKED; catalog GET live-probed)
+
+- `POST /api/provider-services` and `PUT /api/provider-services/{id}` (multipart)
+  accept `BrandIds` (int64[]), `ModelIds` (int64[]), `Years` (int32[]) — sent as
+  repeated form keys. `GET` list also filters by `BrandIds`, `ModelIds`, `Years`.
+- `ProviderServiceResponseDto` returns `brands[] {id,name}`, `models[] {id,name,brandId}`,
+  `years[]` (plus `categories`, `activeDiscount`, `offer`).
+- `GET /api/public/brands` (no auth, live-probed): paginated envelope, PageSize ≤ 100,
+  each item `{ id, name, image, models: [{ id, name }] }`; 40 brands / 296 models.
+  `GET /api/Brands` returns 401 without a token.
+- Unknown: PUT semantics when the arrays are omitted (keep vs. clear).

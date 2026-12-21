@@ -14,7 +14,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { AlertCircle, LayoutGrid, List, Package, Percent, Plus } from "lucide-react";
+import { AlertCircle, Car, LayoutGrid, List, Package, Percent, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ProviderCard,
@@ -23,6 +23,8 @@ import {
   ProviderSearchBar,
   ProviderSkeleton,
 } from "@shared/provider-ui";
+import { hasFitment } from "@shared/provider-services";
+import { cn } from "@shared/lib/utils";
 import { useDealerCommercialRate } from "@modules/dealer-finance/hooks/useDealerCommercialRate";
 import { useDealerProductsQuery } from "../hooks/useDealerQueries";
 import type { Product } from "../types";
@@ -54,12 +56,20 @@ export function DealerProductsPage() {
   const canShowProducts = commercialRate.status === "set";
   const q = useDealerProductsQuery();
 
+  // Products saved before brand/model/year existed — surfaced so the dealer can complete them.
+  const [onlyMissingFitment, setOnlyMissingFitment] = useState(false);
+  const missingFitmentCount = useMemo(
+    () => (q.data?.items ?? []).filter((p) => !hasFitment(p)).length,
+    [q.data],
+  );
+  const showMissingFilter = onlyMissingFitment && missingFitmentCount > 0;
+
   const filteredProducts = useMemo(() => {
-    const items = q.data?.items ?? [];
+    const items = (q.data?.items ?? []).filter((p) => !showMissingFilter || !hasFitment(p));
     const query = debouncedSearch.trim().toLowerCase();
     if (!query) return items;
     return items.filter((p) => p.serviceName.toLowerCase().includes(query));
-  }, [q.data, debouncedSearch]);
+  }, [q.data, debouncedSearch, showMissingFilter]);
 
   // ── Dialog state: create/edit form ────────────────────────────────────────
   const [formOpen, setFormOpen] = useState(false);
@@ -185,7 +195,10 @@ export function DealerProductsPage() {
       {canShowProducts && (
         <>
           {/* Search ──────────────────────────────────────────────────────────── */}
-          <div className="provider-fade-up" style={{ animationDelay: "40ms" }}>
+          <div
+            className="provider-fade-up flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+            style={{ animationDelay: "40ms" }}
+          >
             <ProviderSearchBar
               value={search}
               onChange={setSearch}
@@ -193,6 +206,23 @@ export function DealerProductsPage() {
               placeholder={t("dealer.products.search")}
               className="sm:max-w-xs"
             />
+            {missingFitmentCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={showMissingFilter}
+                onClick={() => setOnlyMissingFitment((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-2 self-start rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:self-auto",
+                  showMissingFilter
+                    ? "border-[var(--color-warning-500)] bg-[var(--color-warning-500)] text-white"
+                    : "border-[var(--color-warning-500)]/40 bg-[var(--color-warning-50)] text-[var(--color-warning-500)] hover:border-[var(--color-warning-500)]",
+                )}
+              >
+                <Car className="h-3.5 w-3.5" aria-hidden />
+                {t("dealer.products.fitmentMissingFilter", { count: missingFitmentCount })}
+                {showMissingFilter && <X className="h-3.5 w-3.5" aria-hidden />}
+              </button>
+            )}
           </div>
 
           {/* View toggle + data ────────────────────────────────────────────────── */}

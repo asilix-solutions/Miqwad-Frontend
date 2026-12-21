@@ -38,6 +38,13 @@ export function adaptProviderService(raw: RawProviderService): ProviderService {
     images: Array.isArray(raw?.attachments)
       ? raw.attachments.map(adaptAttachmentUrl).filter((url): url is string => url !== null)
       : [],
+    brands: Array.isArray(raw?.brands)
+      ? raw.brands.map((b) => ({ id: b.id, name: b.name ?? "" }))
+      : [],
+    models: Array.isArray(raw?.models)
+      ? raw.models.map((m) => ({ id: m.id, name: m.name ?? "", brandId: m.brandId }))
+      : [],
+    years: Array.isArray(raw?.years) ? [...raw.years].sort((a, b) => a - b) : [],
   };
 }
 
@@ -49,6 +56,9 @@ export function adaptToCreatePayload(values: ProviderServiceFormValues): Provide
     price: values.price,
     notes: values.notes || undefined,
     isCompatibleWith: values.isCompatibleWith || undefined,
+    brandIds: values.brandIds,
+    modelIds: values.modelIds,
+    years: values.years,
     files: values.files,
   };
 }
@@ -62,6 +72,9 @@ export function adaptToUpdatePayload(
     price: values.price,
     notes: values.notes || undefined,
     isCompatibleWith: values.isCompatibleWith || undefined,
+    brandIds: values.brandIds,
+    modelIds: values.modelIds,
+    years: values.years,
     files: values.files,
   };
 }

@@ -19,6 +19,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import {
+  Car,
   CheckCircle2,
   ChevronDown,
   CircleDollarSign,
@@ -42,7 +43,10 @@ import { productSchema, type ProductFormValues } from "../schemas/productSchema"
 import type { Product, ServiceCatalogItem } from "../types";
 import { useToast } from "@shared/components/ui/toastContext";
 import { ServicePicker } from "./ServicePicker";
-import { ProviderServiceImagesPicker } from "@shared/provider-services";
+import {
+  ProviderServiceFitmentFields,
+  ProviderServiceImagesPicker,
+} from "@shared/provider-services";
 import { cn } from "@shared/lib/utils";
 
 interface Props {
@@ -80,12 +84,20 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
       price: 0,
       notes: "",
       isCompatibleWith: "",
+      brandIds: [],
+      modelIds: [],
+      years: [],
       files: [],
     },
   });
 
   const files = watch("files") ?? [];
   const quantityValue = watch("quantity") ?? 1;
+  const fitment = {
+    brandIds: watch("brandIds") ?? [],
+    modelIds: watch("modelIds") ?? [],
+    years: watch("years") ?? [],
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -96,11 +108,27 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
         price: product.price,
         notes: product.notes ?? "",
         isCompatibleWith: product.isCompatibleWith ?? "",
+        // A model implies its brand even if the backend only returned the model.
+        brandIds: [
+          ...new Set([...product.brands.map((b) => b.id), ...product.models.map((m) => m.brandId)]),
+        ],
+        modelIds: product.models.map((m) => m.id),
+        years: product.years,
         files: [],
       });
       setSelectedServiceName(product.serviceName);
     } else {
-      reset({ serviceId: "", quantity: 1, price: 0, notes: "", isCompatibleWith: "", files: [] });
+      reset({
+        serviceId: "",
+        quantity: 1,
+        price: 0,
+        notes: "",
+        isCompatibleWith: "",
+        brandIds: [],
+        modelIds: [],
+        years: [],
+        files: [],
+      });
       setSelectedServiceName("");
     }
   }, [open, mode, product, reset]);
@@ -345,7 +373,37 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
             </div>
           </div>
 
-          {/* ── Section 3: Specifications & Additional Details ────────────── */}
+          {/* ── Section 3: Vehicle fitment (brand / model / year) ─────────── */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-divider)] pb-2">
+              <Car className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden="true" />
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <h3 className="text-sm font-semibold text-[var(--color-ink-body)]">
+                  {t("dealer.products.form.sectionFitment")}{" "}
+                  <span className="text-xs font-normal text-[var(--color-muted)]">
+                    ({t("common.optional")})
+                  </span>
+                </h3>
+                <span className="text-xs text-[var(--color-muted)]">
+                  {t("dealer.products.form.sectionFitmentSubtitle")}
+                </span>
+              </div>
+            </div>
+
+            <ProviderServiceFitmentFields
+              value={fitment}
+              onChange={(next) => {
+                setValue("brandIds", next.brandIds, { shouldDirty: true });
+                setValue("modelIds", next.modelIds, { shouldDirty: true });
+                setValue("years", next.years, { shouldDirty: true });
+              }}
+              knownBrands={mode === "edit" && product ? product.brands : []}
+              knownModels={mode === "edit" && product ? product.models : []}
+              disabled={isPending}
+            />
+          </div>
+
+          {/* ── Section 4: Specifications & Additional Details ────────────── */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-[var(--color-divider)] pb-2">
               <SlidersHorizontal className="h-4 w-4 text-[var(--color-muted)]" aria-hidden="true" />
@@ -384,7 +442,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
             />
           </div>
 
-          {/* ── Section 4: Visual Verification & Images ───────────────────── */}
+          {/* ── Section 5: Visual Verification & Images ───────────────────── */}
           <div className="space-y-2 border-t border-[var(--color-divider)] pt-4">
             <ProviderServiceImagesPicker
               existingImages={mode === "edit" && product ? product.images : []}

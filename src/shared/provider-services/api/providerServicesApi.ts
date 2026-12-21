@@ -13,7 +13,8 @@
  *    tokens get 403 on `/api/Categories` and `/Services/{id}/children`, so
  *    this list endpoint is the only source for the picker).
  *  - `POST/PUT /api/provider-services` are **multipart/form-data**:
- *    `ServiceId, Quantity, Price, Notes, IsCompatibleWith, Files[]`.
+ *    `ServiceId, Quantity, Price, Notes, IsCompatibleWith, BrandIds[],
+ *    ModelIds[], Years[], Files[]` (fitment arrays per Swagger 2026-12-21).
  *    `Price` must be an integer string — the live binder rejects decimal
  *    strings under multipart; this is a confirmed backend limitation, not a
  *    frontend choice. `Files` on PUT is additive only — there is no
@@ -50,6 +51,9 @@ export interface RawProviderService {
   notes: string | null;
   isCompatibleWith?: string | null;
   attachments?: RawProviderServiceAttachment[] | null;
+  brands?: { id: number; name: string | null }[] | null;
+  models?: { id: number; name: string | null; brandId: number }[] | null;
+  years?: number[] | null;
 }
 
 export interface RawServiceCategoryRef {
@@ -79,6 +83,9 @@ export interface ProviderServiceCreateInput {
   price: number;
   notes?: string;
   isCompatibleWith?: string;
+  brandIds?: number[];
+  modelIds?: number[];
+  years?: number[];
   files?: File[];
 }
 
@@ -87,6 +94,9 @@ export interface ProviderServiceUpdateInput {
   price: number;
   notes?: string;
   isCompatibleWith?: string;
+  brandIds?: number[];
+  modelIds?: number[];
+  years?: number[];
   /** Additive only — appended to whatever images the row already has. */
   files?: File[];
 }
@@ -108,6 +118,10 @@ function buildProviderServiceForm(
   form.append("Price", String(Math.round(input.price)));
   if (input.notes) form.append("Notes", input.notes);
   if (input.isCompatibleWith) form.append("IsCompatibleWith", input.isCompatibleWith);
+  // Swagger: `BrandIds[]`, `ModelIds[]`, `Years[]` — ASP.NET binds repeated multipart keys to a list.
+  for (const id of input.brandIds ?? []) form.append("BrandIds", String(id));
+  for (const id of input.modelIds ?? []) form.append("ModelIds", String(id));
+  for (const year of input.years ?? []) form.append("Years", String(year));
   for (const file of input.files ?? []) form.append("Files", file);
   return form;
 }

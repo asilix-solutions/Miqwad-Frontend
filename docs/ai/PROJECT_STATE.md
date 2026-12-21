@@ -3,6 +3,25 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer products: brand / model / year fitment, 2026-12-21
+
+- Owner ask (handwritten note, task 1): dealer product add/edit must capture
+  Brand, Model and manufacture year so the mobile app can show them; existing
+  products must be completable too.
+- Contract (Swagger 2026-12-21): `POST/PUT /api/provider-services` multipart now
+  accepts `BrandIds[]`, `ModelIds[]`, `Years[]`; the response DTO returns
+  `brands[] {id,name}`, `models[] {id,name,brandId}`, `years[]`. Catalog source:
+  `GET /api/public/brands` (public, brands with embedded models, 40/296 live).
+- UI: new shared `ProviderServiceFitmentFields` (brand logo grid → per-brand model
+  chips, no chip = all models; year from/to range expanded to `Years[]`) in the
+  dealer `ProductFormDialog` as section «السيارات المتوافقة». Cards/list/detail show
+  a fitment line or an amber "not set" nudge; the products page has a
+  «N منتج بدون سيارات متوافقة» filter chip to complete old products one by one
+  (no bulk endpoint exists). Free-text `IsCompatibleWith` kept as «تفاصيل توافق إضافية».
+- Not verified live: PUT that sends NO `BrandIds` (user removed all brands) —
+  unknown whether the backend clears or keeps the old list; and whether the
+  mobile app reads exactly these fields. Scrap parts use the same shared schema
+  but the fields are not wired into the scrap form yet.
 ## Current work — Commercial rate: `data: null` instead of 404, 2026-12-21
 
 - Backend change: `GET /api/CommercialRates/dealer/{id}` returns 200 with
