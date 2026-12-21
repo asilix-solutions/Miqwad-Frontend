@@ -12,13 +12,11 @@ import {
   fetchSummary,
   fetchTopProducts,
   fetchTrend,
-  needsStatusFanOut,
-  needsTypeFanOut,
   normalizeSelection,
+  toWireFilters,
+  toWireTypes,
   ALL_SALE_STATUSES,
   ALL_TRANSACTION_TYPES,
-  pageAllSales,
-  slicePage,
 } from "../api/financeMultiFilter";
 import { previousApiDay } from "../lib/financePeriods";
 import type {
@@ -89,34 +87,13 @@ export function useDealerSalesQuery(
   enabled = true,
 ) {
   const key = useScopeKey(scope);
-  // Several statuses: every matching line is read once, then paged locally, so
-  // changing pages costs no request. One status or none: server paging.
-  const combined = needsStatusFanOut(filters);
-  const serverPage = useQuery({
+  // Any number of statuses is one server-paged request (repeated `Statuses`).
+  return useQuery({
     queryKey: [...key, "sales", filtersKey(filters), page.pageNumber, page.pageSize],
-    queryFn: ({ signal }) =>
-      dealerFinanceApi.sales(
-        scope,
-        {
-          from: filters.from,
-          to: filters.to,
-          status: normalizeSelection(filters.statuses, ALL_SALE_STATUSES)[0],
-          providerServiceId: filters.providerServiceId,
-        },
-        page,
-        signal,
-      ),
-    enabled: enabled && !combined,
+    queryFn: ({ signal }) => dealerFinanceApi.sales(scope, toWireFilters(filters), page, signal),
+    enabled,
     placeholderData: keepPreviousData,
   });
-  const localPage = useQuery({
-    queryKey: [...key, "salesAll", filtersKey(filters)],
-    queryFn: ({ signal }) => fetchAllSales(scope, filters, signal),
-    select: (all) => pageAllSales(all, page.pageNumber, page.pageSize),
-    enabled: enabled && combined,
-    placeholderData: keepPreviousData,
-  });
-  return combined ? localPage : serverPage;
 }
 
 /** Every sale line for the filters (exports); fetched on demand, not on render. */
@@ -213,31 +190,18 @@ export function useAccountTransactionsQuery(
   enabled = true,
 ) {
   const key = useScopeKey(scope);
-  const combined = needsTypeFanOut(filters);
-  const serverPage = useQuery({
+  // Any number of types is one server-paged request (repeated `Types`).
+  return useQuery({
     queryKey: [...key, "transactions", transactionFiltersKey(filters), page],
     queryFn: ({ signal }) =>
       dealerFinanceApi.transactions(
         scope,
-        {
-          from: filters.from,
-          to: filters.to,
-          type: normalizeSelection(filters.types, ALL_TRANSACTION_TYPES)[0],
-          ...page,
-        },
+        { from: filters.from, to: filters.to, types: toWireTypes(filters), ...page },
         signal,
       ),
-    enabled: enabled && !combined,
+    enabled,
     placeholderData: keepPreviousData,
   });
-  const localPage = useQuery({
-    queryKey: [...key, "transactionsAll", transactionFiltersKey(filters)],
-    queryFn: ({ signal }) => fetchAllTransactions(scope, filters, signal),
-    select: (rows) => slicePage(rows, page.pageNumber, page.pageSize),
-    enabled: enabled && combined,
-    placeholderData: keepPreviousData,
-  });
-  return combined ? localPage : serverPage;
 }
 
 /** Every ledger row for the filters (exports); fetched on demand. */

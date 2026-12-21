@@ -344,11 +344,26 @@ function payoutScopeParams(scope: FinanceScope): { dealerId?: number } {
   return scope.kind === "admin" ? { dealerId: id.parse(scope.dealerId) } : {};
 }
 
+/**
+ * Arrays go out as repeated keys (`Statuses=1&Statuses=3`), never `Statuses[]=1`
+ * or comma-joined: the backend list-filter update (2026-12-14) binds them that way.
+ */
+const REPEATED_KEYS = { indexes: null } as const;
+
+/** `undefined` for an empty list so no filter key is sent at all. */
+function listParam<T>(values: readonly T[] | undefined): T[] | undefined {
+  return values && values.length > 0 ? [...values] : undefined;
+}
+
+/**
+ * The old singular `status` / `type` keys are silently ignored by the backend
+ * (unfiltered results), so only the plural names are sent.
+ */
 function filterParams(filters: FinanceWireFilters) {
   return {
     from: filters.from || undefined,
     to: filters.to || undefined,
-    status: filters.status,
+    Statuses: listParam(filters.statuses),
     providerServiceId: filters.providerServiceId,
   };
 }
@@ -404,6 +419,7 @@ async function getFile(
 ): Promise<FileDownload> {
   const response = await apiClient.get<Blob>(url, {
     params,
+    paramsSerializer: REPEATED_KEYS,
     responseType: "blob",
     headers: { Accept: `${accept}, application/json` },
     // Keep 401 on the interceptor's session path; read other 4xx bodies here,
@@ -436,6 +452,7 @@ export const dealerFinanceApi = {
     signal?: AbortSignal,
   ): Promise<FinanceSummary> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/summary"), {
+      paramsSerializer: REPEATED_KEYS,
       params: filterParams(filters),
       signal,
     });
@@ -449,6 +466,7 @@ export const dealerFinanceApi = {
     signal?: AbortSignal,
   ): Promise<DealerSalesResult> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/sales"), {
+      paramsSerializer: REPEATED_KEYS,
       params: { ...filterParams(filters), ...page },
       signal,
     });
@@ -479,6 +497,7 @@ export const dealerFinanceApi = {
     signal?: AbortSignal,
   ): Promise<FinanceTrendPoint[]> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/trend"), {
+      paramsSerializer: REPEATED_KEYS,
       params: { ...filterParams(filters), groupBy },
       signal,
     });
@@ -493,6 +512,7 @@ export const dealerFinanceApi = {
     sortBy: TopProductSort = TOP_PRODUCT_SORT.Earnings,
   ): Promise<FinanceTopProduct[]> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/top-products"), {
+      paramsSerializer: REPEATED_KEYS,
       params: { ...filterParams(filters), take, sortBy },
       signal,
     });
@@ -530,10 +550,11 @@ export const dealerFinanceApi = {
     signal?: AbortSignal,
   ): Promise<FinancePage<AccountTransaction>> {
     const { data } = await apiClient.get<unknown>(accountPath(scope, "/transactions"), {
+      paramsSerializer: REPEATED_KEYS,
       params: {
         from: params.from || undefined,
         to: params.to || undefined,
-        type: params.type,
+        Types: listParam(params.types),
         pageNumber: params.pageNumber,
         pageSize: params.pageSize,
       },

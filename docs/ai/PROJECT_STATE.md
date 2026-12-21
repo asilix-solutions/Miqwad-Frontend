@@ -3,6 +3,18 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Finance filters: plural `Statuses` / `Types`, 2026-12-21
+
+- Backend list-filter update (2026-12-14): finance endpoints renamed `status` →
+  `Statuses` and `type` → `Types` (arrays, repeated keys). The web still sent the
+  old names, so dealer/admin sales, summary, trend, top products, CSV export and
+  transactions came back UNFILTERED on the test server.
+- `dealerFinanceApi` now sends `Statuses` / `Types` with
+  `paramsSerializer: { indexes: null }`; `financeMultiFilter.ts` no longer fans
+  out one request per value — the server's totals, paging and ranking are used.
+  Exports (PDF) still read every page, capped at 10,000 rows.
+- Checks: `check-dealer-finance.cjs` (30). Not verified live (needs a token).
+
 ## Current work — Dealer products: brand / model / year fitment, 2026-12-21
 
 - Owner ask (handwritten note, task 1): dealer product add/edit must capture

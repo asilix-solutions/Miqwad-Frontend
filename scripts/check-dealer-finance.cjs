@@ -288,10 +288,12 @@ async function test(name, fn) {
       });
     const page = await api.dealerFinanceApi.transactions(
       { kind: "dealer" },
-      { type: 3, pageNumber: 1, pageSize: 10 },
+      { types: [3], pageNumber: 1, pageSize: 10 },
     );
     assert.equal(calls[0].url, "/financial-accounts/me/transactions");
-    assert.equal(calls[0].config.params.type, 3);
+    assert.deepEqual(calls[0].config.params.Types, [3]);
+    assert.equal(calls[0].config.params.type, undefined, "old singular key never sent");
+    assert.deepEqual(calls[0].config.paramsSerializer, { indexes: null });
     assert.equal(page.items[1].amount, -120);
     assert.equal(page.items[1].orderItemId, null);
   });
@@ -579,63 +581,37 @@ async function test(name, fn) {
     assert.equal(await api.dealerFinanceApi.balanceAsOf({ kind: "dealer" }, "2026-08-31"), 0);
   });
 
-  await test("multi-status: never a repeated key; one request per status; exact totals", async () => {
+  await test("multi-status: one request with repeated Statuses; server totals used", async () => {
     const multi = load("src/modules/dealer-finance/api/financeMultiFilter.ts");
     assert.deepEqual(multi.normalizeSelection([3, 1, 1], multi.ALL_SALE_STATUSES), [1, 3]);
     assert.deepEqual(multi.normalizeSelection([1, 2, 3], multi.ALL_SALE_STATUSES), []);
-    assert.equal(multi.needsStatusFanOut({ statuses: [2] }), false);
-    assert.equal(multi.wireFilterPlan({ statuses: [1, 2, 3] }).length, 1);
-    const line = (id, orderId, status, earn, date) => ({
-      orderItemId: id,
-      orderId,
-      orderNumber: `ORD-${orderId}`,
-      saleDate: date,
-      productName: "x",
-      quantity: 1,
-      saleAmount: earn + 1,
-      miqwadFee: 1,
-      yourEarning: earn,
-      paidOutAmount: status === 3 ? earn : 0,
-      status,
-    });
-    const totals = (sales, earned, paidOut, orders) => ({
-      sales,
-      miqwadFee: 1,
-      yourEarnings: sales - 1,
+    assert.deepEqual(multi.toWireFilters({ statuses: [1, 2, 3] }).statuses, []);
+    const totals = {
+      sales: 32.3,
+      miqwadFee: 2,
+      yourEarnings: 30.3,
       pendingDelivery: 0,
-      earned,
-      paidOut,
-      balanceDue: earned,
-      orders,
-      completedOrders: orders,
-      units: 1,
-    });
-    respond = (_method, _url, config) => {
-      const status = config.params.status;
-      assert.ok(status === 2 || status === 3, "each request carries exactly one status");
-      const items =
-        status === 2
-          ? [line(2, 7, 2, 10.1, "2026-12-02T00:00:00Z")]
-          : [line(3, 7, 3, 20.2, "2026-12-03T00:00:00Z")];
-      return ok({
-        sales: { items, pageNumber: 1, pageSize: 100, totalCount: 1, totalPages: 1 },
-        totals: status === 2 ? totals(11.1, 10.1, 0, 1) : totals(21.2, 0, 20.2, 1),
-      });
+      earned: 10.1,
+      paidOut: 20.2,
+      balanceDue: 10.1,
+      orders: 1,
+      completedOrders: 1,
+      units: 2,
     };
+    respond = () =>
+      ok({
+        sales: { items: [], pageNumber: 1, pageSize: 100, totalCount: 0, totalPages: 0 },
+        totals,
+      });
     const all = await multi.fetchAllSales({ kind: "dealer" }, { statuses: [3, 2] });
-    assert.equal(calls.length, 2);
-    for (const call of calls) assert.equal(Array.isArray(call.config.params.status), false);
-    assert.deepEqual(
-      all.rows.map((row) => row.orderItemId),
-      [3, 2],
-      "merged newest first",
-    );
-    assert.equal(all.totals.sales, 32.3);
-    assert.equal(all.totals.paidOut, 20.2);
-    assert.equal(all.totals.orders, 1, "one order spanning two statuses is counted once");
-    const page = multi.pageAllSales(all, 1, 1);
-    assert.equal(page.sales.totalCount, 2);
-    assert.equal(page.sales.totalPages, 2);
+    assert.equal(calls.length, 1, "one request for any number of statuses");
+    assert.deepEqual(calls[0].config.params.Statuses, [2, 3]);
+    assert.equal(calls[0].config.params.status, undefined, "old singular key never sent");
+    assert.deepEqual(calls[0].config.paramsSerializer, { indexes: null });
+    assert.deepEqual(all.totals, totals);
+    calls.length = 0;
+    await multi.fetchSummary({ kind: "dealer" }, {}).catch(() => undefined);
+    assert.equal(calls[0].config.params.Statuses, undefined, "no selection = no key");
   });
 
   await test("multi-status: too many rows to combine is refused, not truncated", async () => {
@@ -666,21 +642,23 @@ async function test(name, fn) {
     );
   });
 
-  await test("multi-type transactions: one request per type, merged newest first", async () => {
+  await test("multi-type transactions: one request with repeated Types", async () => {
     const multi = load("src/modules/dealer-finance/api/financeMultiFilter.ts");
-    respond = (_method, _url, config) => {
-      const type = config.params.type;
-      assert.ok(type === 3 || type === 4);
-      const row = {
-        id: type,
-        type,
-        amount: type === 3 ? -5 : 5,
-        balanceAfter: 1,
-        effectiveAt: type === 3 ? "2026-12-01T00:00:00Z" : "2026-12-05T00:00:00Z",
-      };
-      return ok({ items: [row], pageNumber: 1, pageSize: 100, totalCount: 1, totalPages: 1 });
-    };
-    const rows = await multi.fetchAllTransactions({ kind: "dealer" }, { types: [3, 4] });
+    respond = () =>
+      ok({
+        items: [
+          { id: 4, type: 4, amount: 5, balanceAfter: 1, effectiveAt: "2026-12-05T00:00:00Z" },
+          { id: 3, type: 3, amount: -5, balanceAfter: 1, effectiveAt: "2026-12-01T00:00:00Z" },
+        ],
+        pageNumber: 1,
+        pageSize: 100,
+        totalCount: 2,
+        totalPages: 1,
+      });
+    const rows = await multi.fetchAllTransactions({ kind: "dealer" }, { types: [4, 3] });
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].config.params.Types, [3, 4]);
+    assert.equal(calls[0].config.params.type, undefined);
     assert.deepEqual(
       rows.map((row) => row.id),
       [4, 3],

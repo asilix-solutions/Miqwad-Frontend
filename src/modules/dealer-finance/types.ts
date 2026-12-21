@@ -41,14 +41,14 @@ export interface FinanceFilters {
 }
 
 /**
- * One request's filters as the backend accepts them: at most ONE `status`
- * (the guide binds a single value). Several statuses are combined on the
- * client — see `api/financeMultiFilter.ts`.
+ * One request's filters as the backend accepts them. `statuses` is sent as
+ * repeated `Statuses` keys (backend list-filter update, 2026-12-14); empty or
+ * missing = no status filter.
  */
 export interface FinanceWireFilters {
   from?: string;
   to?: string;
-  status?: DealerSaleStatus;
+  statuses?: readonly DealerSaleStatus[];
   providerServiceId?: number;
 }
 
@@ -280,7 +280,8 @@ export interface AccountTransaction {
 export interface TransactionListParams {
   from?: string;
   to?: string;
-  type?: AccountTransactionType;
+  /** Sent as repeated `Types` keys; empty or missing = every type. */
+  types?: readonly AccountTransactionType[];
   pageNumber: number;
   pageSize: number;
 }
