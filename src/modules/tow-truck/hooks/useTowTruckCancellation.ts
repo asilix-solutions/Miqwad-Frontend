@@ -81,7 +81,7 @@ export function useTowTruckCancellation(
       qc.setQueryData(orderKeys.detail(id), raw);
       return adapted;
     },
-    sendCancel: (id) => ordersApi.cancel(id),
+    sendCancel: (id, payload) => ordersApi.cancel(id, payload),
     mark: (outcome) => writeCancellationJournal(actor, orderId, outcome),
     clear: () => clearCancellationJournal(actor, orderId),
     invalidate: async () => {
@@ -101,8 +101,9 @@ export function useTowTruckCancellation(
     isPrivacy404: !!state.isPrivacy404,
     eligibility,
     canCancel: state.phase === "idle" && eligibility.eligible && authorized(),
-    cancel: async () => {
-      if (order) await submitOrderCancellation(deps, order);
+    /** `feeInput`: the admin's fee text, required when the order is paid. */
+    cancel: async (feeInput = "") => {
+      if (order) await submitOrderCancellation(deps, order, feeInput);
     },
     reconcile: () => reconcileOrderCancellation(deps, orderId),
     reset: () => deps.set(resetCancellationReview(deps.get())),

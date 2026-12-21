@@ -163,10 +163,11 @@ async function main() {
     const orderNum = adaptTowTruck(paidRawNumeric);
     const orderStr = adaptTowTruck(paidRawString);
 
-    assert.equal(orderCancellationEligibility(orderNum).eligible, false);
-    assert.equal(orderCancellationEligibility(orderNum).reason, "paid");
-    assert.equal(orderCancellationEligibility(orderStr).eligible, false);
-    assert.equal(orderCancellationEligibility(orderStr).reason, "paid");
+    // Backend update 2026-12-02: an admin cancels a paid order with a fee.
+    assert.equal(orderCancellationEligibility(orderNum).eligible, true);
+    assert.equal(orderCancellationEligibility(orderNum).paid, true);
+    assert.equal(orderCancellationEligibility(orderStr).eligible, true);
+    assert.equal(orderCancellationEligibility(orderStr).paid, true);
   }
 
   // Test A3: Unknown / corrupted payment status
@@ -241,7 +242,7 @@ async function main() {
     const err409 = new AppError("Order already paid on server", "PAYMENT_CONFLICT", 409);
     const info409 = cancellationRejection(err409);
     assert.equal(info409.isConflict, true);
-    assert.equal(info409.key, "cancelBlockedPaid");
+    assert.equal(info409.key, "cancelConflict");
 
     const err404 = new AppError("Not found", "NOT_FOUND", 404);
     const info404 = cancellationRejection(err404);

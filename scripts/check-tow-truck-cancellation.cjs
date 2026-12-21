@@ -112,9 +112,9 @@ function createCancellationFixture(options = {}) {
       if (options.onRead) return options.onRead(orderReads);
       return adaptTowTruck(raw);
     },
-    sendCancel: async (id) => {
+    sendCancel: async (id, payload) => {
       sendCount++;
-      calls.push({ type: "sendCancel", id });
+      calls.push({ type: "sendCancel", id, payload });
       if (options.onSendCancel) {
         return options.onSendCancel(id);
       }
@@ -124,8 +124,9 @@ function createCancellationFixture(options = {}) {
       if (options.cancelResponse !== undefined) {
         return options.cancelResponse;
       }
-      raw = { ...raw, status: 5 };
-      return { ...raw, status: 5 };
+      // A paid cancellation refunds through Tap (paymentStatus 4 Refunded).
+      raw = { ...raw, status: 5, ...(payload ? { paymentStatus: 4 } : {}) };
+      return raw;
     },
     invalidate: async () => {
       invalidations++;
@@ -233,17 +234,27 @@ async function runCancellationChecks() {
       );
     }
 
-    // B. Paid order (numeric 2, string "2", string "Paid") -> Ineligible with reason 'paid'
+    // B. Paid order (numeric 2, string "2", string "Paid") -> eligible WITH a fee
+    // (backend System Update 2026-12-02: admin cancels a paid order with cancellationFee).
     for (const ps of [2, "2", "Paid"]) {
       const paidOrder = adaptTowTruck({ ...sampleRawOrder, status: 1, paymentStatus: ps });
       const paidCheck = orderCancellationEligibility(paidOrder);
-      assert.equal(
-        paidCheck.eligible,
-        false,
-        `Paid order (${ps}) must be ineligible for cancellation`,
-      );
-      assert.equal(paidCheck.reason, "paid", `Ineligibility reason for ${ps} must be 'paid'`);
+      assert.equal(paidCheck.eligible, true, `Paid order (${ps}) is cancellable by an admin`);
+      assert.equal(paidCheck.paid, true, `Paid order (${ps}) requires a cancellation fee`);
+      assert.equal(paidCheck.refundRetry, false);
     }
+
+    // B2. Received (4) -> never cancellable; Canceled + Paid -> refund retry
+    const receivedCheck = orderCancellationEligibility(
+      adaptTowTruck({ ...sampleRawOrder, status: 4, paymentStatus: 2 }),
+    );
+    assert.equal(receivedCheck.eligible, false);
+    assert.equal(receivedCheck.reason, "received");
+    const retryCheck = orderCancellationEligibility(
+      adaptTowTruck({ ...sampleRawOrder, status: 5, paymentStatus: 2 }),
+    );
+    assert.equal(retryCheck.eligible, true, "Canceled + Paid = failed refund, retry allowed");
+    assert.equal(retryCheck.refundRetry, true);
 
     // C. Already cancelled order (numeric 5, string "Canceled") -> Ineligible with reason 'alreadyCancelled'
     for (const st of [5, "Canceled"]) {
@@ -389,15 +400,51 @@ async function runCancellationChecks() {
     );
   }
 
-  // 6. Paid order rejected in UI before sending
+  // 6. Paid order (backend update 2026-12-02): admin must send cancellationFee 0..total
   {
-    const f = createCancellationFixture({ raw: { paymentStatus: 2 } });
+    const f = createCancellationFixture({ raw: { paymentStatus: 2, totalPrice: 200 } });
     const order = adaptTowTruck(f.raw);
-    await submitOrderCancellation(f.d, order);
+    // No fee / out of range / 3 decimals: nothing is sent, the review stays open.
+    for (const bad of ["", "-1", "200.01", "10.123", "abc"]) {
+      await submitOrderCancellation(f.d, order, bad);
+      assert.equal(f.sendCount, 0, `Invalid fee "${bad}" must not send`);
+      assert.equal(f.state.phase, "idle");
+      assert.equal(f.state.message, "cancelFeeInvalid");
+    }
+    await submitOrderCancellation(f.d, order, "50");
+    assert.equal(f.sendCount, 1);
+    const sent = f.calls.find((call) => call.type === "sendCancel");
+    assert.deepEqual(sent.payload, { cancellationFee: 50 });
+    assert.equal(f.state.phase, "success", "Canceled + Refunded is a verified success");
 
-    assert.equal(f.sendCount, 0, "Paid order must not send any mutation");
-    assert.equal(f.state.phase, "rejected");
-    assert.equal(f.state.message, "cancelBlockedPaid");
+    // 0 is a real fee (full refund), never treated as missing.
+    const f0 = createCancellationFixture({ raw: { paymentStatus: 2, totalPrice: 200 } });
+    await submitOrderCancellation(f0.d, adaptTowTruck(f0.raw), "0");
+    assert.deepEqual(f0.calls.find((call) => call.type === "sendCancel").payload, {
+      cancellationFee: 0,
+    });
+
+    // Unpaid order sends no body.
+    const fu = createCancellationFixture({ raw: { paymentStatus: 1 } });
+    await submitOrderCancellation(fu.d, adaptTowTruck(fu.raw), "99");
+    assert.equal(fu.calls.find((call) => call.type === "sendCancel").payload, undefined);
+
+    // Canceled but still Paid after the call = refund not done: never "success".
+    const fr = createCancellationFixture({
+      raw: { status: 5, paymentStatus: 2, totalPrice: 200 },
+      cancelResponse: null,
+    });
+    await submitOrderCancellation(fr.d, adaptTowTruck(fr.raw), "50");
+    assert.equal(fr.sendCount, 1, "Refund retry is allowed on Canceled + Paid");
+    assert.notEqual(fr.state.phase, "success");
+  }
+
+  // 6b. Received order rejected before sending
+  {
+    const f = createCancellationFixture({ raw: { status: 4 } });
+    await submitOrderCancellation(f.d, adaptTowTruck(f.raw));
+    assert.equal(f.sendCount, 0);
+    assert.equal(f.state.message, "cancelBlockedReceived");
   }
 
   // 7. Already cancelled order rejected in UI before sending
@@ -411,11 +458,12 @@ async function runCancellationChecks() {
     assert.equal(f.state.message, "cancelBlockedAlreadyCancelled");
   }
 
-  // 8. HTTP 409 Conflict handling (Paid order on server)
+  // 8. HTTP 409 Conflict handling (e.g. Tap refund failed): the backend's
+  // localised message is shown as is (System Update 2026-12-02).
   {
     const server409Error = new AppError(
-      "لا يمكن إلغاء الطلب بعد سداد قيمته.",
-      "ORDER_PAID_CONFLICT",
+      "تعذّر استرجاع المبلغ، أعد المحاولة.",
+      "ORDER_REFUND_FAILED",
       409,
     );
     const f = createCancellationFixture({ throwError: server409Error });
@@ -425,7 +473,12 @@ async function runCancellationChecks() {
     assert.equal(f.sendCount, 1);
     assert.equal(f.state.phase, "conflict", "409 error must transition to conflict phase");
     assert.equal(f.state.isConflict, true);
-    assert.equal(f.state.message, "cancelBlockedPaid", "Do not render arbitrary backend messages");
+    assert.equal(f.state.message, "cancelConflict");
+    assert.equal(f.state.serverMessage, "تعذّر استرجاع المبلغ، أعد المحاولة.");
+    const bare = cancellationRejection(
+      new AppError("Request failed with status code 409", "HTTP", 409),
+    );
+    assert.equal(bare.serverMessage, undefined, "axios transport text is never shown");
     assert.equal(
       f.invalidations,
       1,
@@ -524,17 +577,6 @@ async function runCancellationChecks() {
 
   // 12. Localized content parity and exact wording
   {
-    assert.equal(
-      towTruckAr.cancelBlockedPaid,
-      "لا يمكن إلغاء الطلب بعد سداد قيمته.",
-      "Arabic 409 payment conflict must match backend text exactly",
-    );
-    assert.equal(
-      towTruckEn.cancelBlockedPaid,
-      "The order cannot be cancelled after payment has been completed.",
-      "English 409 payment conflict must match backend text exactly",
-    );
-
     // Check all cancellation keys exist in both Arabic and English dictionaries
     const requiredKeys = [
       "cancelOrder",
@@ -548,7 +590,13 @@ async function runCancellationChecks() {
       "confirmCancelOrder",
       "cancellingOrder",
       "cancelSuccess",
-      "cancelBlockedPaid",
+      "cancelBlockedReceived",
+      "cancelFeeLabel",
+      "cancelFeeRequired",
+      "cancelFeeRange",
+      "cancelRefundAmount",
+      "cancelRetryRefund",
+      "cancelConflict",
       "cancelBlockedAlreadyCancelled",
       "cancelBlockedUnknownPayment",
       "cancelNotFound",

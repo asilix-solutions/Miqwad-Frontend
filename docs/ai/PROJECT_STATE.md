@@ -22,6 +22,16 @@
   unknown whether the backend clears or keeps the old list; and whether the
   mobile app reads exactly these fields. Scrap parts use the same shared schema
   but the fields are not wired into the scrap form yet.
+## Current work — Tow: paid order cancel with fee + admin trip cancel, 2026-12-21
+
+- Backend System Update 2026-12-02 applied to the admin ops center (see
+  `TOW_TRUCK_KNOWN_ISSUES.md` T-17): paid orders cancellable with a required fee
+  and refund preview; failed-refund retry; Received blocked; new «إلغاء الرحلة»
+  dialog with a required note (`api/tripsApi.ts`, `TowTruckCancelTripDialog`).
+- Mobile-only parts of that update (strict trip steps, payment countdown, late
+  payment refund) are not web work.
+- Not verified live (needs a test order + owner approval for writes) or in a browser.
+
 ## Current work — Commercial rate: `data: null` instead of 404, 2026-12-21
 
 - Backend change: `GET /api/CommercialRates/dealer/{id}` returns 200 with

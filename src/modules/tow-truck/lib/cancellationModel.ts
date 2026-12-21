@@ -2,22 +2,38 @@
  * @file cancellationModel.ts
  * @description Domain logic, eligibility guards, and error reconciliation for
  * Admin Tow Truck Order cancellation.
- * Ensures strict payment protection (numeric PaymentStatus 2 = Paid blocks cancellation),
- * prevents duplicate mutations, maps server 409 conflict & 404 privacy errors, and
- * enforces GET-based reconciliation for uncertain network outcomes.
+ * Backend rules (System Update 2026-12-02): an unpaid order (InWaiting/Ready)
+ * is cancelled with no body; a PAID order (InWaiting/Ready/Shipped) is admin-only
+ * and needs `cancellationFee` (SAR, 0..total) — the customer gets
+ * `total - fee` back through Tap. A Received order cannot be cancelled. If the
+ * Tap refund fails the order stays Canceled + Paid (409) and the admin calls
+ * cancel again; the server reuses the fee saved the first time.
+ * Prevents duplicate mutations, shows the server's localised 400/409 message,
+ * and reconciles uncertain network outcomes by GET.
  */
 import { AppError } from "@shared/types/api";
 import type { RawOrder } from "@modules/orders/api/ordersApi";
 import type { TowTruckOrder } from "./towTruckModel";
 
 export type CancellationEligibility =
-  | { eligible: true }
-  | { eligible: false; reason: "alreadyCancelled" | "paid" | "unknownPayment" };
+  | {
+      eligible: true;
+      /** Paid order: the admin must enter a cancellation fee. */
+      paid: boolean;
+      /** Canceled + still Paid: a previous Tap refund failed; cancel again to retry it. */
+      refundRetry: boolean;
+    }
+  | { eligible: false; reason: "alreadyCancelled" | "received" | "unknownPayment" };
+
+const isPaid = (order: TowTruckOrder) => order.paymentCode === 2 || order.paymentStatus === "Paid";
+const isCancelled = (order: TowTruckOrder) => order.statusCode === 5 || order.status === "Canceled";
 
 /**
- * Checks whether an order is eligible for cancellation according to confirmed backend rules:
- * - Already cancelled (status 5 / "Canceled"): cannot be cancelled again.
- * - Paid (numeric paymentStatus 2 / "Paid"): strictly rejected / withheld with 409 guard.
+ * Who may be cancelled (the backend stays the final authority and answers 409):
+ * - Received (4): never.
+ * - Canceled (5) and refunded/unpaid: already done.
+ * - Canceled (5) but still Paid: the refund failed — cancel again to retry it.
+ * - Paid: allowed with a fee. Unpaid: allowed without one.
  * - Corrupted / invalid payment status: reported as unverified uncertainty.
  */
 export function orderCancellationEligibility(
@@ -26,11 +42,13 @@ export function orderCancellationEligibility(
   if (!order) {
     return { eligible: false, reason: "unknownPayment" };
   }
-  if (order.statusCode === 5 || order.status === "Canceled") {
-    return { eligible: false, reason: "alreadyCancelled" };
+  if (isCancelled(order)) {
+    return isPaid(order)
+      ? { eligible: true, paid: true, refundRetry: true }
+      : { eligible: false, reason: "alreadyCancelled" };
   }
-  if (order.paymentCode === 2 || order.paymentStatus === "Paid") {
-    return { eligible: false, reason: "paid" };
+  if (order.statusCode === 4 || order.status === "Received") {
+    return { eligible: false, reason: "received" };
   }
   if (
     !order.paymentStatusValid ||
@@ -40,7 +58,32 @@ export function orderCancellationEligibility(
   ) {
     return { eligible: false, reason: "unknownPayment" };
   }
-  return { eligible: true };
+  return { eligible: true, paid: isPaid(order), refundRetry: false };
+}
+
+/** Unblocked reason key (under `towTruck.`) for a non-eligible order. */
+export function cancellationBlockedKey(order: TowTruckOrder | null | undefined): string {
+  const eligibility = orderCancellationEligibility(order);
+  if (eligibility.eligible) return "cancelForbidden";
+  return eligibility.reason === "alreadyCancelled"
+    ? "cancelBlockedAlreadyCancelled"
+    : eligibility.reason === "received"
+      ? "cancelBlockedReceived"
+      : "cancelBlockedUnknownPayment";
+}
+
+/**
+ * The fee a paid cancellation may send: SAR, at most 2 decimals, 0..total.
+ * `null` = not a valid fee. Without a known total only the lower bound is
+ * checked here; the server validates the rest (400).
+ */
+export function parseCancellationFee(input: string, total: number | null): number | null {
+  const text = input.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) return null;
+  const fee = Number(text);
+  if (!Number.isFinite(fee) || fee < 0) return null;
+  if (total !== null && fee > total) return null;
+  return fee;
 }
 
 export type CancellationPhase =
@@ -58,6 +101,8 @@ export type CancellationPhase =
 export interface CancellationState {
   phase: CancellationPhase;
   message?: string;
+  /** The backend's localised text for a 400/409 (shown as is). */
+  serverMessage?: string;
   acknowledged?: boolean;
   isConflict?: boolean;
   isUncertain?: boolean;
@@ -66,22 +111,39 @@ export interface CancellationState {
 
 export interface CancellationRejectionInfo {
   key: string;
+  serverMessage?: string;
   status?: number;
   isConflict?: boolean;
   isPrivacy404?: boolean;
   isUncertain?: boolean;
 }
 
+/** axios's own English text when the response had no envelope — never shown. */
+const TRANSPORT_MESSAGE =
+  /^(Request failed with status code \d+|Network Error|timeout of \d+ms exceeded)$/;
+
+function serverText(error: AppError): string | undefined {
+  const text = error.message?.trim();
+  return text && !TRANSPORT_MESSAGE.test(text) ? text : undefined;
+}
+
 export function cancellationRejection(error: unknown): CancellationRejectionInfo {
   if (error instanceof AppError) {
     if (error.code === "OP_REJECTED" && error.status === undefined)
-      return { key: "cancelValidation" };
-    if (error.status === 409) return { key: "cancelBlockedPaid", status: 409, isConflict: true };
+      return { key: "cancelValidation", serverMessage: serverText(error) };
+    // 409: paid order by a non-admin, Received order, or the Tap refund failed.
+    if (error.status === 409)
+      return {
+        key: "cancelConflict",
+        status: 409,
+        isConflict: true,
+        serverMessage: serverText(error),
+      };
     if (error.status === 404) return { key: "cancelNotFound", status: 404, isPrivacy404: true };
     if (error.status === 401 || error.status === 403)
       return { key: "cancelForbidden", status: error.status };
     if (error.status === 400 || error.status === 422)
-      return { key: "cancelValidation", status: error.status };
+      return { key: "cancelValidation", status: error.status, serverMessage: serverText(error) };
   }
   return { key: "cancelUncertain", isUncertain: true };
 }
@@ -94,7 +156,7 @@ export interface CancellationDependencies {
   get: () => CancellationState;
   set: (state: CancellationState) => void;
   readOrder: (id: string) => Promise<TowTruckOrder>;
-  sendCancel: (id: string) => Promise<RawOrder | null>;
+  sendCancel: (id: string, payload?: { cancellationFee: number }) => Promise<RawOrder | null>;
   mark: (outcome: "pending" | "acknowledged" | "observed") => void;
   clear: () => void;
   invalidate: () => Promise<void>;
@@ -122,12 +184,7 @@ export function resetCancellationReview(state: CancellationState): CancellationS
 
 function eligibilityMessage(order: TowTruckOrder): string | null {
   const eligibility = orderCancellationEligibility(order);
-  if (!eligibility.eligible)
-    return eligibility.reason === "alreadyCancelled"
-      ? "cancelBlockedAlreadyCancelled"
-      : eligibility.reason === "paid"
-        ? "cancelBlockedPaid"
-        : "cancelBlockedUnknownPayment";
+  if (!eligibility.eligible) return cancellationBlockedKey(order);
   if (!order.status || order.statusCode === null || ![1, 2, 3, 4, 5].includes(order.statusCode))
     return "cancelReviewFailed";
   return null;
@@ -138,7 +195,9 @@ async function observe(d: CancellationDependencies, acknowledged = false): Promi
     if (!d.authorized()) throw new Error("Permission changed");
     const order = await d.readOrder(d.orderId);
     if (!d.authorized() || order.id !== d.orderId) throw new Error("Unverified order");
-    if (order.statusCode === 5 && order.status === "Canceled") {
+    // Canceled but still Paid = the refund has not gone through (or a failed
+    // refund is being retried): not done yet, so never shown as success.
+    if (order.statusCode === 5 && order.status === "Canceled" && !isPaid(order)) {
       // Persist a safe tombstone rather than releasing the lock against stale caches.
       d.mark("observed");
       d.set({ phase: "success", message: "cancelSuccess", acknowledged });
@@ -155,9 +214,13 @@ async function observe(d: CancellationDependencies, acknowledged = false): Promi
   }
 }
 
+/**
+ * `feeInput` is the admin's text for a paid order (ignored for an unpaid one).
+ */
 export async function submitOrderCancellation(
   d: CancellationDependencies,
   order: TowTruckOrder,
+  feeInput = "",
 ): Promise<void> {
   const key = flightKey(d);
   // Only a new review can authorize a write; rejection requires closing/reviewing again.
@@ -181,6 +244,14 @@ export async function submitOrderCancellation(
   const blocked = eligibilityMessage(order);
   if (blocked) {
     d.set({ phase: "rejected", message: blocked });
+    return;
+  }
+  const eligibility = orderCancellationEligibility(order);
+  const paid = eligibility.eligible && eligibility.paid;
+  const fee = paid ? parseCancellationFee(feeInput, order.total) : null;
+  if (paid && fee === null) {
+    // Validation only: nothing was sent, the review stays open for a fix.
+    d.set({ phase: "idle", message: "cancelFeeInvalid" });
     return;
   }
   inFlight.add(key);
@@ -211,7 +282,7 @@ export async function submitOrderCancellation(
     }
     d.set({ phase: "busy", message: "cancellingOrder" });
     try {
-      await d.sendCancel(d.orderId);
+      await d.sendCancel(d.orderId, fee === null ? undefined : { cancellationFee: fee });
     } catch (error) {
       const rejection = cancellationRejection(error);
       if (rejection.isUncertain) {
@@ -227,6 +298,7 @@ export async function submitOrderCancellation(
       d.set({
         phase: rejection.isConflict ? "conflict" : "rejected",
         message: rejection.key,
+        serverMessage: rejection.serverMessage,
         isConflict: rejection.isConflict,
         isPrivacy404: rejection.isPrivacy404,
       });

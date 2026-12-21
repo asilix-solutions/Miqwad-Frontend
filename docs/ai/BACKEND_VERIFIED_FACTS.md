@@ -1324,3 +1324,18 @@ record, then (with owner approval, test dealer only) one PUT.
   each item `{ id, name, image, models: [{ id, name }] }`; 40 brands / 296 models.
   `GET /api/Brands` returns 401 without a token.
 - Unknown: PUT semantics when the arrays are omitted (keep vs. clear).
+
+## 28. Tow cancel rules (backend System Update 2026-12-02) — SWAGGER-CHECKED 2026-12-21, NOT LIVE-PROBED
+
+- `PUT /api/Orders/{id}/cancel` body `CancelOrderDto { cancellationFee?: number }`;
+  tow orders only (others 400). Unpaid InWaiting/Ready: no fee. Paid
+  InWaiting/Ready/Shipped: admin only, fee required 0..totalPrice (SAR), refund
+  `total - fee` via Tap → paymentStatus Refunded. Received → 409. Tap failure →
+  order stays Canceled + Paid and 409; calling again retries with the saved fee.
+- `PUT /api/trips/{id}/cancel` `CancelTripDto { cancelNote }` (1..500, trimmed);
+  admin: any trip not Accepted; already cancelled → 200 no change. Order goes back
+  to Ready, stays paid, loses its driver; event `TripCancelled`.
+- `GET /api/trips/by-order/{orderId}` → `TowTruckTripResponseDto` (single trip;
+  404 = none). Trip status 1..8 (6 Accepted, 8 Canceled).
+- Order entity has `cancellationFee` and `paymentExpiresAt`, but Swagger's
+  `GET /Orders/{id}` example (OrderSummaryResponseDto) does not list them.
