@@ -19,6 +19,12 @@
   → finance). Used by `SupplierDetailsSheet` (figures + footer links) and the
   desktop row menu in `SuppliersTable`. New read-only `SupplierProductsSection`.
 - The dealer's own dashboard is unchanged (its Dec 9 rate gate stays).
+- Follow-up (owner, same day): clicking anywhere on a supplier table row opens the
+  full dealer page `/admin/transactions/dealers/:id` (Ctrl/⌘-click → new tab; the
+  name is a real link for keyboard users); the «عرض» eye button keeps the side
+  preview. A dealer without a rate has no finance view, so its row opens the
+  preview (products). The dealer page scrolls to the top on open. Mobile cards
+  unchanged (their «عرض» opens the full-screen preview).
 - Check: `node scripts/check-admin-suppliers.cjs`.
 - Not live-verified: real `providerServices` payload (attachments shape, whether
   it is also sent for dealers with a rate), admin finance page reached by URL for

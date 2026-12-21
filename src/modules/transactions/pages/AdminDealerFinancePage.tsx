@@ -2,6 +2,7 @@
  * Admin view of one dealer's finance (balance, sales, payouts, statement),
  * reached from "الموردين - التجار". Every request carries this `dealerId`.
  */
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ArrowRight, Wallet } from "lucide-react";
@@ -37,6 +38,10 @@ export function AdminDealerFinancePage() {
     dealerId !== null,
   );
   const supplier = useSupplierDetailsQuery(dealerId);
+  // Opened from a supplier row anywhere down the list: start at the top.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [dealerId]);
 
   if (dealerId === null) {
     return <ErrorState title={t("dealerFinance.admin.invalidDealer")} />;

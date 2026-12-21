@@ -263,6 +263,11 @@ async function test(name, fn) {
       "utf8",
     );
     assert.match(table, /supplierShowsFinance\(row\.commercialRate\) && \(/);
+    // Row click → full dealer page (owner 2026-12-21); no rate → preview; eye → preview.
+    assert.match(table, /if \(!isFromControl\(event\)\) openRow\(row, event\)/);
+    assert.match(table, /if \(!supplierShowsFinance\(row\.commercialRate\)\) \{\s*onView\(row\);/);
+    assert.match(table, /navigate\(href, \{ state: \{ dealerName: row\.name \} \}\)/);
+    assert.match(table, /onClick=\{\(\) => onView\(row\)\}/);
   });
 
   await test("a 404 reaches the UI with its status", async () => {
