@@ -1178,6 +1178,14 @@ ADR-0074..0078), implemented in `src/modules/dealer-finance/api/dealerFinanceApi
   single `status` / `type`. If the backend starts accepting arrays (requested),
   switch that one file. No list PDF on the server: sales/transactions PDFs are
   built in the browser.
+- 2026-12-21 (backend list-filter update of 2026-12-14, confirmed in live
+  Swagger on the test server): `/summary`, `/sales`, `/sales/export`, `/trend`,
+  `/top-products` take `Statuses` (array, DealerSaleStatus 1..3) and
+  `/transactions` takes `Types` (array, DealerLedgerEntryType 1..4), sent as
+  repeated keys (axios `paramsSerializer: { indexes: null }`). The old singular
+  `status` / `type` are silently ignored (unfiltered data), so the client
+  fan-out was removed: every selection is one request and the server's totals /
+  paging / ranking are used as they are. Unknown values return 400.
 
 **Re-verification trigger:** first live GET with a dealer and an admin token
 against dealer 33's expected figures; check that `Content-Disposition` is exposed
