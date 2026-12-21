@@ -43,6 +43,10 @@ hooks/useDealerInvoicesQueries.ts, lib/invoiceKind.ts, dealerI18n.ts}`; types
   the calling dealer's invoices; (2) `invoiceType` 1 = Simplified, 2 = Standard
   (from Swagger's generated example); (3) newer per-line fields are present.
   No search/date filters until `FilterBy`/`DateFilterBy` semantics are confirmed.
+- Follow-up (owner, 2026-12-21): Miqwad commission on the invoice page. Card
+  «حصة مقود ومستحقك» beside the totals from per-line `appliedCommercialRate` (a
+  percentage), `miqwadShare`, `merchantEntitlement` (Swagger fields; only summed,
+  never computed). Hidden when absent and in print (not part of the tax invoice).
 
 ## Previous work — Live notifications on every dashboard, 2026-12-17
 

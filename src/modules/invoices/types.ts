@@ -37,6 +37,11 @@ export interface InvoiceLineItem {
   taxRate?: number | null;
   taxAmount?: number | null;
   lineTotal?: number | null;
+  /** Miqwad commission rate applied to this line, as a percentage (10 = 10%). */
+  appliedCommercialRate?: number | null;
+  /** Miqwad's share of this line and the seller's remaining entitlement (SAR). */
+  miqwadShare?: number | null;
+  merchantEntitlement?: number | null;
 }
 /**
  * Swagger lists `InvoiceType` as 1 | 2 and its generated example names value 1
