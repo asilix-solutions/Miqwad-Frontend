@@ -554,6 +554,22 @@ export const router = createBrowserRouter([
                         element: <Navigate to="/provider/dealer/discounts" replace />,
                       },
                       {
+                        path: "invoices",
+                        async lazy() {
+                          const { DealerInvoicesPage } =
+                            await import("@modules/invoices/pages/DealerInvoicesPage");
+                          return { Component: DealerInvoicesPage };
+                        },
+                      },
+                      {
+                        path: "invoices/:id",
+                        async lazy() {
+                          const { DealerInvoiceDetailPage } =
+                            await import("@modules/invoices/pages/DealerInvoiceDetailPage");
+                          return { Component: DealerInvoiceDetailPage };
+                        },
+                      },
+                      {
                         path: "dues",
                         async lazy() {
                           const { DealerDuesPage } =

@@ -6,7 +6,8 @@ import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { QRCodeSVG } from "qrcode.react";
 
-class QrBoundary extends Component<
+/** Contains a payload the QR encoder rejects (e.g. too long) to a fallback. */
+export class QrBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
   { failed: boolean }
 > {

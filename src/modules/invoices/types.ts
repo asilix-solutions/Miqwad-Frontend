@@ -27,9 +27,24 @@ export interface InvoiceLineItem {
   offerName: string | null;
   grossAmount: number;
   netAmount: number;
+  /*
+   * Newer per-line fields in the current Swagger contract. Optional because the
+   * live payload has not been re-verified since the 2026-09-12 capture.
+   */
+  itemDiscount?: number | null;
+  discountName?: string | null;
+  netPreTaxAmount?: number | null;
+  taxRate?: number | null;
+  taxAmount?: number | null;
+  lineTotal?: number | null;
 }
-/** TODO(backend): confirm meanings of values 1 and 2 before labeling. */
-export type InvoiceType = number;
+/**
+ * Swagger lists `InvoiceType` as 1 | 2 and its generated example names value 1
+ * "Simplified" (the example generator names value 1 for every enum in this API).
+ * Some serializers send the name instead of the number, so both are accepted.
+ * TODO(backend): confirm 2 = Standard (B2B tax invoice) on a live record.
+ */
+export type InvoiceType = number | string;
 
 /** List and detail share this entity; no duplicate presentation type is needed. */
 export interface Invoice {
@@ -56,6 +71,11 @@ export interface Invoice {
   taxRate: number;
   taxAmount: number;
   totalPrice: number;
+  /** Self-billed: Miqwad issued the invoice on the seller's behalf. */
+  isSelfBilled?: boolean | null;
+  couponDiscountAmount?: number | null;
+  couponCode?: string | null;
+  roundingAmount?: number | null;
 }
 export interface InvoicesListParams {
   pageNumber?: number;
