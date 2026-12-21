@@ -1,3 +1,5 @@
+import type { ProviderService } from "@shared/provider-services/types";
+
 /**
  * Dealer Finance & Payouts domain types.
  *
@@ -339,6 +341,12 @@ export interface SupplierDetails extends SupplierListItem, SupplierAging {
   pendingDelivery: number;
   /** UTC ISO; null when everything is settled. */
   oldestUnpaidSince: string | null;
+  /**
+   * The dealer's products from `GET /suppliers/{id}`. Shown in the drawer while
+   * the dealer has no Miqwad rate (they are not in the Inventory page then).
+   * `null` = the server did not send the field (older backend build).
+   */
+  providerServices: ProviderService[] | null;
 }
 
 export interface SuppliersSummary {

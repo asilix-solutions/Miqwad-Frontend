@@ -6,6 +6,8 @@
  */
 import { z } from "zod";
 import { apiClient } from "@shared/lib/axios";
+import { adaptProviderService } from "@shared/provider-services/lib/providerServiceAdapter";
+import type { RawProviderService } from "@shared/provider-services/api/providerServicesApi";
 import { parse } from "./dealerFinanceApi";
 import type {
   FinancePage,
@@ -86,6 +88,13 @@ const detailsSchema = listItemSchema.extend({
     .nullable()
     .optional()
     .transform((value) => value ?? null),
+  // Added 2026-12-21: the dealer's products (`ProviderServiceResponseDto[]`).
+  // Missing key = older build → null; rows go through the shared adapter.
+  providerServices: z
+    .array(z.custom<RawProviderService>((row) => typeof row === "object" && row !== null))
+    .nullable()
+    .optional()
+    .transform((rows) => (rows ? rows.map(adaptProviderService) : null)),
 });
 
 const pageSchema = z.object({

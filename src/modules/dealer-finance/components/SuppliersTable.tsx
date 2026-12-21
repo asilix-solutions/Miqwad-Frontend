@@ -21,7 +21,7 @@ import {
 import { cn } from "@shared/lib/utils";
 import type { SupplierListItem } from "../types";
 import { supplierDisplayName as supplierName } from "../lib/dealerName";
-import { supplierPageLink, type SupplierPage } from "../lib/supplierList";
+import { supplierPageLink, supplierShowsFinance, type SupplierPage } from "../lib/supplierList";
 import { FinanceMoney } from "./FinanceMoney";
 import { SupplierCommercialRate, SupplierStatusBadge } from "./SupplierFigures";
 
@@ -181,35 +181,38 @@ export function SuppliersTable({
                           <Eye aria-hidden className="size-4" />
                           {t("dealerFinance.suppliers.actions.view")}
                         </Button>
-                        <DropdownMenu dir={i18n.dir()}>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 w-9 px-0"
-                              aria-label={t("dealerFinance.suppliers.actions.more", { name })}
-                            >
-                              <ChevronDown aria-hidden className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="bg-[var(--color-surface)]">
-                            {ROW_LINKS.map((page) => (
-                              <DropdownMenuItem
-                                key={page}
-                                asChild
-                                className="min-h-10 cursor-pointer"
+                        {/* No Miqwad rate → no finance pages yet (the drawer lists products). */}
+                        {supplierShowsFinance(row.commercialRate) && (
+                          <DropdownMenu dir={i18n.dir()}>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 w-9 px-0"
+                                aria-label={t("dealerFinance.suppliers.actions.more", { name })}
                               >
-                                <Link
-                                  to={supplierPageLink(row.id, page)}
-                                  state={{ dealerName: row.name }}
+                                <ChevronDown aria-hidden className="size-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="bg-[var(--color-surface)]">
+                              {ROW_LINKS.map((page) => (
+                                <DropdownMenuItem
+                                  key={page}
+                                  asChild
+                                  className="min-h-10 cursor-pointer"
                                 >
-                                  {t(`dealerFinance.suppliers.actions.${page}`)}
-                                </Link>
-                              </DropdownMenuItem>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                                  <Link
+                                    to={supplierPageLink(row.id, page)}
+                                    state={{ dealerName: row.name }}
+                                  >
+                                    {t(`dealerFinance.suppliers.actions.${page}`)}
+                                  </Link>
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

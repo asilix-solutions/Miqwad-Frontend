@@ -3,6 +3,27 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Products of dealers without a Miqwad rate (admin Suppliers), 2026-12-21
+
+- Owner rule (follows a backend change): in «الموردين - التجار», a dealer whose
+  `commercialRate` is `null` has their products listed in the supplier drawer and
+  they are NOT part of the Inventory («المخزون»). Once a rate is set, the drawer
+  shows the finance view again (figures, payment, sales / transactions / payouts
+  / statement) and the products belong to Inventory (backend-side, no change in
+  `src/modules/warehouse`).
+- Contract (Swagger 2026-12-21, not live-verified): `GET /api/suppliers/{id}` →
+  `providerServices: ProviderServiceResponseDto[] | null`. Parsed in
+  `suppliersApi.ts` through the shared `adaptProviderService`; missing key = `null`.
+- Rule in one place: `supplierShowsFinance(commercialRate)` in
+  `dealer-finance/lib/supplierList.ts` (`null` → products; number or `undefined`
+  → finance). Used by `SupplierDetailsSheet` (figures + footer links) and the
+  desktop row menu in `SuppliersTable`. New read-only `SupplierProductsSection`.
+- The dealer's own dashboard is unchanged (its Dec 9 rate gate stays).
+- Check: `node scripts/check-admin-suppliers.cjs`.
+- Not live-verified: real `providerServices` payload (attachments shape, whether
+  it is also sent for dealers with a rate), admin finance page reached by URL for
+  a dealer without a rate (still opens).
+
 ## Current work — Dealer «الفواتير» (invoices) section, 2026-12-21
 
 - Owner ask (backend waiting on it): an Invoices section in the dealer dashboard.

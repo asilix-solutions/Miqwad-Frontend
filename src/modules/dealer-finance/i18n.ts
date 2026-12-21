@@ -501,6 +501,18 @@ export const dealerFinanceAr = {
       notFoundHint: "ربما حُذف هذا الحساب أو أن الرابط غير صحيح.",
       notProvided: "غير متوفر",
     },
+    products: {
+      title: "منتجات التاجر",
+      count: "عدد المنتجات: {{formatted}}",
+      notInInventory:
+        "لم تُحدَّد نسبة مقود لهذا التاجر، فمنتجاته خارج المخزون ولا تظهر بياناته المالية. بعد تحديد النسبة تنتقل منتجاته إلى «المخزون» وتظهر المبيعات وكشف الحساب.",
+      quantity: "الكمية: {{formatted}}",
+      outOfStock: "نفدت الكمية",
+      unnamed: "منتج بدون اسم",
+      emptyTitle: "لا توجد منتجات بعد",
+      emptyHint: "لم يُضف هذا التاجر أي منتج حتى الآن.",
+      unavailable: "تعذّر عرض المنتجات: الخادم لم يرسل قائمة منتجات التاجر.",
+    },
   },
   errors: {
     generic: "تعذّر تحميل البيانات. أعد المحاولة.",
@@ -1021,6 +1033,19 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       notFound: "Supplier not found",
       notFoundHint: "This account may have been removed, or the link is wrong.",
       notProvided: "Not provided",
+    },
+    products: {
+      title: "Dealer products",
+      count: "Products: {{formatted}}",
+      notInInventory:
+        "This dealer has no Miqwad percentage yet, so their products stay out of the Inventory and no finance data is shown. Once a percentage is set, the products move to Inventory and sales and the statement appear.",
+      quantity: "Quantity: {{formatted}}",
+      outOfStock: "Out of stock",
+      unnamed: "Unnamed product",
+      emptyTitle: "No products yet",
+      emptyHint: "This dealer has not added any products yet.",
+      unavailable:
+        "Products could not be shown: the server did not send this dealer's product list.",
     },
   },
   errors: {

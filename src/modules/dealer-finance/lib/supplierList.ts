@@ -101,6 +101,18 @@ export function toSuppliersQuery(state: SuppliersListState): SuppliersQueryParam
   };
 }
 
+/**
+ * Owner rule (2026-12-21, follows the backend): a dealer with no Miqwad rate
+ * (`commercialRate === null`) is kept out of the Inventory, so the drawer shows
+ * their products instead of the money figures and the finance pages (sales,
+ * transactions, payouts, statement). Once a rate is set the finance view comes
+ * back and the products move to the Inventory page. `undefined` (an older
+ * build that does not send the field) keeps the finance view.
+ */
+export function supplierShowsFinance(commercialRate: number | null | undefined): boolean {
+  return commercialRate !== null;
+}
+
 export const AGING_BUCKETS = [
   "unpaid0To30Days",
   "unpaid31To60Days",
