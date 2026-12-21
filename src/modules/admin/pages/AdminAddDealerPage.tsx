@@ -15,7 +15,7 @@
  * every value is kept and the user is moved to the step of the field.
  */
 
-import { useCallback, useEffect, useRef, type FormEvent } from "react";
+import { useCallback, useRef, type FormEvent } from "react";
 import { FormProvider } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -36,6 +36,7 @@ import {
   DealerWizardActions,
   DealerWizardErrorSummary,
 } from "@modules/auth/register/dealer/DealerWizardChrome";
+import { useDealerStepFocus } from "@modules/auth/register/dealer/useDealerStepFocus";
 import { useCreateDealerMutation } from "../hooks/useAdminQueries";
 
 const K = "admin.addDealer";
@@ -47,7 +48,6 @@ export function AdminAddDealerPage() {
   const toast = useToast();
   const { mutateAsync } = useCreateDealerMutation();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
   const BackIcon = i18n.dir() === "rtl" ? ArrowRight : ArrowLeft;
 
   const onSubmit = useCallback(
@@ -72,15 +72,7 @@ export function AdminAddDealerPage() {
   });
   const { step, steps, stepKey, isReview, isSubmitting } = wizard;
 
-  // On step change: bring the step into view and move focus to its title.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
+  useDealerStepFocus(step, headingRef);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

@@ -3,6 +3,26 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer signup / Add dealer step validation, 2026-12-21
+
+- Owner ask: better validation UX in the dealer stepper (`/register/dealer` and
+  admin `/admin/users/new-dealer`, shared engine `useDealerWizard`). Decision:
+  validate in the frontend per step, submit once; no per-step backend calls.
+- Already in place (verified in browser): Next shows every error of the step at
+  once and focuses the first; backend 400/409 messages are routed to their step +
+  field (`dealerServerErrors.ts`).
+- Changed: (1) a field that shows an error re-validates on every keystroke and
+  clears as soon as it is valid (before, untouched fields kept the error until
+  blur); password ↔ confirm and tax status ↔ VAT re-check together. (2) A server
+  field error stays until that field is edited, so Next no longer silently clears
+  "already registered" / IBAN rejections. (3) Step-change focus (`useDealerStepFocus`)
+  no longer steals focus/scroll from the invalid field the wizard just focused.
+- Pending backend request (owner sends it): availability check for email /
+  phone / commercial register on blur, so duplicates surface on steps 1–2 instead
+  of after the final submit (409 returns one conflict at a time).
+- Checks: `check-dealer-registration.cjs`, `check-admin-add-dealer.cjs`.
+- Not verified: admin page in browser (needs admin login), live backend messages.
+
 ## Current work — Products of dealers without a Miqwad rate (admin Suppliers), 2026-12-21
 
 - Owner rule (follows a backend change): in «الموردين - التجار», a dealer whose
