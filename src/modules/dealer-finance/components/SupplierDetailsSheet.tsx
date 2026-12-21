@@ -22,6 +22,7 @@ import {
   SUPPLIER_PAGES,
   daysSince,
   supplierPageLink,
+  supplierShowsFinance,
   type SupplierPage,
 } from "../lib/supplierList";
 import { FinanceMoney } from "./FinanceMoney";
@@ -31,6 +32,7 @@ import { supplierDisplayName as supplierName } from "../lib/dealerName";
 import { SupplierPhone } from "./SuppliersTable";
 import { CommercialRateCard } from "./CommercialRateCard";
 import { RecordPayoutButton } from "./RecordPayoutButton";
+import { SupplierProductsSection } from "./SupplierProductsSection";
 
 const PAGE_ICONS: Record<SupplierPage, ReactNode> = {
   sales: <ShoppingBag aria-hidden className="size-4" />,
@@ -150,13 +152,15 @@ function PaymentPanel({ supplier, balance }: { supplier: SupplierDetails; balanc
   );
 }
 
-function DetailsBody({ supplier, balance }: { supplier: SupplierDetails; balance: BalanceState }) {
+/** Money figures, the payment action and the aging breakdown (dealers with a rate). */
+function FiguresSection({
+  supplier,
+  balance,
+}: {
+  supplier: SupplierDetails;
+  balance: BalanceState;
+}) {
   const { t, i18n } = useTranslation();
-  const missing = (
-    <span className="text-[var(--color-muted)]">
-      {t("dealerFinance.suppliers.details.notProvided")}
-    </span>
-  );
   const days = supplier.oldestUnpaidSince ? daysSince(supplier.oldestUnpaidSince) : null;
   const age =
     days === null
@@ -168,73 +172,93 @@ function DetailsBody({ supplier, balance }: { supplier: SupplierDetails; balance
         }).format(days);
 
   return (
-    <div className="space-y-5">
-      <CommercialRateCard dealerId={supplier.id} dealerName={supplierName(supplier, t)} />
-      <Section title={t("dealerFinance.suppliers.details.figures")}>
-        <PaymentPanel supplier={supplier} balance={balance} />
-        <dl className="divide-y divide-[var(--color-divider)]">
-          <FigureRow label={t("dealerFinance.suppliers.details.totalPurchases")}>
-            <FinanceMoney value={supplier.totalPurchases} currency={supplier.currency} />
-          </FigureRow>
-          <FigureRow label={t("dealerFinance.suppliers.details.totalPaid")}>
-            <FinanceMoney value={supplier.totalPaid} currency={supplier.currency} />
-          </FigureRow>
-          <FigureRow
-            label={t("dealerFinance.suppliers.details.pendingDelivery")}
-            hint={t("dealerFinance.suppliers.details.notPayableYet")}
-          >
-            <FinanceMoney
-              value={supplier.pendingDelivery}
-              currency={supplier.currency}
-              className="text-[var(--color-muted)]"
-            />
-          </FigureRow>
-          {supplier.oldestUnpaidSince && (
-            <FigureRow label={t("dealerFinance.suppliers.details.oldestUnpaid")}>
-              <span className="block text-sm tabular-nums">
-                {formatFinanceDate(supplier.oldestUnpaidSince, i18n.language)}
-              </span>
-              {age && (
-                <span
-                  className={cn(
-                    "block text-xs font-medium",
-                    days !== null && days > 90
-                      ? "text-[var(--color-danger-600)]"
-                      : "text-[var(--color-muted)]",
-                  )}
-                >
-                  {age}
-                </span>
-              )}
-            </FigureRow>
-          )}
-        </dl>
-        <div className="space-y-2 rounded-[var(--radius-md)] bg-[var(--color-surface-2)] p-3">
-          <p className="text-xs font-semibold text-[var(--color-ink-secondary)]">
-            {t("dealerFinance.suppliers.aging.label")}
-          </p>
-          <SupplierAgingBar aging={supplier} currency={supplier.currency} />
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {AGING_BUCKETS.map((key) => (
-              <div
-                key={key}
+    <Section title={t("dealerFinance.suppliers.details.figures")}>
+      <PaymentPanel supplier={supplier} balance={balance} />
+      <dl className="divide-y divide-[var(--color-divider)]">
+        <FigureRow label={t("dealerFinance.suppliers.details.totalPurchases")}>
+          <FinanceMoney value={supplier.totalPurchases} currency={supplier.currency} />
+        </FigureRow>
+        <FigureRow label={t("dealerFinance.suppliers.details.totalPaid")}>
+          <FinanceMoney value={supplier.totalPaid} currency={supplier.currency} />
+        </FigureRow>
+        <FigureRow
+          label={t("dealerFinance.suppliers.details.pendingDelivery")}
+          hint={t("dealerFinance.suppliers.details.notPayableYet")}
+        >
+          <FinanceMoney
+            value={supplier.pendingDelivery}
+            currency={supplier.currency}
+            className="text-[var(--color-muted)]"
+          />
+        </FigureRow>
+        {supplier.oldestUnpaidSince && (
+          <FigureRow label={t("dealerFinance.suppliers.details.oldestUnpaid")}>
+            <span className="block text-sm tabular-nums">
+              {formatFinanceDate(supplier.oldestUnpaidSince, i18n.language)}
+            </span>
+            {age && (
+              <span
                 className={cn(
-                  key === "unpaidOver90Days" && supplier.unpaidOver90Days > 0
-                    ? "font-semibold text-[var(--color-danger-700)]"
-                    : "text-[var(--color-ink-body)]",
+                  "block text-xs font-medium",
+                  days !== null && days > 90
+                    ? "text-[var(--color-danger-600)]"
+                    : "text-[var(--color-muted)]",
                 )}
               >
-                <dt className="text-xs text-[var(--color-muted)]">
-                  {t(`dealerFinance.suppliers.aging.${key}`)}
-                </dt>
-                <dd className="text-sm">
-                  <FinanceMoney value={supplier[key]} currency={supplier.currency} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </Section>
+                {age}
+              </span>
+            )}
+          </FigureRow>
+        )}
+      </dl>
+      <div className="space-y-2 rounded-[var(--radius-md)] bg-[var(--color-surface-2)] p-3">
+        <p className="text-xs font-semibold text-[var(--color-ink-secondary)]">
+          {t("dealerFinance.suppliers.aging.label")}
+        </p>
+        <SupplierAgingBar aging={supplier} currency={supplier.currency} />
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+          {AGING_BUCKETS.map((key) => (
+            <div
+              key={key}
+              className={cn(
+                key === "unpaidOver90Days" && supplier.unpaidOver90Days > 0
+                  ? "font-semibold text-[var(--color-danger-700)]"
+                  : "text-[var(--color-ink-body)]",
+              )}
+            >
+              <dt className="text-xs text-[var(--color-muted)]">
+                {t(`dealerFinance.suppliers.aging.${key}`)}
+              </dt>
+              <dd className="text-sm">
+                <FinanceMoney value={supplier[key]} currency={supplier.currency} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Section>
+  );
+}
+
+function DetailsBody({ supplier, balance }: { supplier: SupplierDetails; balance: BalanceState }) {
+  const { t } = useTranslation();
+  const missing = (
+    <span className="text-[var(--color-muted)]">
+      {t("dealerFinance.suppliers.details.notProvided")}
+    </span>
+  );
+
+  return (
+    <div className="space-y-5">
+      <CommercialRateCard dealerId={supplier.id} dealerName={supplierName(supplier, t)} />
+      {supplierShowsFinance(supplier.commercialRate) ? (
+        <FiguresSection supplier={supplier} balance={balance} />
+      ) : (
+        <SupplierProductsSection
+          products={supplier.providerServices}
+          currency={supplier.currency}
+        />
+      )}
 
       <Section title={t("dealerFinance.suppliers.details.identity")}>
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -410,7 +434,7 @@ export function SupplierDetailsSheet({
           ) : null}
         </div>
 
-        {supplier && (
+        {supplier && supplierShowsFinance(supplier.commercialRate) && (
           <nav
             aria-label={t("dealerFinance.suppliers.details.links")}
             className="grid grid-cols-2 gap-2 border-t border-[var(--color-divider)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"

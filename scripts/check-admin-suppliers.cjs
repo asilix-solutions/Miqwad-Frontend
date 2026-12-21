@@ -206,6 +206,65 @@ async function test(name, fn) {
     assert.equal(details.address, null);
   });
 
+  await test("details carry the dealer's products (providerServices) through the shared adapter", async () => {
+    const base = {
+      ...row,
+      ...detailsFigures,
+      pendingDelivery: 0,
+      oldestUnpaidSince: null,
+    };
+    respond = () =>
+      ok({
+        ...base,
+        providerServices: [
+          {
+            id: 7,
+            providerId: 10,
+            serviceId: 3,
+            serviceName: "فلتر زيت",
+            orderId: null,
+            quantity: 0,
+            price: 45.5,
+            notes: null,
+            attachments: [{ filePath: "https://cdn.example/oil.jpg" }],
+          },
+        ],
+      });
+    const details = await suppliersApi.details(10);
+    assert.equal(details.providerServices.length, 1);
+    assert.equal(details.providerServices[0].id, "7");
+    assert.equal(details.providerServices[0].quantity, 0);
+    assert.equal(details.providerServices[0].price, 45.5);
+    assert.deepEqual(details.providerServices[0].images, ["https://cdn.example/oil.jpg"]);
+    respond = () => ok({ ...base, providerServices: [] });
+    assert.deepEqual((await suppliersApi.details(10)).providerServices, []);
+    // Older build without the field: null, never an invented empty list.
+    respond = () => ok(base);
+    assert.equal((await suppliersApi.details(10)).providerServices, null);
+    respond = () => ok({ ...base, providerServices: [42] });
+    await assert.rejects(() => suppliersApi.details(10), AppError);
+  });
+
+  await test("finance view only for dealers with a Miqwad rate (owner rule 2026-12-21)", () => {
+    assert.equal(list.supplierShowsFinance(null), false);
+    assert.equal(list.supplierShowsFinance(0), true);
+    assert.equal(list.supplierShowsFinance(12.5), true);
+    // Field not sent by an older build → keep the finance view.
+    assert.equal(list.supplierShowsFinance(undefined), true);
+    const sheet = fs.readFileSync(
+      path.join(root, "src/modules/dealer-finance/components/SupplierDetailsSheet.tsx"),
+      "utf8",
+    );
+    assert.match(sheet, /supplierShowsFinance\(supplier\.commercialRate\) \? \(/);
+    assert.match(sheet, /<SupplierProductsSection/);
+    assert.match(sheet, /supplier && supplierShowsFinance\(supplier\.commercialRate\) && \(/);
+    const table = fs.readFileSync(
+      path.join(root, "src/modules/dealer-finance/components/SuppliersTable.tsx"),
+      "utf8",
+    );
+    assert.match(table, /supplierShowsFinance\(row\.commercialRate\) && \(/);
+  });
+
   await test("a 404 reaches the UI with its status", async () => {
     respond = () => Promise.reject(new AppError("المورد غير موجود", "HTTP_404", 404));
     await assert.rejects(
