@@ -6,8 +6,11 @@
  * 2. Entire order cancellation (not just driver removal).
  * 3. Read-only recovery without replaying uncertain cancellations.
  * 4. Irreversibility.
+ * 5. Paid order: a required cancellation fee (SAR, 0..total) and the amount
+ *    refunded to the customer; a Canceled + Paid order retries a failed refund.
  * Differentiates destructive confirm from safe cancel/close and guards against duplicate submits.
  */
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, AlertTriangle, CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import {
@@ -19,7 +22,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
 import type { TowTruckOrder } from "../lib/towTruckModel";
+import { cancellationBlockedKey, parseCancellationFee } from "../lib/cancellationModel";
+import { normalizeArabicNumerals } from "../lib/dispatchModel";
+import { formatSar } from "../lib/orderJourney";
 import type { TowTruckCancellation } from "../hooks/useTowTruckCancellation";
 
 interface Props {
@@ -32,17 +39,42 @@ interface Props {
 export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellation }: Props) {
   const { t, i18n } = useTranslation();
 
-  const { state, busy, isConflict, isUncertain, cancel, reconcile, reset } = cancellation;
+  const { state, busy, isConflict, isUncertain, cancel, reconcile, reset, eligibility } =
+    cancellation;
+  const [feeInput, setFeeInput] = useState(() =>
+    order.cancellationFee !== null ? String(order.cancellationFee) : "",
+  );
+  const [feeTouched, setFeeTouched] = useState(false);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (busy) return;
     if (!nextOpen) {
       reset();
+      setFeeTouched(false);
+      setFeeInput(order.cancellationFee !== null ? String(order.cancellationFee) : "");
     }
     onOpenChange(nextOpen);
   };
 
   const isSuccess = state.phase === "success";
+  const paid = eligibility.eligible && eligibility.paid;
+  const refundRetry = eligibility.eligible && eligibility.refundRetry;
+  const fee = paid ? parseCancellationFee(feeInput, order.total) : null;
+  const feeError =
+    paid && (feeTouched || state.message === "cancelFeeInvalid") && fee === null
+      ? feeInput.trim()
+        ? "cancelFeeRange"
+        : "cancelFeeRequired"
+      : null;
+  const refund = fee !== null && order.total !== null ? order.total - fee : null;
+  const blockedText = t(`towTruck.${cancellationBlockedKey(order)}`);
+  const showForm =
+    !isSuccess && state.phase !== "conflict" && !isUncertain && cancellation.canCancel;
+
+  const submit = () => {
+    setFeeTouched(true);
+    void cancel(feeInput);
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -87,31 +119,77 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
               />
               <div className="space-y-1">
                 <p className="text-ink-900 font-bold">{t("towTruck.cancelUnavailableTitle")}</p>
-                <p className="text-ink-700 text-sm leading-relaxed">
-                  {order.paymentCode === 2 || order.paymentStatus === "Paid"
-                    ? t("towTruck.cancelBlockedPaid")
-                    : order.statusCode === 5 || order.status === "Canceled"
-                      ? t("towTruck.cancelBlockedAlreadyCancelled")
-                      : !order.paymentStatusValid
-                        ? t("towTruck.cancelBlockedUnknownPayment")
-                        : t("towTruck.cancelForbidden")}
-                </p>
+                <p className="text-ink-700 text-sm leading-relaxed">{blockedText}</p>
               </div>
             </div>
           )}
 
           {/* Warning Notices List */}
-          {!isSuccess && state.phase !== "conflict" && !isUncertain && cancellation.canCancel && (
+          {showForm && (
             <div className="border-danger-100 bg-danger-50/50 space-y-2.5 rounded-xl border p-4">
               <div className="text-danger-700 flex items-center gap-2 text-xs font-bold">
                 <AlertTriangle size={15} className="text-danger-600 shrink-0" aria-hidden="true" />
                 <span>{t("towTruck.operationalWarning")}</span>
               </div>
               <ul className="text-ink-700 list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
-                <li>{t("towTruck.cancelOrderScopeNotice")}</li>
-                <li>{t("towTruck.cancelOrderTripNotice")}</li>
-                <li>{t("towTruck.cancelOrderIrreversibleNotice")}</li>
+                {refundRetry ? (
+                  <li>{t("towTruck.cancelRefundRetryNotice")}</li>
+                ) : (
+                  <>
+                    <li>{t("towTruck.cancelOrderScopeNotice")}</li>
+                    <li>
+                      {t(paid ? "towTruck.cancelPaidTripNotice" : "towTruck.cancelOrderTripNotice")}
+                    </li>
+                    <li>{t("towTruck.cancelOrderIrreversibleNotice")}</li>
+                  </>
+                )}
               </ul>
+            </div>
+          )}
+
+          {/* Paid order: the fee kept by Miqwad; the rest is refunded through Tap. */}
+          {showForm && paid && (
+            <div className="space-y-2">
+              <label htmlFor="tow-cancel-fee" className="text-ink-900 block text-sm font-semibold">
+                {t("towTruck.cancelFeeLabel")}
+              </label>
+              <div className="focus-within:border-brand-blue focus-within:ring-brand-blue/15 has-[input[aria-invalid=true]]:border-danger-500 border-ink-200 flex h-12 items-center justify-between gap-3 rounded-[10px] border bg-white px-4 focus-within:ring-[3px]">
+                <input
+                  id="tow-cancel-fee"
+                  value={feeInput}
+                  onChange={(event) => setFeeInput(normalizeArabicNumerals(event.target.value))}
+                  onBlur={() => setFeeTouched(true)}
+                  disabled={busy}
+                  inputMode="decimal"
+                  dir="ltr"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  aria-required="true"
+                  aria-invalid={!!feeError}
+                  aria-describedby="tow-cancel-fee-help"
+                  className="text-brand-blue placeholder:text-ink-300 w-full min-w-0 bg-transparent text-lg font-bold outline-none disabled:cursor-not-allowed"
+                />
+                <SaudiRiyalIcon className="text-ink-500 size-4 shrink-0" title="SAR" />
+              </div>
+              <p
+                id="tow-cancel-fee-help"
+                className={`text-[11px] ${feeError ? "text-danger-600" : "text-ink-500"}`}
+              >
+                {feeError
+                  ? t(`towTruck.${feeError}`, { total: formatSar(order.total) })
+                  : t(refundRetry ? "towTruck.cancelFeeRetryHelp" : "towTruck.cancelFeeHelp", {
+                      total: formatSar(order.total),
+                    })}
+              </p>
+              {refund !== null && (
+                <p className="bg-ink-50 text-ink-900 flex items-center justify-between gap-3 rounded-[10px] px-4 py-3 text-sm">
+                  <span>{t("towTruck.cancelRefundAmount")}</span>
+                  <span className="flex items-center gap-1.5 font-bold">
+                    <bdi dir="ltr">{formatSar(refund)}</bdi>
+                    <SaudiRiyalIcon className="text-ink-500 size-4" title="SAR" />
+                  </span>
+                </p>
+              )}
             </div>
           )}
 
@@ -145,7 +223,7 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
               />
               <div className="space-y-1">
                 <p className="text-ink-900 font-bold">
-                  {state.message ? t(`towTruck.${state.message}`) : t("towTruck.cancelBlockedPaid")}
+                  {state.serverMessage ?? t(`towTruck.${state.message ?? "cancelConflict"}`)}
                 </p>
                 <p className="text-ink-700 text-[11px]">{t("towTruck.cancelConflictRefreshed")}</p>
               </div>
@@ -195,7 +273,10 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
               />
               <div className="space-y-1">
                 <p className="text-danger-700 font-bold">
-                  {state.message ? t(`towTruck.${state.message}`) : t("towTruck.cancelValidation")}
+                  {state.serverMessage ??
+                    (state.message
+                      ? t(`towTruck.${state.message}`)
+                      : t("towTruck.cancelValidation"))}
                 </p>
                 <p className="text-[11px]">{t("towTruck.cancelReviewAgain")}</p>
               </div>
@@ -210,24 +291,16 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
           {!isSuccess && !isUncertain && (
             <Button
               variant="destructive"
-              onClick={() => void cancel()}
+              onClick={submit}
               loading={busy}
               disabled={!cancellation.canCancel}
-              title={
-                !cancellation.canCancel
-                  ? order.paymentCode === 2 || order.paymentStatus === "Paid"
-                    ? t("towTruck.cancelBlockedPaid")
-                    : order.statusCode === 5 || order.status === "Canceled"
-                      ? t("towTruck.cancelBlockedAlreadyCancelled")
-                      : !order.paymentStatusValid
-                        ? t("towTruck.cancelBlockedUnknownPayment")
-                        : t("towTruck.cancelForbidden")
-                  : undefined
-              }
+              title={!cancellation.canCancel ? blockedText : undefined}
               className="w-full gap-2 disabled:pointer-events-auto"
             >
               {!busy && <XCircle size={14} aria-hidden="true" />}
-              <span>{t("towTruck.confirmCancelOrder")}</span>
+              <span>
+                {t(refundRetry ? "towTruck.cancelRetryRefund" : "towTruck.confirmCancelOrder")}
+              </span>
             </Button>
           )}
           <Button

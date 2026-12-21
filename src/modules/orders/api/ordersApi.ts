@@ -100,6 +100,11 @@ export interface RawOrder {
   subtotal?: number;
   discountAmount?: number;
   totalPrice?: number;
+  /**
+   * Tow-truck (backend update 2026-12-02): SAR fee kept when an admin cancelled
+   * a paid order. Not confirmed in the GET response yet; null/absent = none.
+   */
+  cancellationFee?: number | null;
   /** Delivery address block — populated on SpareParts orders, null strings otherwise. */
   addressTitle?: string | null;
   addressDescription?: string | null;
@@ -243,10 +248,14 @@ export const ordersApi = {
     confirmMutation(response);
   },
 
-  cancel: async (id: string): Promise<RawOrder | null> => {
+  /**
+   * `PUT /Orders/{id}/cancel` — tow-truck orders only. A paid order needs the
+   * admin's `cancellationFee` (SAR, 0..total); an unpaid order sends no body.
+   */
+  cancel: async (id: string, payload?: { cancellationFee: number }): Promise<RawOrder | null> => {
     const response = await apiClient.put<ApiEnvelope<RawOrder | null>>(
       `/Orders/${id}/cancel`,
-      undefined,
+      payload,
       noMutationReplay,
     );
     confirmMutation(response);

@@ -315,6 +315,26 @@ Owner asked for a full polish of the tow center (list, messages, sidebar, theme)
   `ordersApi.ts` (a scalar binds as a one-item array). This also means the
   IntraCity/InterCity pages were not filtered by the server either.
 
+### T-17 Paid order cancel with fee + admin trip cancel (2026-12-21)
+
+Source: backend System Update 2026-12-02 (owner-pasted) + live Swagger on the
+test server (`CancelOrderDto.cancellationFee`, `CancelTripDto.cancelNote`).
+
+- Paid orders are no longer blocked: the cancel dialog asks for a required fee
+  (SAR, 0..total, 2 decimals; 0 = full refund) and shows the refund
+  (`total - fee`). Unpaid orders send no body. Received (4) is blocked.
+  Canceled + still Paid = a failed Tap refund → button «إعادة محاولة الاسترجاع»
+  (server reuses the saved fee). Success needs Canceled AND not Paid.
+  400/409 show the backend's localised message (`serverMessage`), never axios text.
+- Admin «إلغاء الرحلة» (`PUT /trips/{id}/cancel`, note required ≤500) appears in
+  the workspace header when `GET /trips/by-order/{id}` returns a trip that is not
+  Accepted/Canceled. The trip cancel is idempotent, so re-sending is safe.
+- Deferred (owner to confirm with backend): keep both «إزالة السائق» and
+  «إلغاء الرحلة» or merge them; `/api/cancellation-fee-rules` defaults for the
+  fee; showing `cancellationFee` / `paymentExpiresAt` (not confirmed in GET).
+- Checks: `check-tow-truck-cancellation.cjs` (paid/fee/received/retry cases),
+  new `check-tow-truck-trip-cancel.cjs`. Not verified live or in a browser.
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.

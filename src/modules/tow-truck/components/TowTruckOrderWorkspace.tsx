@@ -5,16 +5,20 @@
  * and the parties shown). Action column: «تجهيز العرض / متابعة الطلب» + steps.
  * Details column: transport details (with map) and customer & vehicle.
  */
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check, RefreshCw, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RefreshCw, Route, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
 import type { DriverOperations } from "../hooks/useDriverOperations";
 import type { TowTruckCancellation } from "../hooks/useTowTruckCancellation";
+import { useOrderTripQuery } from "../hooks/useTowTruckTrip";
+import { tripCancellable, type TowTruckTrip } from "../api/tripsApi";
 import { formatTowTruckSyncTime } from "../lib/towTruckDate";
 import { journeyStage, journeyStep, type JourneyStage } from "../lib/orderJourney";
 import type { TowTruckOrder } from "../lib/towTruckModel";
 import { TowTruckCancelOrderDialog } from "./TowTruckCancelOrderDialog";
+import { TowTruckCancelTripDialog } from "./TowTruckCancelTripDialog";
 import { TowTruckOfferCard } from "./TowTruckOfferCard";
 import { TowTruckCustomerCard, TowTruckTransportCard } from "./TowTruckOrderDetails";
 
@@ -101,6 +105,12 @@ export function TowTruckOrderWorkspace({
   const cancelled = stage === "cancelled";
   const paid = order.paymentCode === 2 || order.paymentStatus === "Paid";
   const terminal = cancelled || stage === "completed";
+  // A trip exists once a driver is on the order; only then can it be cancelled.
+  const tripQuery = useOrderTripQuery(order.id, !terminal && order.driverId !== null);
+  const trip = tripQuery.data;
+  // The dialog keeps the trip it was opened for: after a cancel the order loses
+  // its driver and the trip query turns off, but the result must stay visible.
+  const [dialogTrip, setDialogTrip] = useState<TowTruckTrip | null>(null);
   const subtitle = [
     t(`towTruck.wsService_${order.serviceType}`),
     order.isInterCity ? order.routeSummary : order.origin.title,
@@ -137,17 +147,28 @@ export function TowTruckOrderWorkspace({
               {!isFetching && <RefreshCw size={14} aria-hidden="true" />}
               {t("towTruck.refresh")}
             </Button>
-            {!terminal && (
+            {!terminal && tripCancellable(trip) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDialogTrip(trip)}
+                disabled={cancellation.busy || isFetching}
+                className="border-warning-500/50 text-ink-900 hover:bg-warning-50 gap-1.5"
+              >
+                <Route size={14} aria-hidden="true" />
+                {t("towTruck.tripCancelAction")}
+              </Button>
+            )}
+            {(!terminal || (cancelled && paid)) && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCancelDialogOpen(true)}
-                disabled={paid || cancellation.busy || isFetching}
-                title={paid ? t("towTruck.cancelBlockedPaid") : undefined}
+                disabled={cancellation.busy || isFetching}
                 className="border-danger-200 text-danger-600 hover:bg-danger-50 hover:text-danger-700 gap-1.5"
               >
                 <XCircle size={14} aria-hidden="true" />
-                {t("towTruck.cancelOrder")}
+                {t(cancelled ? "towTruck.cancelRetryRefund" : "towTruck.cancelOrder")}
               </Button>
             )}
           </div>
@@ -193,6 +214,16 @@ export function TowTruckOrderWorkspace({
         onOpenChange={setCancelDialogOpen}
         cancellation={cancellation}
       />
+      {dialogTrip && (
+        <TowTruckCancelTripDialog
+          order={order}
+          trip={dialogTrip}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDialogTrip(null);
+          }}
+        />
+      )}
     </div>
   );
 }
