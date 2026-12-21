@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,6 +65,26 @@ export function SuppliersTable({
   onEditRate,
 }: SuppliersTableProps) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+
+  /**
+   * Owner rule (2026-12-21): a click anywhere on the row opens the dealer's full
+   * finance page; the «عرض» eye button keeps opening the side preview. A dealer
+   * without a Miqwad rate has no finance view yet, so the row opens the preview
+   * (their products) instead. Ctrl/⌘-click opens the full page in a new tab.
+   */
+  const openRow = (row: SupplierListItem, event: MouseEvent) => {
+    if (!supplierShowsFinance(row.commercialRate)) {
+      onView(row);
+      return;
+    }
+    const href = supplierPageLink(row.id);
+    if (event.ctrlKey || event.metaKey) {
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    void navigate(href, { state: { dealerName: row.name } });
+  };
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] shadow-[var(--shadow-1)]">
@@ -122,13 +142,23 @@ export function SuppliersTable({
                   <TableRow
                     key={row.id}
                     onClick={(event) => {
-                      if (!isFromControl(event)) onView(row);
+                      if (!isFromControl(event)) openRow(row, event);
                     }}
                     className="cursor-pointer border-b border-[color-mix(in_srgb,var(--color-divider)_70%,transparent)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]"
                   >
                     <TableCell className={cn(CELL, STICKY, "max-w-72 whitespace-normal")}>
                       <div className="min-w-0 space-y-0.5">
-                        <bdi className="block font-bold break-words">{name}</bdi>
+                        {supplierShowsFinance(row.commercialRate) ? (
+                          <Link
+                            to={supplierPageLink(row.id)}
+                            state={{ dealerName: row.name }}
+                            className="block font-bold break-words hover:text-[var(--color-brand-blue)] hover:underline focus-visible:underline"
+                          >
+                            <bdi>{name}</bdi>
+                          </Link>
+                        ) : (
+                          <bdi className="block font-bold break-words">{name}</bdi>
+                        )}
                         <span className="block text-xs text-[var(--color-muted)]">
                           <SupplierPhone value={row.phoneNumber} />
                         </span>
