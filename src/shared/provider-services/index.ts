@@ -10,3 +10,8 @@ export * from "./api/providerServicesApi";
 export * from "./lib/providerServiceAdapter";
 export * from "./schemas/providerServiceSchema";
 export { ProviderServiceImagesPicker } from "./components/ProviderServiceImagesPicker";
+export {
+  ProviderServiceFitmentFields,
+  type FitmentValue,
+} from "./components/ProviderServiceFitmentFields";
+export * from "./lib/fitmentSummary";

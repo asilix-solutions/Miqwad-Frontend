@@ -9,11 +9,12 @@
  */
 
 import { useTranslation } from "react-i18next";
-import { Pencil, Trash2, Wrench } from "lucide-react";
+import { Car, Pencil, Trash2, Wrench } from "lucide-react";
 import { ProviderDialog } from "@shared/provider-ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import type { Product } from "../types";
+import { formatYearsRange, hasFitment, summarizeFitment } from "@shared/provider-services";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -106,7 +107,33 @@ export function ProductDetailDialog({
           </div>
         )}
 
-        {/* Vehicle compatibility */}
+        {/* Structured fitment (brand / model / year) — what the mobile app shows */}
+        {hasFitment(product) ? (
+          <div className="rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface-2)]/60 p-3 text-sm">
+            <p className="mb-1.5 flex items-center gap-1.5 font-medium text-[var(--color-ink-body)]">
+              <Car className="h-4 w-4 text-[var(--color-brand-orange)]" aria-hidden />
+              {t("dealer.products.form.sectionFitment")}
+            </p>
+            {product.brands.length + product.models.length > 0 && (
+              <p className="text-[var(--color-ink-body)]" dir="auto">
+                {summarizeFitment(product, i18n.language).vehicles}
+              </p>
+            )}
+            <p className="mt-1 text-[var(--color-muted)]">
+              {t("providerService.fitment.yearsLabel")}:{" "}
+              <span className="tabular-nums text-[var(--color-ink-body)]">
+                {formatYearsRange(product.years) ?? t("providerService.fitment.anyYear")}
+              </span>
+            </p>
+          </div>
+        ) : (
+          <p className="flex items-center gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-warning-50)] px-3 py-2 text-xs font-medium text-[var(--color-warning-500)]">
+            <Car className="h-4 w-4 shrink-0" aria-hidden />
+            {t("dealer.products.fitmentMissingHint")}
+          </p>
+        )}
+
+        {/* Extra free-text compatibility */}
         {product.isCompatibleWith && (
           <p className="text-sm text-[var(--color-muted)]">
             <span className="font-medium text-[var(--color-ink-body)]">

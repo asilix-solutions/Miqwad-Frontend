@@ -22,6 +22,10 @@ export const providerServiceSchema = z.object({
     .min(0, "providerService.validation.priceNonNegative"),
   notes: z.string().max(500, "providerService.validation.notesMax").optional(),
   isCompatibleWith: z.string().max(300, "providerService.validation.compatibilityMax").optional(),
+  // Structured vehicle fitment — all optional; empty means "not specified".
+  brandIds: z.array(z.number().int().positive()).optional(),
+  modelIds: z.array(z.number().int().positive()).optional(),
+  years: z.array(z.number().int()).optional(),
   files: z.array(z.instanceof(File)).optional(),
 });
 

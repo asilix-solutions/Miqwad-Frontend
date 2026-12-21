@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Pencil, Trash2, Wrench } from "lucide-react";
 import { ProviderCard } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
+import { ProductFitmentLine } from "./ProductFitmentLine";
 import type { Product } from "../types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -80,9 +81,7 @@ export function ProductCard({ product, onEdit, onDelete, onCardClick, style }: P
             {product.serviceName}
           </h3>
 
-          {product.isCompatibleWith && (
-            <p className="line-clamp-1 text-xs text-[var(--color-muted)]">{product.isCompatibleWith}</p>
-          )}
+          <ProductFitmentLine product={product} lang={i18n.language} missingLabel={t("dealer.products.fitmentMissing")} />
 
           <span className="tabular-nums text-base font-semibold text-[var(--color-brand-orange)]">
             {formatCurrency(product.price)}

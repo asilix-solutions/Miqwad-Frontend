@@ -19,6 +19,31 @@ export interface ProviderService {
   notes?: string;
   isCompatibleWith?: string; // free-text vehicle compatibility note, raw passthrough
   images: string[]; // attachment URLs — add-only on update, no confirmed removal path
+  /** Structured vehicle fitment (what the mobile app shows / filters on). Empty = not set. */
+  brands: ProviderServiceBrandRef[];
+  models: ProviderServiceModelRef[];
+  years: number[];
+}
+
+/** A vehicle brand the offering fits (`brands[]` on the provider-service DTO). */
+export interface ProviderServiceBrandRef {
+  id: number;
+  name: string;
+}
+
+/** A vehicle model the offering fits — always tied to its brand. */
+export interface ProviderServiceModelRef {
+  id: number;
+  name: string;
+  brandId: number;
+}
+
+/** One brand of the public vehicle catalog with its models (`GET /api/public/brands`). */
+export interface VehicleCatalogBrand {
+  id: number;
+  name: string;
+  image: string | null;
+  models: { id: number; name: string }[];
 }
 
 /** A category a catalog service belongs to (denormalised on the service itself). */
