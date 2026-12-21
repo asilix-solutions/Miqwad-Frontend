@@ -2827,7 +2827,7 @@ const ar = {
     commercialRate: {
       title: "نسبة مقود",
       description: "النسبة التي تحددها إدارة مقود على مبيعاتك، ولا يمكن تعديلها من حسابك.",
-      notSet: "لم تُحدَّد بعد",
+      notSet: "لم يتم تحديد نسبة تجارية",
       notSetHint: "لن تظهر منتجاتك في حسابك ولا للعملاء حتى تحدّد إدارة مقود نسبتك.",
       error: "تعذّر تحميل نسبتك حاليًا.",
     },
@@ -6344,7 +6344,7 @@ const en: typeof ar = {
     commercialRate: {
       title: "Miqwad rate",
       description: "The rate Miqwad applies to your sales. It cannot be changed from your account.",
-      notSet: "Not set yet",
+      notSet: "No commercial rate set",
       notSetHint:
         "Your products are not shown in your account or to customers until Miqwad sets your rate.",
       error: "Could not load your rate right now.",

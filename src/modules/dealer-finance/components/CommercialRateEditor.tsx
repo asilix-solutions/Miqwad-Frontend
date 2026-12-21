@@ -68,8 +68,9 @@ interface CommercialRateEditorProps {
 
 /**
  * Loads the dealer's record (`GET`, shared cache with the card) to pre-fill:
- * 404 starts empty. An inactive rate is pre-filled with "Active" ON (backend
- * guidance: saving re-activates it unless the admin turns it off).
+ * no rate (`null`) starts empty with "Active" ON; an existing rate is
+ * pre-filled with its value and its own `isActive`. `isActive` is always sent
+ * because the backend treats a missing one as `true`.
  */
 export function CommercialRateEditor({ dealerId, dealerName, onClose }: CommercialRateEditorProps) {
   const { t, i18n } = useTranslation();
@@ -150,7 +151,7 @@ export function CommercialRateEditor({ dealerId, dealerName, onClose }: Commerci
         dealerId={dealerId}
         dealerName={dealerName}
         current={current}
-        defaults={draft ?? { rate: rateInputDefault(current), isActive: true }}
+        defaults={draft ?? { rate: rateInputDefault(current), isActive: current?.isActive ?? true }}
         isSaving={mutation.isPending}
         error={mutation.isError ? mutation.error : null}
         onCancel={close}

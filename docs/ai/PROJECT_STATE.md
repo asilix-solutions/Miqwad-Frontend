@@ -3,6 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Commercial rate: `data: null` instead of 404, 2026-12-21
+
+- Backend change: `GET /api/CommercialRates/dealer/{id}` returns 200 with
+  `data: null` for a dealer with no rate (was 404). 404 now = not a dealer.
+- Adapter accepts `CommercialRate | null`; the "404 = not set" workaround and
+  `isRecordNotFound` were removed. Admin `CommercialRateCard` (drawer + dealer
+  page): no rate → «لم يتم تحديد نسبة تجارية» badge + products-hidden note + Set;
+  inactive → «غير نشطة» + Edit; active → % + Edit; an error stays in the card.
+  Editor pre-fills the current `isActive` (was always ON); always sends it; save
+  invalidates every finance/suppliers query. Dealer profile pill text aligned
+  ("No commercial rate set", no button; it reads `/api/profile`, not this GET).
+- Checks: `check-commercial-rates.cjs` (20), `check-commission-setup-alert.cjs`.
+- Not verified: live GET for a no-rate / 0% / inactive dealer (needs admin token).
+
 ## Current work — Dealer signup / Add dealer step validation, 2026-12-21
 
 - Owner ask: better validation UX in the dealer stepper (`/register/dealer` and

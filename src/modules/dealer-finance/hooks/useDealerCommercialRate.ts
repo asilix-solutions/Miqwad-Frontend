@@ -8,9 +8,9 @@
  * - Dealer (own account): `GET /api/profile` → `miqwadPercentage`
  *   (`decimal?`). While a backend build does not send that field yet, falls
  *   back to `GET /financial-accounts/me/summary` → `currentCommercialRate`.
- * - Admin (one dealer): `GET /CommercialRates/dealer/{dealerId}` (404 = no
- *   record = not configured) — `/api/profile` only describes the caller. An
- *   inactive record is still configured (checkout applies 0%).
+ * - Admin (one dealer): `GET /CommercialRates/dealer/{dealerId}` (`data: null`
+ *   = no rate = not configured) — `/api/profile` only describes the caller.
+ *   An inactive record is still configured (its card shows "Inactive").
  *
  * Product rule (mirrors the backend): `null` = not assigned, so the dealer's
  * products are not listed anywhere. `0` is a real, assigned rate. The value is
