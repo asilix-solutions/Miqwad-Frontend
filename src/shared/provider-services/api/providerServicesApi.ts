@@ -17,8 +17,10 @@
  *    ModelIds[], Years[], Files[]` (fitment arrays per Swagger 2026-12-21).
  *    `Price` must be an integer string — the live binder rejects decimal
  *    strings under multipart; this is a confirmed backend limitation, not a
- *    frontend choice. `Files` on PUT is additive only — there is no
- *    confirmed image-removal path, so the UI must not offer one.
+ *    frontend choice. `Files` on PUT is additive only.
+ *  - Removing one existing image: `DELETE /api/provider-services/{id}/attachments/{attachmentId}`
+ *    (added 2026-12-28, live-probed: 200, unknown/already-removed id → 404).
+ *    The generic `DELETE /api/attachments/{id}` refuses product images with 401.
  */
 import { apiClient } from "@shared/lib/axios";
 import { AppError, type PaginatedResponse } from "@shared/types/api";
@@ -192,6 +194,11 @@ export const providerServicesApi = {
 
   remove: async (id: number): Promise<void> => {
     await apiClient.delete(`/provider-services/${id}`);
+  },
+
+  /** Deletes one image of an offering (`DELETE /api/provider-services/{id}/attachments/{attachmentId}`). */
+  removeImage: async (id: number, attachmentId: number): Promise<void> => {
+    await apiClient.delete(`/provider-services/${id}/attachments/${attachmentId}`);
   },
 
   /** The whole catalogue: the pickers search it client-side, so a missing page hides services. */

@@ -1491,7 +1491,7 @@ still absent.
 - "Providers" are dealers, workshops, salvage specialists and tow drivers (backend docs).
 - No time series, no comparison with an earlier period, no approval-queue count.
 
-## 33. Provider-service delete and image removal — 2026-12-27 (backend docs v2.0.0; images LIVE-PROBED)
+## 33. Provider-service delete and image removal — 2026-12-27/28 (backend docs v2.0.0; images LIVE-PROBED)
 
 - `DELETE /api/provider-services/{id}` returns **409** with a user-facing `message`
   when an order (any status, even deleted), an invoice or a discount (even expired)
@@ -1499,10 +1499,13 @@ still absent.
   until the offering is removed from it. Baskets and favorites do not block.
   Source: backend docs v2.0.0 changelog (Breaking). The 409 itself is NOT live-probed
   (needs an offering used by an order or discount); message wording unknown.
-- Removing one image from an offering is NOT supported (live-probed three times on
-  2026-12-27 with a dealer token, test offerings created and deleted):
-  `GET/PUT/DELETE /api/attachments/{id}` on the offering's own image → 401 "this
+- Removing one image from an offering: **`DELETE /api/provider-services/{id}/attachments/{attachmentId}`**
+  (in Swagger since 2026-12-28; not yet in the backend docs). LIVE-PROBED 2026-12-28
+  with a dealer token on a test offering (created and deleted): 200 `{success:true}`
+  and the image leaves `attachments[]`; the same id again → 404 "attachment N not
+  found"; deleting the last image works (offering keeps 0 images, PUT `Files` can
+  add again). The stored file stayed publicly reachable after removal.
+- Not usable for product images: `GET/PUT/DELETE /api/attachments/{id}` → 401 "this
   attachment does not belong to this user" (the frontend treats 401 as session end);
-  `/api/Users/{id}/attachments/{attachmentId}` → 403; PUT `Files` appends (docs: "New
-  files are added to the existing ones"); unknown keys like `RemovedAttachmentIds`
-  are ignored. Backend request: project file `product-image-delete/BACKEND_REQUEST.md`.
+  `/api/Users/{id}/attachments/{attachmentId}` → 403. PUT `Files` appends (docs: "New
+  files are added to the existing ones"); max 10 images per offering.

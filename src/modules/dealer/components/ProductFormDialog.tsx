@@ -38,7 +38,11 @@ import {
   ProviderTextarea,
 } from "@shared/provider-ui";
 import { useDealerProductsQuery } from "../hooks/useDealerQueries";
-import { useCreateProductMutation, useUpdateProductMutation } from "../hooks/useDealerMutations";
+import {
+  useCreateProductMutation,
+  useDeleteProductImagesMutation,
+  useUpdateProductMutation,
+} from "../hooks/useDealerMutations";
 import { productSchema, type ProductFormValues } from "../schemas/productSchema";
 import type { Product, ServiceCatalogItem } from "../types";
 import { useToast } from "@shared/components/ui/toastContext";
@@ -71,11 +75,15 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
   const productsQuery = useDealerProductsQuery();
   const createMutation = useCreateProductMutation();
   const updateMutation = useUpdateProductMutation();
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const deleteImagesMutation = useDeleteProductImagesMutation();
+  const isPending =
+    createMutation.isPending || updateMutation.isPending || deleteImagesMutation.isPending;
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedServiceName, setSelectedServiceName] = useState("");
   const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
+  // Existing images the dealer marked for removal — applied only on save.
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
 
   const {
     register,
@@ -120,6 +128,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
   useEffect(() => {
     if (!open) return;
     setSaveError(null);
+    setRemovedImageIds([]);
     if (mode === "edit" && product) {
       reset({
         serviceId: product.serviceId,
@@ -172,6 +181,21 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
         await createMutation.mutateAsync(data);
         toast.success(t("common.saved"));
       } else if (mode === "edit" && product) {
+        // Removals go first: the backend caps an offering at 10 images, so
+        // replacing images must free slots before the PUT appends new ones.
+        // A retry is safe — an image that is already gone counts as removed.
+        if (removedImageIds.length > 0) {
+          try {
+            await deleteImagesMutation.mutateAsync({
+              productId: product.id,
+              attachmentIds: removedImageIds,
+            });
+          } catch {
+            toast.error(t("providerService.imagesPicker.imagesDeleteFailed"));
+            onOpenChange(false);
+            return;
+          }
+        }
         await updateMutation.mutateAsync({ id: product.id, values: data });
         toast.success(t("common.saved"));
       }
@@ -471,7 +495,9 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
           {/* ── Section 5: Visual Verification & Images ───────────────────── */}
           <div className="space-y-2 border-t border-[var(--color-divider)] pt-4">
             <ProviderServiceImagesPicker
-              existingImages={mode === "edit" && product ? product.images : []}
+              existingImageRefs={mode === "edit" && product ? product.imageRefs : []}
+              removedImageIds={removedImageIds}
+              onRemovedImageIdsChange={setRemovedImageIds}
               files={files}
               onFilesChange={(next) => setValue("files", next, { shouldValidate: true })}
               disabled={isPending}
