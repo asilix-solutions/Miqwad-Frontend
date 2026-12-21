@@ -103,6 +103,16 @@ export const dealerInvoicesAr = {
     rounding: "فرق التقريب",
     total: "الإجمالي المستحق شامل الضريبة",
   },
+  share: {
+    title: "حصة مقود ومستحقك",
+    note: "للاطلاع فقط، كما يرسلها النظام. لا تظهر في الفاتورة المطبوعة.",
+    rate: "نسبة مقود",
+    miqwad: "حصة مقود",
+    merchant: "مستحقك",
+    totalMiqwad: "إجمالي حصة مقود",
+    totalMerchant: "إجمالي مستحقك",
+    mixedRates: "متعددة",
+  },
 };
 
 export const dealerInvoicesEn: typeof dealerInvoicesAr = {
@@ -206,5 +216,15 @@ export const dealerInvoicesEn: typeof dealerInvoicesAr = {
     vat: "VAT ({{rate}})",
     rounding: "Rounding",
     total: "Total due incl. VAT",
+  },
+  share: {
+    title: "Miqwad share and your entitlement",
+    note: "For your reference, as sent by the system. Not part of the printed invoice.",
+    rate: "Miqwad rate",
+    miqwad: "Miqwad share",
+    merchant: "Your entitlement",
+    totalMiqwad: "Total Miqwad share",
+    totalMerchant: "Total your entitlement",
+    mixedRates: "Mixed",
   },
 };

@@ -25,6 +25,7 @@ import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
 import { useDealerInvoice } from "../hooks/useDealerInvoicesQueries";
 import { DealerInvoiceLines } from "../components/DealerInvoiceLines";
+import { DealerInvoiceShare } from "../components/DealerInvoiceShare";
 import { QrBoundary } from "../components/InvoiceQrCode";
 import { formatInvoiceRate } from "../lib/formatInvoiceAmount";
 import { toInvoiceKind } from "../lib/invoiceKind";
@@ -394,10 +395,16 @@ export function DealerInvoiceDetailPage() {
 
           <DealerInvoiceLines items={items} quantity={invoice.itemCount} />
 
-          {/* Totals — trailing column like a paper invoice */}
-          <div className="flex justify-end border-t border-[var(--color-divider)] pt-6">
-            <div className="w-full md:max-w-sm print:max-w-sm">
+          {/*
+            Totals keep the trailing column like a paper invoice; the dealer-only
+            commission card takes the leading one (screen only, hidden in print).
+          */}
+          <div className="grid items-start gap-6 border-t border-[var(--color-divider)] pt-6 md:grid-cols-2 print:grid-cols-2">
+            <div className="min-w-0 md:col-start-2 md:row-start-1 print:col-start-2 print:row-start-1">
               <InvoiceTotals invoice={invoice} />
+            </div>
+            <div className="min-w-0 md:col-start-1 md:row-start-1">
+              <DealerInvoiceShare items={items} />
             </div>
           </div>
         </div>
