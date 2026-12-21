@@ -9,6 +9,19 @@
  * step's schema, selected through `stepRef`, so "Next" checks exactly the
  * fields on screen and inline blur validation works per step.
  *
+ * Validation timing ("reward early, punish late"):
+ *  - Next / Submit validate the whole step at once, show every error under
+ *    its field and focus the first one.
+ *  - A field that is showing an error re-validates on every keystroke, so
+ *    the message disappears the moment the value becomes valid. Fields
+ *    without an error are first checked on blur (`mode: "onTouched"`).
+ *  - A server error (400/409) on a field stays until the user edits that
+ *    field: client rules alone can't prove "already registered" or a bank
+ *    rejection wrong, so Next won't silently clear it.
+ *
+ * Forward moves always go through Next / "Back to review", which validate
+ * the current step; the stepper only jumps back.
+ *
  * The hook stays silent (no toasts); callers render server messages in an
  * error summary at the top of the step (DealerWizardErrorSummary).
  */
@@ -26,6 +39,15 @@ import {
   type DealerStepSchema,
 } from "./dealerRegisterSchema";
 import { resolveDealerServerError } from "./dealerServerErrors";
+
+/**
+ * Fields whose validity depends on another field: when the key changes, the
+ * listed fields are re-checked too (if the user already interacted with them).
+ */
+const DEPENDENT_FIELDS: Partial<Record<DealerFieldName, readonly DealerFieldName[]>> = {
+  password: ["confirmPassword"],
+  taxRegistrationStatus: ["vatNumber"],
+};
 
 export interface DealerServerErrorState {
   /** Localized backend messages, verbatim. Empty → show the generic failure text. */
@@ -56,19 +78,32 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Field to focus once its step has rendered (a ref: no extra render needed).
   const pendingFocusRef = useRef<DealerFieldName | null>(null);
+  // Server field errors with the value they were raised for; dropped as soon
+  // as the user edits the field (see the form subscription below).
+  const serverFieldErrorsRef = useRef(
+    new Map<DealerFieldName, { message: string; value: unknown }>(),
+  );
 
   const resolver = useCallback<Resolver<DealerRegisterFormValues>>(
     async (values, _context, options) => {
       const result = await schemas[stepRef.current].safeParseAsync(values);
-      if (result.success) return { values, errors: {} };
       const flat: Record<string, FieldError> = {};
-      for (const issue of result.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key && !flat[key]) flat[key] = { type: issue.code, message: issue.message };
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          const key = String(issue.path[0] ?? "");
+          if (key && !flat[key]) flat[key] = { type: issue.code, message: issue.message };
+        }
       }
+      const stepFields = steps[stepRef.current].fields;
+      for (const [field, serverError] of serverFieldErrorsRef.current) {
+        if (!flat[field] && stepFields.includes(field) && values[field] === serverError.value) {
+          flat[field] = { type: "server", message: serverError.message };
+        }
+      }
+      if (Object.keys(flat).length === 0) return { values, errors: {} };
       return { values: {}, errors: toNestErrors(flat, options) };
     },
-    [schemas],
+    [schemas, steps],
   );
 
   const form = useForm<DealerRegisterFormValues>({
@@ -76,6 +111,33 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
     defaultValues: DEALER_REGISTER_DEFAULTS,
     mode: "onTouched",
   });
+
+  // Live re-validation of fields that currently show an error (client or
+  // server), plus their dependents. Untouched, error-free fields are left
+  // alone so nobody is told "invalid" halfway through typing.
+  useEffect(() => {
+    return form.subscribe({
+      formState: { values: true },
+      callback: ({ name, type, values }) => {
+        if (!name) return;
+        const field = name as DealerFieldName;
+        const serverError = serverFieldErrorsRef.current.get(field);
+        if (serverError && (type === "change" || values[field] !== serverError.value)) {
+          serverFieldErrorsRef.current.delete(field);
+        }
+        if (type !== "change") return;
+        const { error, isTouched } = form.getFieldState(field);
+        const toCheck: DealerFieldName[] = [];
+        // A touched field is already re-validated on change by RHF itself.
+        if (error && !isTouched) toCheck.push(field);
+        for (const dependent of DEPENDENT_FIELDS[field] ?? []) {
+          const state = form.getFieldState(dependent);
+          if (state.error || state.isTouched) toCheck.push(dependent);
+        }
+        if (toCheck.length > 0) void form.trigger(toCheck);
+      },
+    });
+  }, [form]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -156,6 +218,7 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
   const submit = useCallback(async () => {
     if (isSubmitting) return;
     setServerError(null);
+    serverFieldErrorsRef.current.clear();
     // Re-check every step: values may have changed after visiting the review.
     for (let i = 0; i <= reviewIndex; i += 1) {
       if (!(await validateStep(i))) return;
@@ -176,6 +239,7 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
       });
       goTo(resolution.targetStep);
       for (const { field, message } of resolution.fieldErrors) {
+        serverFieldErrorsRef.current.set(field, { message, value: form.getValues(field) });
         form.setError(field, { type: "server", message });
       }
       if (resolution.fieldErrors.length > 0) {

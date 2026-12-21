@@ -9,7 +9,7 @@
  * everything the user typed is kept.
  */
 
-import { useEffect, useRef, type FormEvent } from "react";
+import { useRef, type FormEvent } from "react";
 import { FormProvider } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import { Stepper } from "@shared/components/ui/stepper";
 import { RegisterVerifyEmailPanel } from "../components/RegisterVerifyEmailPanel";
 import { useDealerRegisterWizard } from "./useDealerRegisterWizard";
 import { DealerWizardActions, DealerWizardErrorSummary } from "./DealerWizardChrome";
+import { useDealerStepFocus } from "./useDealerStepFocus";
 import { DealerStepBody } from "./DealerRegisterSteps";
 
 const K = "auth.dealerSignup";
@@ -29,18 +30,7 @@ export function DealerRegisterWizard() {
   const wizard = useDealerRegisterWizard();
   const { step, steps, stepKey, isReview, isSubmitting, registeredEmail } = wizard;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
-
-  // On step change: bring the step into view and move focus to its title so
-  // keyboard and screen-reader users land at the start of the new step.
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
+  useDealerStepFocus(step, headingRef);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
