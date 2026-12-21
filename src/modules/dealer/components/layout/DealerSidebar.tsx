@@ -25,6 +25,7 @@ import {
   Package,
   BadgePercent,
   ShoppingCart,
+  ReceiptText,
   Wallet,
   UserCircle,
 } from "lucide-react";
@@ -46,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: "products",  labelPath: "dealer.nav.products",  path: "/provider/dealer/products",  icon: Package },
   { key: "offers",    labelPath: "dealer.nav.offers",    path: "/provider/dealer/discounts", icon: BadgePercent },
   { key: "orders",    labelPath: "dealer.nav.orders",    path: "/provider/dealer/orders",    icon: ShoppingCart },
+  { key: "invoices",  labelPath: "dealer.nav.invoices",  path: "/provider/dealer/invoices",  icon: ReceiptText },
   { key: "dues",      labelPath: "dealer.nav.dues",      path: "/provider/dealer/dues",      icon: Wallet },
   { key: "profile",   labelPath: "dealer.nav.profile",   path: "/provider/dealer/profile",   icon: UserCircle },
 ];

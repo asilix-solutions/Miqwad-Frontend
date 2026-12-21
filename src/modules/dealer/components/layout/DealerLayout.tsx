@@ -40,7 +40,7 @@ export function DealerLayout() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[var(--color-app-bg,#F5F6FA)] flex">
+    <div className="min-h-screen bg-[var(--color-app-bg,#F5F6FA)] flex print:bg-white">
       <NotificationToastHost viewAllHref="/provider/dealer/notifications" />
       {/* ── Mobile backdrop (click to close) ───────────────────────────── */}
       {sidebarOpen && (
@@ -51,15 +51,18 @@ export function DealerLayout() {
         />
       )}
 
-      <DealerSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {/* Printing a document page (e.g. an invoice) prints the content only. */}
+      <div className="contents print:hidden">
+        <DealerSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      </div>
 
       {/* ── Content area ────────────────────────────────────────────────── */}
       {/*
         On desktop: lg:ms-[260px] offsets by the fixed sidebar width.
         On mobile:  no margin — content is full-width.
       */}
-      <div className="flex flex-col min-h-screen w-full lg:ms-[260px]">
-        <div className="sticky top-0 z-20">
+      <div className="flex flex-col min-h-screen w-full lg:ms-[260px] print:ms-0">
+        <div className="sticky top-0 z-20 print:hidden">
           <DealerTopbar>
             {/* Hamburger — rendered on mobile only */}
             <button
@@ -74,7 +77,7 @@ export function DealerLayout() {
             </button>
           </DealerTopbar>
         </div>
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-6 print:p-0">
           <Outlet />
         </main>
       </div>

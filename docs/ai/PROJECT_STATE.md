@@ -3,7 +3,27 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
-## Current work — Live notifications on every dashboard, 2026-12-17
+## Current work — Dealer «الفواتير» (invoices) section, 2026-12-21
+
+- Owner ask (backend waiting on it): an Invoices section in the dealer dashboard.
+- Backend: existing `GET /api/Invoices` (paged) + `GET /api/Invoices/{id}`, the same
+  rich contract the admin register uses (BACKEND_VERIFIED_FACTS §12). No dealer-
+  specific route exists; we rely on JWT scoping as with `/api/Orders`.
+- Sidebar item «الفواتير» (after الطلبات) → `/provider/dealer/invoices` (table on
+  desktop, cards on mobile, server pagination, empty/error/loading) and
+  `/provider/dealer/invoices/:id` (the tax-invoice document: kind + number,
+  issue/supply dates, order link, seller/buyer, lines, totals, ZATCA QR, print /
+  save-as-PDF via the browser; dealer layout chrome hidden in print).
+- Code: `src/modules/invoices/{pages/DealerInvoice*.tsx, components/DealerInvoiceLines.tsx,
+hooks/useDealerInvoicesQueries.ts, lib/invoiceKind.ts, dealerI18n.ts}`; types
+  gained optional newer Swagger fields (line discount/VAT/total, coupon, rounding,
+  isSelfBilled). Admin invoice pages unchanged.
+- Assumptions NOT live-verified (no dealer token): (1) `/api/Invoices` returns only
+  the calling dealer's invoices; (2) `invoiceType` 1 = Simplified, 2 = Standard
+  (from Swagger's generated example); (3) newer per-line fields are present.
+  No search/date filters until `FilterBy`/`DateFilterBy` semantics are confirmed.
+
+## Previous work — Live notifications on every dashboard, 2026-12-17
 
 - Contract: backend "Frontend: Notifications reference" (backend main `a3eb13d`),
   owner-provided. Hub `/hubs/notifications?lang=ar|en` + JWT, server→client
