@@ -1236,15 +1236,18 @@ Implemented in `src/modules/dealer-finance/api/commercialRatesApi.ts`. Admin,
 Bearer token, usual envelope with localised `message`.
 
 - `GET /api/CommercialRates/dealer/{dealerId}` → `{ id, dealerId, dealerName,
-  rate, isActive, createdAt, updatedAt }`. 404 = the dealer has no commission
-  record (expected "Not set" state). The adapter treats only a 404 carrying a
-  backend message/errors as "not set"; a bare 404 (route missing) stays an error.
+  rate, isActive, createdAt, updatedAt }`. **Changed 2026-12-21 (backend
+  System Update):** a dealer with no rate now returns 200 with `data: null`
+  (was 404). A 404 now means the user does not exist or is not a dealer and is
+  shown as an error. The old "404 = not set" workaround was removed. Admin: any
+  dealer; Dealer: only their own (the dealer UI still reads `/api/profile`).
 - `PUT /api/CommercialRates/dealer/{dealerId}` body `{ rate, isActive? }`
   (isActive defaults true) creates or updates; 200 with the record. 404 here =
   dealer not found. 400 validation errors come back in `errors[]`.
 - `GET /api/CommercialRates?pageNumber&pageSize` (paged list) exists; unused.
 - Rules: rate 0..100, ≤2 decimals; null/no record = not configured; 0 is valid;
-  inactive = 0% at checkout; Miqwad adds the rate on top of the dealer price;
+  while a dealer has no ACTIVE rate (none or inactive) its products are hidden
+  from the public store and the warehouse page; Miqwad adds the rate on top of the dealer price;
   a change applies to new orders only.
 - Open: whether the dealer profile `miqwadPercentage` is null or the value while
   the record is inactive.

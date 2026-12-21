@@ -1,9 +1,11 @@
 /**
  * Admin card for one dealer's Miqwad commission
  * (`GET /CommercialRates/dealer/{id}`), shown in the supplier drawer and on
- * the dealer's finance page. States: loading (skeleton), not set (GET 404 —
- * expected, not an error), active, inactive (0% at checkout), error (retry).
- * The editor opens from here.
+ * the dealer's finance page. States: loading (skeleton), not set (GET 200
+ * with `data: null` — expected, not an error), active, inactive (products
+ * hidden from the store), error (retry; a 404 = not a dealer). An error stays
+ * inside this card so the rest of the page still loads. The editor opens
+ * from here.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -59,6 +61,11 @@ export function CommercialRateCard({ dealerId, dealerName, className }: Commerci
             </p>
           </div>
         </div>
+        {record === null && (
+          <Badge tone="warning" size="md">
+            {t("dealerFinance.commercialRate.notSetBadge")}
+          </Badge>
+        )}
         {record && (
           <Badge tone={record.isActive ? "success" : "neutral"} size="md">
             {t(

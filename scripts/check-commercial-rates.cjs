@@ -2,8 +2,9 @@
  * @file check-commercial-rates.cjs
  * @description Offline checks for admin Miqwad commission management
  * (`/api/CommercialRates/dealer/{id}`). Transpiles the real TS modules in
- * memory, stubs transport, no network. Covers: GET 200 adapter, GET 404 with
- * an envelope = "not set" (null) while a bare 404 stays an error, PUT body +
+ * memory, stubs transport, no network. Covers: GET 200 adapter, GET 200 with
+ * `data: null` = "not set" (null) while any 404 (not a dealer) stays an
+ * error (backend change 2026-12-21; it used to be a 404), PUT body +
  * no-replay flag + localised message, dealer mismatch rejected, PUT 404 not
  * swallowed, input validation (spec acceptance values), price preview,
  * confirmation rule, admin rate status, ar/en parity.
@@ -101,11 +102,22 @@ async function test(name, fn) {
     respond = () => ok({ ...record, rate: 0 });
     assert.equal((await commercialRatesApi.getForDealer(10)).rate, 0);
   });
-  await test("GET 404 with backend message → null (not set, not an error)", async () => {
-    respond = () => {
-      throw new AppError("No commercial rate for this dealer.", "NOT_FOUND", 404);
-    };
+  await test("GET 200 with data: null → null (not set, not an error)", async () => {
+    respond = () => ok(null, "Commercial rate retrieved successfully.");
     assert.equal(await commercialRatesApi.getForDealer(10), null);
+  });
+  await test("GET 404 with backend message (not a dealer) stays an error", async () => {
+    respond = () => {
+      throw new AppError("User not found.", "NOT_FOUND", 404);
+    };
+    await assert.rejects(commercialRatesApi.getForDealer(10), (error) => error.status === 404);
+  });
+  await test("old 404 workaround is gone", () => {
+    const api = fs.readFileSync(
+      path.join(root, "src/modules/dealer-finance/api/commercialRatesApi.ts"),
+      "utf8",
+    );
+    assert.doesNotMatch(api, /isRecordNotFound|catch \(/);
   });
   await test("GET bare 404 (route missing) stays an error", async () => {
     respond = () => {
@@ -231,7 +243,7 @@ async function test(name, fn) {
     assert.equal(form.rateInputDefault(record), "12.50");
     assert.equal(form.rateInputDefault(null), "");
   });
-  await test("admin status: 404 record → missing; inactive record → still set", () => {
+  await test("admin status: null record → missing; inactive record → still set", () => {
     const read = (data) => ({
       hasData: data !== undefined,
       rate: data === undefined ? undefined : (data?.rate ?? null),
@@ -241,6 +253,15 @@ async function test(name, fn) {
     assert.equal(resolveCommercialRate(null, read({ ...record, isActive: false })).status, "set");
     assert.equal(resolveCommercialRate(null, read({ ...record, rate: 0 })).status, "set");
     assert.equal(resolveCommercialRate(null, read(undefined)).status, "loading");
+  });
+  await test("editor pre-fills the current isActive; card badges every state", () => {
+    const dir = path.join(root, "src/modules/dealer-finance/components");
+    const editor = fs.readFileSync(path.join(dir, "CommercialRateEditor.tsx"), "utf8");
+    const card = fs.readFileSync(path.join(dir, "CommercialRateCard.tsx"), "utf8");
+    assert.match(editor, /isActive: current\?\.isActive \?\? true/);
+    assert.match(card, /record === null && \(\s*<Badge tone="warning"/);
+    assert.match(card, /commercialRate\.notSetBadge/);
+    assert.doesNotMatch(card, /!record(\s|\)|\.rate)/);
   });
   await test("card + editor mounted in the drawer and the dealer page", () => {
     const sheet = fs.readFileSync(
@@ -263,10 +284,9 @@ async function test(name, fn) {
       keys(dealerFinanceAr.commercialRate).sort(),
       keys(dealerFinanceEn.commercialRate).sort(),
     );
-    assert.equal(
-      dealerFinanceEn.commercialRate.notSet,
-      "Not set — Miqwad earns 0% on this dealer.",
-    );
+    assert.equal(dealerFinanceEn.commercialRate.notSetBadge, "No commercial rate set");
+    assert.equal(dealerFinanceAr.commercialRate.notSetBadge, "لم يتم تحديد نسبة تجارية");
+    assert.equal(dealerFinanceAr.commercialRate.inactive, "غير نشطة");
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

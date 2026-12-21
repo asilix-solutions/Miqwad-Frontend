@@ -3,18 +3,15 @@
  * (`/api/CommercialRates/dealer/{dealerId}`). Admin only; the shared axios
  * interceptor adds `Authorization` and `Accept-Language`.
  *
- * - GET 404 (with a backend envelope) = the dealer has no commission record
- *   yet: an expected business state, returned as `null`, not an error.
- *   A bare 404 (no message) means the route is missing on that server and
- *   stays an error.
- * - PUT creates or updates; its 404 means the dealer does not exist and is
- *   surfaced as an error (never confused with the GET 404).
+ * - GET 200 with `data: null` = the dealer exists but has no commercial rate
+ *   yet (backend change 2026-12-21; it used to be a 404). Returned as `null`.
+ * - GET/PUT 404 = the user does not exist or is not a dealer: always an error.
+ * - PUT creates the rate when there is none and updates it otherwise.
  */
 import { z } from "zod";
 import { apiClient } from "@shared/lib/axios";
 import { noMutationReplay } from "@shared/lib/confirmedMutation";
 import { AppError } from "@shared/types/api";
-import { isRecordNotFound } from "../lib/financeErrors";
 import { FINANCE_CONTRACT_ERROR, parse } from "./dealerFinanceApi";
 import type {
   CommercialRate,
@@ -61,17 +58,12 @@ function envelopeMessage(raw: unknown): string | null {
 }
 
 export const commercialRatesApi = {
-  /** `null` when the dealer has no commission record (GET 404). */
+  /** `null` when the dealer has no commercial rate (`200`, `data: null`). */
   async getForDealer(dealerId: number, signal?: AbortSignal): Promise<CommercialRate | null> {
-    try {
-      const { data } = await apiClient.get<unknown>(dealerPath(dealerId), { signal });
-      const rate = parse(rateSchema, data);
-      if (rate.dealerId !== dealerId) throw contractError();
-      return rate;
-    } catch (error) {
-      if (isRecordNotFound(error)) return null;
-      throw error;
-    }
+    const { data } = await apiClient.get<unknown>(dealerPath(dealerId), { signal });
+    const rate = parse(rateSchema.nullable(), data);
+    if (rate !== null && rate.dealerId !== dealerId) throw contractError();
+    return rate;
   },
 
   async upsertForDealer(input: UpsertCommercialRateInput): Promise<UpsertCommercialRateResult> {
