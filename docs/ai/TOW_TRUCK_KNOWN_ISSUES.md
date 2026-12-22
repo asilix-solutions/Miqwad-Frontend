@@ -334,11 +334,35 @@ test server (`CancelOrderDto.cancellationFee`, `CancelTripDto.cancelNote`).
   (stop a started trip with a recorded reason; order stays paid, back to Ready).
   They now sit together under «إجراءات السائق» in the follow-up card, each with a
   one-line hint of its effect; the trip button left the page header.
-- Still deferred: `/api/cancellation-fee-rules` (backend docs 2026-12-22 say the
-  paid-cancel fee is OPTIONAL and the status rule applies when omitted; the UI
-  still requires a typed fee) and showing `cancellationFee` / `paymentExpiresAt`.
+- Fee rules and payment facts: done in T-18.
 - Checks: `check-tow-truck-cancellation.cjs` (paid/fee/received/retry cases),
   new `check-tow-truck-trip-cancel.cjs`. Not verified live or in a browser.
+
+### T-18 Cancellation fee rules + payment facts (2026-12-22)
+
+Source: backend docs `cancellation-fee-rules` / `tow-truck-orders` §6 (owner's
+reference, 2026-12-22) + live Swagger. Owner approved via coordinator.
+
+- Paid cancel: the fee field is optional. Empty sends no `cancellationFee` and
+  the server applies the status rule; the dialog previews the rule («جاهزة للنقل»:
+  10% = 25.00) and the refund. When the rules were read and the status has no
+  active rule, empty is refused before sending (the backend would 400). Rules
+  unknown (read failed / refund retry) → empty is allowed and the server decides.
+  `resolveCancellationFee` + `submitOrderCancellation(…, feeRule)`.
+- Admin editor «نسب رسوم الإلغاء»: button «رسوم الإلغاء» in the tow queue header
+  (admin / super_admin only; the API is admin-only, so other roles never call it).
+  One row per status 1/2/3: percentage + active switch + its own Save (PUT, then
+  re-read). No delete in the UI: switching a rule off has the same effect.
+- Follow-up card under the price: payment deadline and time left while awaiting
+  payment, "window ended, cancelled automatically" once past; after a paid
+  cancellation the fee kept and the amount refunded. Both only when the GET
+  order body carries `paymentExpiresAt` / `cancellationFee` (not in the Swagger
+  GET DTOs yet — unconfirmed).
+- Checks: new `check-tow-truck-cancel-fee-rules.cjs`; `check-tow-truck-cancellation.cjs`
+  empty-fee cases updated (empty is no longer invalid by itself);
+  `check-tow-truck-preview-continuity.cjs` stubs the new admin-only hook.
+  Screens checked in a local browser with stubbed API responses (ar/en, mobile);
+  not verified against the live API.
 
 ## 4. Before you touch the tow module
 

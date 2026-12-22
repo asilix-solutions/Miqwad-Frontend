@@ -105,6 +105,11 @@ export interface RawOrder {
    * a paid order. Not confirmed in the GET response yet; null/absent = none.
    */
   cancellationFee?: number | null;
+  /**
+   * Tow-truck: end of the customer's payment window (UTC, may lack "Z").
+   * Only on the Order entity in Swagger, so read defensively; absent = unknown.
+   */
+  paymentExpiresAt?: string | null;
   /** Delivery address block — populated on SpareParts orders, null strings otherwise. */
   addressTitle?: string | null;
   addressDescription?: string | null;

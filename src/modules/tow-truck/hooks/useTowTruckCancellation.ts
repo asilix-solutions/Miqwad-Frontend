@@ -12,6 +12,7 @@ import {
   submitOrderCancellation,
   type CancellationDependencies,
   type CancellationState,
+  type FeeRuleAvailability,
 } from "../lib/cancellationModel";
 import {
   cancellationKey,
@@ -101,9 +102,12 @@ export function useTowTruckCancellation(
     isPrivacy404: !!state.isPrivacy404,
     eligibility,
     canCancel: state.phase === "idle" && eligibility.eligible && authorized(),
-    /** `feeInput`: the admin's fee text, required when the order is paid. */
-    cancel: async (feeInput = "") => {
-      if (order) await submitOrderCancellation(deps, order, feeInput);
+    /**
+     * `feeInput`: the admin's fee text for a paid order; empty applies the
+     * status fee rule. `feeRule`: whether that rule is known to exist.
+     */
+    cancel: async (feeInput = "", feeRule: FeeRuleAvailability = "unknown") => {
+      if (order) await submitOrderCancellation(deps, order, feeInput, feeRule);
     },
     reconcile: () => reconcileOrderCancellation(deps, orderId),
     reset: () => deps.set(resetCancellationReview(deps.get())),

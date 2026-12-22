@@ -80,3 +80,19 @@ export function formatTowTruckSyncTime(
     return null;
   }
 }
+
+/**
+ * Payment window end (`paymentExpiresAt`, UTC like `createdAt`). Unpaid tow
+ * orders are cancelled automatically once it passes (backend checks every 30 s).
+ * Returns `null` for a missing or unreadable value.
+ */
+export function paymentDeadline(
+  value: string | null | undefined,
+  now: number,
+): { expiresAt: number; expired: boolean; minutesLeft: number } | null {
+  if (!value || !value.trim()) return null;
+  const expiresAt = Date.parse(asUtcTimestamp(value.trim()));
+  if (!Number.isFinite(expiresAt)) return null;
+  const left = expiresAt - now;
+  return { expiresAt, expired: left <= 0, minutesLeft: Math.max(0, Math.ceil(left / 60_000)) };
+}

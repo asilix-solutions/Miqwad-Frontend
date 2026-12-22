@@ -86,6 +86,36 @@ export function parseCancellationFee(input: string, total: number | null): numbe
   return fee;
 }
 
+/**
+ * Whether the order's status has an active fee rule (cancellation-fee-rules):
+ * "active" / "none" when the rules were read, "unknown" when they could not be
+ * (or do not apply, e.g. a refund retry). Only a known "none" needs a typed fee.
+ */
+export type FeeRuleAvailability = "active" | "none" | "unknown";
+
+export type CancellationFeeChoice =
+  | { valid: true; fee: number | null }
+  | { valid: false; reason: "cancelFeeRange" | "cancelFeeRequired" };
+
+/**
+ * The fee field is optional for a paid order: empty sends no `cancellationFee`
+ * and the backend applies the status rule. Empty is refused only when the
+ * rules were read and the status has no active one (the backend would 400).
+ */
+export function resolveCancellationFee(
+  input: string,
+  total: number | null,
+  rule: FeeRuleAvailability,
+): CancellationFeeChoice {
+  if (!input.trim()) {
+    return rule === "none"
+      ? { valid: false, reason: "cancelFeeRequired" }
+      : { valid: true, fee: null };
+  }
+  const fee = parseCancellationFee(input, total);
+  return fee === null ? { valid: false, reason: "cancelFeeRange" } : { valid: true, fee };
+}
+
 export type CancellationPhase =
   | "idle"
   | "preflight"
@@ -215,12 +245,14 @@ async function observe(d: CancellationDependencies, acknowledged = false): Promi
 }
 
 /**
- * `feeInput` is the admin's text for a paid order (ignored for an unpaid one).
+ * `feeInput` is the admin's text for a paid order (ignored for an unpaid one);
+ * empty lets the status fee rule apply. `feeRule` says whether that rule exists.
  */
 export async function submitOrderCancellation(
   d: CancellationDependencies,
   order: TowTruckOrder,
   feeInput = "",
+  feeRule: FeeRuleAvailability = "unknown",
 ): Promise<void> {
   const key = flightKey(d);
   // Only a new review can authorize a write; rejection requires closing/reviewing again.
@@ -248,8 +280,9 @@ export async function submitOrderCancellation(
   }
   const eligibility = orderCancellationEligibility(order);
   const paid = eligibility.eligible && eligibility.paid;
-  const fee = paid ? parseCancellationFee(feeInput, order.total) : null;
-  if (paid && fee === null) {
+  const choice = paid ? resolveCancellationFee(feeInput, order.total, feeRule) : null;
+  const fee = choice?.valid ? choice.fee : null;
+  if (choice && !choice.valid) {
     // Validation only: nothing was sent, the review stays open for a fix.
     d.set({ phase: "idle", message: "cancelFeeInvalid" });
     return;

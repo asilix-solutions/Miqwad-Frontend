@@ -1393,6 +1393,13 @@ record, then (with owner approval, test dealer only) one PUT.
   404 = none). Trip status 1..8 (6 Accepted, 8 Canceled).
 - Order entity has `cancellationFee` and `paymentExpiresAt`, but Swagger's
   `GET /Orders/{id}` example (OrderSummaryResponseDto) does not list them.
+- 2026-12-22 (backend docs + live Swagger): the paid-cancel fee is OPTIONAL.
+  Without it the status rule applies: `/api/cancellation-fee-rules` (admin only)
+  `GET` list (not paged) → `{id, orderStatus, percentage, isActive, createdAt,
+  updatedAt}`; `PUT /{orderStatus}` `{percentage 0..100 (required), isActive
+  (default true)}`; `DELETE /{orderStatus}`; 404 = no rule. Only statuses 1, 2, 3.
+  Fee = total × percentage / 100, rounded to 2 decimals. No fee and no active
+  rule → 400. Payment window: 60 min (1 min in Development/Testing).
 
 ## 29. Incomes / admin revenues (`/api/Incomes`) — SWAGGER-CHECKED 2026-12-22, NOT LIVE-PROBED
 

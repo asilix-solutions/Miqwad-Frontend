@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, SearchX } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Percent, RefreshCw, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTowTruckDetail, useTowTruckQueue, TOW_PAGE_SIZE } from "../hooks/useTowTruckQueries";
 import { TowTruckQuickPreviewDrawer } from "../components/TowTruckQuickPreviewDrawer";
 import { TowTruckQueueList } from "../components/TowTruckQueueList";
 import { TowTruckCorridorExplorer } from "../components/TowTruckCorridorExplorer";
 import { TowTruckNetworkModal } from "../components/TowTruckNetworkModal";
+import { TowTruckCancellationFeesDialog } from "../components/TowTruckCancellationFeesDialog";
+import { useCanManageFeeRules } from "../hooks/useCancellationFeeRules";
 import { useAvailableRoadsQuery } from "@modules/admin/hooks/useRoadsQueries";
 import { TowTruckQueueFilters } from "../components/TowTruckQueueFilters";
 import { TowTruckQueueStatusTabs } from "../components/TowTruckQueueStatusTabs";
@@ -93,6 +95,8 @@ export function TowTruckOperationsPage() {
   const workspace = resolveTowTruckWorkspace(location.pathname);
   const numericServiceType = workspaceToServiceType(workspace);
   const [referencesOpen, setReferencesOpen] = useState(false);
+  const canManageFeeRules = useCanManageFeeRules();
+  const [feesOpen, setFeesOpen] = useState(false);
 
   useEffect(() => {
     const rawServiceType = params.get("serviceType");
@@ -270,10 +274,27 @@ export function TowTruckOperationsPage() {
   );
   return (
     <div className="tow-workspace tow-queue-page" dir={i18n.dir()}>
-      <header className="tow-ql-heading">
-        <h1>{t("towTruck.wsQTitle")}</h1>
-        <p>{t("towTruck.wsQSubtitle")}</p>
+      <header className="tow-ql-heading flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1>{t("towTruck.wsQTitle")}</h1>
+          <p>{t("towTruck.wsQSubtitle")}</p>
+        </div>
+        {canManageFeeRules && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-1.5"
+            onClick={() => setFeesOpen(true)}
+          >
+            <Percent size={14} aria-hidden="true" />
+            {t("towTruck.feeRulesOpen")}
+          </Button>
+        )}
       </header>
+      {canManageFeeRules && (
+        <TowTruckCancellationFeesDialog open={feesOpen} onOpenChange={setFeesOpen} />
+      )}
 
       <div className="tow-workbench">
         <section ref={queueRef} className="tow-queue-panel" aria-labelledby="tow-queue-heading">

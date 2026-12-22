@@ -335,6 +335,7 @@ export function adaptTowTruck(raw: RawOrder) {
     discount: number(raw.discountAmount),
     total: number(raw.totalPrice),
     cancellationFee: number(raw.cancellationFee),
+    paymentExpiresAt: text(raw.paymentExpiresAt),
     agreedPrice: number(raw.totalPrice),
     duration: text(raw.duration),
     notes: text(raw.notes),
