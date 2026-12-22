@@ -2,47 +2,49 @@
  * Pure helpers for the admin Revenues page: URL state <-> period and wire
  * params. No React, so `scripts/check-admin-revenues.cjs` runs them offline.
  */
-import { SUPPLIER_PAGE_SIZES } from "@modules/dealer-finance/api/suppliersApi";
 import {
   currentMonthRange,
   isApiDate,
   isDateRangeValid,
   toApiDate,
 } from "@modules/dealer-finance/lib/financePeriods";
-import type { IncomesParams, IncomesResult, RevenuePeriod, RevenuesViewState } from "../types";
+import {
+  INCOME_CATEGORY,
+  type IncomeCategory,
+  type IncomesParams,
+  type IncomesResult,
+  type RevenuePeriod,
+  type RevenuesViewState,
+} from "../types";
 
-export const DEFAULT_REVENUES_PAGE_SIZE = 10;
+export const INCOME_CATEGORIES: readonly IncomeCategory[] = Object.values(INCOME_CATEGORY);
 
 interface DayRange {
   from: string | null;
   to: string | null;
 }
 
-function positiveInt(value: string | null): number | null {
-  if (!value || !/^\d+$/.test(value)) return null;
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
 function day(value: string | null): string | null {
   return value && isApiDate(value) ? value : null;
 }
 
+/** Known categories in a fixed order; all of them is the same as no filter. */
+function readCategories(value: string | null): IncomeCategory[] {
+  const asked = new Set((value ?? "").split(","));
+  const known = INCOME_CATEGORIES.filter((category) => asked.has(String(category)));
+  return known.length === INCOME_CATEGORIES.length ? [] : known;
+}
+
 /** Anything invalid in the URL falls back to its default. */
 export function readRevenuesState(params: URLSearchParams): RevenuesViewState {
-  const size = positiveInt(params.get("size"));
   return {
     from: day(params.get("from")),
     to: day(params.get("to")),
-    page: positiveInt(params.get("page")) ?? 1,
-    pageSize:
-      size !== null && (SUPPLIER_PAGE_SIZES as readonly number[]).includes(size)
-        ? size
-        : DEFAULT_REVENUES_PAGE_SIZE,
+    categories: readCategories(params.get("type")),
   };
 }
 
-/** Defaults are dropped from the URL; a new period or page size returns to page 1. */
+/** Defaults are dropped from the URL. */
 export function writeRevenuesState(
   current: URLSearchParams,
   change: Partial<RevenuesViewState>,
@@ -54,31 +56,55 @@ export function writeRevenuesState(
   };
   if ("from" in change) set("from", change.from);
   if ("to" in change) set("to", change.to);
-  if ("pageSize" in change) {
-    set("size", change.pageSize === DEFAULT_REVENUES_PAGE_SIZE ? null : String(change.pageSize));
-  }
-  const resetsPage = "from" in change || "to" in change || "pageSize" in change;
-  if (resetsPage) next.delete("page");
-  else if (change.page !== undefined) set("page", change.page > 1 ? String(change.page) : null);
+  if ("categories" in change) set("type", change.categories?.join(","));
   return next;
 }
 
-/** `thisMonth` ends today; `lastMonth` is the whole previous calendar month. */
+export const REVENUE_PERIODS: readonly RevenuePeriod[] = [
+  "all",
+  "today",
+  "thisMonth",
+  "lastMonth",
+  "thisYear",
+  "custom",
+];
+
+/** `thisMonth` / `thisYear` end today; `lastMonth` is the whole previous calendar month. */
 export function periodRange(period: Exclude<RevenuePeriod, "custom">, now = new Date()): DayRange {
-  if (period === "all") return { from: null, to: null };
-  if (period === "thisMonth") return currentMonthRange(now);
-  return {
-    from: toApiDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-    to: toApiDate(new Date(now.getFullYear(), now.getMonth(), 0)),
-  };
+  switch (period) {
+    case "all":
+      return { from: null, to: null };
+    case "today":
+      return { from: toApiDate(now), to: toApiDate(now) };
+    case "thisMonth":
+      return currentMonthRange(now);
+    case "lastMonth":
+      return {
+        from: toApiDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+        to: toApiDate(new Date(now.getFullYear(), now.getMonth(), 0)),
+      };
+    case "thisYear":
+      return { from: toApiDate(new Date(now.getFullYear(), 0, 1)), to: toApiDate(now) };
+  }
 }
 
-export function periodOf(range: DayRange, now = new Date()): RevenuePeriod {
-  const match = (["all", "thisMonth", "lastMonth"] as const).find((period) => {
+/** The period to highlight: the clicked one while it still fits the dates, else the first match. */
+export function activePeriod(
+  range: DayRange,
+  picked: RevenuePeriod | null,
+  now = new Date(),
+): RevenuePeriod {
+  const fits = (period: RevenuePeriod) => {
+    if (period === "custom") return true;
     const preset = periodRange(period, now);
     return preset.from === range.from && preset.to === range.to;
-  });
-  return match ?? "custom";
+  };
+  if (picked && fits(picked)) return picked;
+  return REVENUE_PERIODS.find(fits) ?? "custom";
+}
+
+export function hasRevenuesFilters(state: RevenuesViewState): boolean {
+  return state.from !== null || state.to !== null || state.categories.length > 0;
 }
 
 /** The first / last millisecond of a local calendar day, as a UTC instant. */
@@ -99,8 +125,7 @@ export function toIncomesParams(state: RevenuesViewState): IncomesParams {
   return {
     fromDate: state.from ? dayBoundary(state.from, "start") : undefined,
     toDate: state.to ? dayBoundary(state.to, "end") : undefined,
-    pageNumber: state.page,
-    pageSize: state.pageSize,
+    categories: state.categories.length ? state.categories : undefined,
   };
 }
 
@@ -114,4 +139,22 @@ export function isPeriodUnconfirmed(
   result: Pick<IncomesResult, "from" | "to">,
 ): boolean {
   return (state.from !== null && !result.from) || (state.to !== null && !result.to);
+}
+
+/** i18n name of a row's category (the row `id`); `null` for one this build does not know. */
+export function incomeCategoryKey(
+  id: number,
+): "sales" | "subscriptions" | "services" | "other" | null {
+  switch (id) {
+    case INCOME_CATEGORY.Sales:
+      return "sales";
+    case INCOME_CATEGORY.Subscriptions:
+      return "subscriptions";
+    case INCOME_CATEGORY.Services:
+      return "services";
+    case INCOME_CATEGORY.Other:
+      return "other";
+    default:
+      return null;
+  }
 }
