@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from "react-i18next";
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, ClipboardCheck, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DealerWizard } from "./useDealerWizard";
 
@@ -60,7 +60,12 @@ export function DealerWizardErrorSummary({
   );
 }
 
-/** Back / Next (or Submit on the review step), plus "back to review" once reached. */
+/**
+ * Back / Next (or Submit on the review step). Once the review has been
+ * reached, a step opened to fix something leads with a prominent "Save and
+ * return to review" (the form's submit), with Back / Next as secondary
+ * actions underneath.
+ */
 export function DealerWizardActions({
   wizard,
   submitLabel,
@@ -73,38 +78,59 @@ export function DealerWizardActions({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const { step, isReview, isSubmitting } = wizard;
+  const { step, steps, isReview, isSubmitting, reviewReached } = wizard;
+
+  const backButton = step > 0 && (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={wizard.back}
+      disabled={isSubmitting}
+      className="flex-1"
+    >
+      <ArrowRight size={16} className="ltr:rotate-180" aria-hidden />
+      {t(`${K}.back`)}
+    </Button>
+  );
+
+  if (reviewReached && !isReview) {
+    // On the last step before the review, "Next" and "return to review" are the same.
+    const showNextStep = step < steps.length - 2;
+    return (
+      <div className={className}>
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          <ClipboardCheck size={18} aria-hidden />
+          {t(`${K}.backToReview`)}
+        </Button>
+        <div className="mt-[var(--space-3)] flex items-center gap-[var(--space-3)]">
+          {backButton}
+          {showNextStep && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void wizard.nextStep()}
+              disabled={isSubmitting}
+              className="flex-1"
+            >
+              {t(`${K}.next`)}
+              <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden />
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={className}>
       <div className="flex items-center gap-[var(--space-3)]">
-        {step > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={wizard.back}
-            disabled={isSubmitting}
-            className="flex-1"
-          >
-            <ArrowRight size={16} className="ltr:rotate-180" aria-hidden />
-            {t(`${K}.back`)}
-          </Button>
-        )}
+        {backButton}
         <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className="flex-[2]">
           {isSubmitting && <Loader2 size={18} className="animate-spin" aria-hidden />}
           {isReview ? (isSubmitting ? submittingLabel : submitLabel) : t(`${K}.next`)}
           {!isReview && <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden />}
         </Button>
       </div>
-
-      {wizard.reviewReached && !isReview && (
-        <button
-          type="button"
-          onClick={() => void wizard.backToReview()}
-          className="txt-caption font-main mt-[var(--space-3)] w-full text-center font-[var(--fw-ibm-semibold)] text-[var(--color-brand-orange)] hover:underline"
-        >
-          {t(`${K}.backToReview`)}
-        </button>
-      )}
     </div>
   );
 }

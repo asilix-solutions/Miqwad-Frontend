@@ -18,6 +18,15 @@
  *  - A server error (400/409) on a field stays until the user edits that
  *    field: client rules alone can't prove "already registered" or a bank
  *    rejection wrong, so Next won't silently clear it.
+ *  - Values the server rejected as already used (409 on email, phone,
+ *    commercial register, VAT number, company name) are remembered for the
+ *    session: typing one of them again shows the conflict at once, on its
+ *    step, instead of after another full submit. This is the frontend-only
+ *    duplicate check until the backend offers an availability endpoint.
+ *
+ * Once the review step has been reached, the primary action of every other
+ * step is "Save and return to review" (`next` does that); `nextStep` still
+ * moves one step forward for users who want to walk through the steps.
  *
  * Forward moves always go through Next / "Back to review", which validate
  * the current step; the stepper only jumps back.
@@ -44,6 +53,21 @@ import { resolveDealerServerError } from "./dealerServerErrors";
  * Fields whose validity depends on another field: when the key changes, the
  * listed fields are re-checked too (if the user already interacted with them).
  */
+/** Fields whose 409 conflict means "this value is already registered". */
+const UNIQUE_FIELDS: readonly DealerFieldName[] = [
+  "email",
+  "phone",
+  "commercialRegister",
+  "vatNumber",
+  "companyName",
+];
+
+/** Comparison key for a unique value (emails are case-insensitive). */
+function uniqueValueKey(field: DealerFieldName, value: unknown): string {
+  const text = typeof value === "string" ? value.trim() : "";
+  return field === "email" ? text.toLowerCase() : text;
+}
+
 const DEPENDENT_FIELDS: Partial<Record<DealerFieldName, readonly DealerFieldName[]>> = {
   password: ["confirmPassword"],
   taxRegistrationStatus: ["vatNumber"],
@@ -83,6 +107,8 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
   const serverFieldErrorsRef = useRef(
     new Map<DealerFieldName, { message: string; value: unknown }>(),
   );
+  // Values the server answered 409 for, per field: value key → message.
+  const takenValuesRef = useRef(new Map<DealerFieldName, Map<string, string>>());
 
   const resolver = useCallback<Resolver<DealerRegisterFormValues>>(
     async (values, _context, options) => {
@@ -95,6 +121,12 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
         }
       }
       const stepFields = steps[stepRef.current].fields;
+      for (const [field, taken] of takenValuesRef.current) {
+        const message = taken.get(uniqueValueKey(field, values[field]));
+        if (!flat[field] && message && stepFields.includes(field)) {
+          flat[field] = { type: "server", message };
+        }
+      }
       for (const [field, serverError] of serverFieldErrorsRef.current) {
         if (!flat[field] && stepFields.includes(field) && values[field] === serverError.value) {
           flat[field] = { type: "server", message: serverError.message };
@@ -185,7 +217,8 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
     [form, goTo, step, steps, focusField],
   );
 
-  const next = useCallback(async () => {
+  /** Validates the current step, then moves one step forward. */
+  const nextStep = useCallback(async () => {
     if (await validateStep(step)) goTo(Math.min(step + 1, reviewIndex));
   }, [goTo, step, validateStep, reviewIndex]);
 
@@ -196,6 +229,15 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
   const backToReview = useCallback(async () => {
     if (await validateStep(step)) goTo(reviewIndex);
   }, [goTo, step, validateStep, reviewIndex]);
+
+  /**
+   * Primary forward action of a non-review step (the form's submit / Enter):
+   * back to the review once it has been reached, else the next step.
+   */
+  const next = useCallback(
+    () => (reviewReached ? backToReview() : nextStep()),
+    [reviewReached, backToReview, nextStep],
+  );
 
   /** Only earlier steps, or any step once the review has been reached. */
   const jumpTo = useCallback(
@@ -239,7 +281,13 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
       });
       goTo(resolution.targetStep);
       for (const { field, message } of resolution.fieldErrors) {
-        serverFieldErrorsRef.current.set(field, { message, value: form.getValues(field) });
+        const value = form.getValues(field);
+        serverFieldErrorsRef.current.set(field, { message, value });
+        if (resolution.status === 409 && UNIQUE_FIELDS.includes(field)) {
+          const taken = takenValuesRef.current.get(field) ?? new Map<string, string>();
+          taken.set(uniqueValueKey(field, value), message);
+          takenValuesRef.current.set(field, taken);
+        }
         form.setError(field, { type: "server", message });
       }
       if (resolution.fieldErrors.length > 0) {
@@ -263,6 +311,7 @@ export function useDealerWizard({ steps, schemas, onSubmit }: UseDealerWizardOpt
     serverError,
     isSubmitting,
     next,
+    nextStep,
     back,
     backToReview,
     jumpTo,
