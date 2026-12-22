@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, Link } from "react-router-dom";
+import { useLocation, useParams, Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { isAxiosError } from "axios";
 import { Button } from "@/components/ui/button";
@@ -32,10 +32,12 @@ export function AdminInvoiceDetailPage() {
   const { id = "" } = useParams<{ id: string }>();
   const q = useInvoice(id);
   const invoice = q.data;
+  // The register passes its query string so "back" returns to the same tab and page.
+  const { state } = useLocation() as { state: { registerSearch?: string } | null };
   const BackArrow = i18n.dir() === "rtl" ? ArrowRight : ArrowLeft;
   const backLink = (
     <Button asChild variant="ghost" size="sm">
-      <Link to="/admin/invoices">
+      <Link to={{ pathname: "/admin/invoices", search: state?.registerSearch }}>
         <BackArrow aria-hidden />
         {t("invoices.backToList")}
       </Link>

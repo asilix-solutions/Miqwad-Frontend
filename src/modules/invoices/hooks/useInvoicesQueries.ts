@@ -2,20 +2,23 @@
  * @file useInvoicesQueries.ts
  * @description Invoice server state; no mutations or duplicate client store.
  */
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { retryTransient } from "@modules/dealer-finance/hooks/useSuppliersQueries";
+import { fetchAdminInvoiceRegister } from "../api/adminInvoiceRegister";
 import { invoicesApi } from "../api/invoicesApi";
-import type { InvoicesListParams } from "../types";
 
 export const invoiceKeys = {
   all: ["invoices"] as const,
-  list: (params: InvoicesListParams = {}) => [...invoiceKeys.all, "list", params] as const,
+  adminRegister: () => [...invoiceKeys.all, "admin-register"] as const,
   detail: (id: string) => [...invoiceKeys.all, "detail", id] as const,
 };
-export function useInvoicesList(params: InvoicesListParams = {}) {
+/** The whole register plus the dealers; tabs, filters and paging never refetch. */
+export function useAdminInvoiceRegister() {
   return useQuery({
-    queryKey: invoiceKeys.list(params),
-    queryFn: () => invoicesApi.list(params),
-    placeholderData: keepPreviousData,
+    queryKey: invoiceKeys.adminRegister(),
+    queryFn: ({ signal }) => fetchAdminInvoiceRegister(signal),
+    staleTime: 60_000,
+    retry: retryTransient,
   });
 }
 export function useInvoice(id: string) {

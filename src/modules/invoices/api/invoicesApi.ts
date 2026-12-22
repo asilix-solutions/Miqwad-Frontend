@@ -29,7 +29,10 @@ function positiveInteger(value: number | undefined, fallback: number): number {
   return value !== undefined && Number.isFinite(value) ? Math.max(1, Math.floor(value)) : fallback;
 }
 export const invoicesApi = {
-  list: async (params: InvoicesListParams = {}): Promise<PaginatedResponse<Invoice>> => {
+  list: async (
+    params: InvoicesListParams = {},
+    signal?: AbortSignal,
+  ): Promise<PaginatedResponse<Invoice>> => {
     const { data } = await apiClient.get<InvoiceEnvelope<RawPage>>("/Invoices", {
       params: {
         PageNumber: positiveInteger(params.pageNumber, 1),
@@ -37,6 +40,7 @@ export const invoicesApi = {
         SortBy: params.sortBy,
         SortDescending: params.sortBy ? params.sortDescending : undefined,
       },
+      signal,
     });
     const page = unwrap(data);
     // A malformed success must not masquerade as an empty invoice register.

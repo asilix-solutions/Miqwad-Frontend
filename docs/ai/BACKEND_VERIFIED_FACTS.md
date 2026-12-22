@@ -623,6 +623,13 @@ FilterValue, DateFilterBy, FromDate, and ToDate. Accepted filter field/value
 semantics still need live confirmation before exposing filters. POST exists,
 but no POST probe or invoice mutation is authorized for this migration.
 
+**From the backend docs (2026-12-22, not live-probed):** `invoiceType` 1 =
+Simplified, 2 = Standard. Miqwad is the seller on customer orders, tow orders and
+subscriptions. The dealer is the seller on self-billed invoices
+(`isSelfBilled: true`, one per dealer per paid order, only when both sides are
+VAT-registered) and on standalone admin invoices. Admin sees all, newest first. No
+seller, role or self-billed filter is documented.
+
 **Re-verification trigger:** Changes to invoice DTOs, type semantics, QR encoding,
 currency/timezone rules, filtering/sorting, or financial calculations. The API
 does not provide a currency field; SAR remains the established frontend convention.
