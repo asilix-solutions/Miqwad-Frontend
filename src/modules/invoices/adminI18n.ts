@@ -12,7 +12,13 @@ export const adminInvoicesAr = {
   },
   dealer: "التاجر",
   allDealers: "كل التجار",
-  dealerOption: "{{name}} ({{count}})",
+  searchDealer: "ابحث باسم التاجر",
+  noDealerMatch: "لا يوجد تاجر بهذا الاسم",
+  allBuyers: "كل العملاء / المشترين",
+  searchBuyer: "ابحث باسم العميل",
+  noBuyerMatch: "لا يوجد عميل بهذا الاسم",
+  unnamedBuyer: "عميل #{{id}}",
+  invoiceCount: "عدد الفواتير: {{count}}",
   provider: "مقدم الخدمة",
   noProvider: "—",
   empty: {
@@ -29,6 +35,10 @@ export const adminInvoicesAr = {
       title: "لا توجد فواتير لهذا التاجر",
       description: "اختر تاجرًا آخر أو اعرض فواتير كل التجار.",
     },
+    buyer: {
+      title: "لا توجد فواتير عامة لهذا العميل",
+      description: "اختر عميلًا آخر أو اعرض فواتير كل العملاء.",
+    },
   },
   truncated: "تُعرض أحدث {{shown}} فاتورة من أصل {{total}}، والأقدم غير مشمولة في القسمين.",
 };
@@ -42,7 +52,13 @@ export const adminInvoicesEn: typeof adminInvoicesAr = {
   },
   dealer: "Dealer",
   allDealers: "All dealers",
-  dealerOption: "{{name}} ({{count}})",
+  searchDealer: "Search by dealer name",
+  noDealerMatch: "No dealer with this name",
+  allBuyers: "All customers / buyers",
+  searchBuyer: "Search by customer name",
+  noBuyerMatch: "No customer with this name",
+  unnamedBuyer: "Customer #{{id}}",
+  invoiceCount: "Invoices: {{count}}",
   provider: "Service provider",
   noProvider: "—",
   empty: {
@@ -58,6 +74,10 @@ export const adminInvoicesEn: typeof adminInvoicesAr = {
     dealer: {
       title: "No invoices for this dealer",
       description: "Pick another dealer or show all dealers.",
+    },
+    buyer: {
+      title: "No general invoices for this customer",
+      description: "Pick another customer or show all customers.",
     },
   },
   truncated:

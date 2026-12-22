@@ -627,8 +627,14 @@ but no POST probe or invoice mutation is authorized for this migration.
 Simplified, 2 = Standard. Miqwad is the seller on customer orders, tow orders and
 subscriptions. The dealer is the seller on self-billed invoices
 (`isSelfBilled: true`, one per dealer per paid order, only when both sides are
-VAT-registered) and on standalone admin invoices. Admin sees all, newest first. No
-seller, role or self-billed filter is documented.
+VAT-registered) and on standalone admin invoices. Admin sees all, newest first.
+
+**List filters (read-only GETs on the test API with an admin account, 2026-12-22):**
+`FilterBy=sellerId`, `buyerId` (both exact id match) and `isSelfBilled`
+(`true`/`false`) return 200 with only matching rows; an unsupported field returns
+400. `isSelfBilled=false` still includes standalone dealer invoices. The docs page
+does not list these filters. Untested: a filter together with page 2+, sorting or
+dates. No filter covers "any dealer" or a seller role.
 
 **Re-verification trigger:** Changes to invoice DTOs, type semantics, QR encoding,
 currency/timezone rules, filtering/sorting, or financial calculations. The API
