@@ -58,6 +58,22 @@
   payment refund) are not web work.
 - Not verified live (needs a test order + owner approval for writes) or in a browser.
 
+## Current work — Admin Revenues on `/api/Incomes`, 2026-12-22
+
+- `/admin/revenues` called `/admin/revenues`, which the backend never had, so
+  production showed "coming soon". It now reads `GET /api/Incomes`
+  (BACKEND_VERIFIED_FACTS §29) and is `LIVE` in `featureCapabilities.ts`.
+- UI: period (all / this month / last month / custom), the server's three totals
+  (net profit, amount, discount), and a paged table (cards on phones). State lives
+  in the URL. The old commissions / subscriptions tabs and the provider column were
+  removed: the API has no such fields. Code: `src/modules/revenues/`.
+- If the response does not echo the requested period, the page shows a warning.
+- The dashboard's `monthlyRevenue` card is still mock-only; not touched.
+- Checks: `check-admin-revenues.cjs` (11); Playwright with mocked responses.
+- Not verified live (needs an admin token): real rows, that `DateFilterBy=createdAt`
+  is accepted, and that totals cover every page. Open: names of `IncomeCategory`
+  1..4, needed for a type filter.
+
 ## Current work — Commercial rate: `data: null` instead of 404, 2026-12-21
 
 - Backend change: `GET /api/CommercialRates/dealer/{id}` returns 200 with

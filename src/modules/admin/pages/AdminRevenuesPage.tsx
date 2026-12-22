@@ -1,165 +1,185 @@
-import { useMemo, useState } from "react";
+/**
+ * Admin "الإيرادات" (Revenues, `/admin/revenues`). Read-only view of
+ * `GET /api/Incomes`: the server's totals for a period and the rows behind
+ * them. Period, page and page size live in the URL.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Wallet, CreditCard, TrendingUp } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { AlertTriangle, SearchX, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@shared/components/feedback/EmptyState";
+import { ProviderTabs } from "@shared/provider-ui";
+import { AppError } from "@shared/types/api";
+import { cn } from "@shared/lib/utils";
+import { FinanceErrorPanel } from "@modules/dealer-finance/components/FinanceErrorPanel";
+import { FinanceFiltersBar } from "@modules/dealer-finance/components/FinanceFiltersBar";
+import { SuppliersPagination } from "@modules/dealer-finance/components/SuppliersPagination";
+import { formatFinanceUtcDate } from "@modules/dealer-finance/lib/financeFormat";
+import { RevenuesList } from "@modules/revenues/components/RevenuesList";
+import { RevenuesSummary } from "@modules/revenues/components/RevenuesSummary";
+import { useIncomesQuery } from "@modules/revenues/hooks/useIncomesQuery";
+import {
+  isPeriodUnconfirmed,
+  isRevenuesPeriodValid,
+  periodOf,
+  periodRange,
+  readRevenuesState,
+  toIncomesParams,
+  writeRevenuesState,
+} from "@modules/revenues/lib/revenuesView";
+import type { RevenuePeriod, RevenuesViewState } from "@modules/revenues/types";
 
-import { useRevenuesQuery } from "@modules/admin/hooks/useAdminQueries";
-import { StatCard } from "@modules/admin/components/dashboard/StatCard";
-import { DataTable, type DataTableColumn } from "@modules/admin/components/shared/DataTable";
-import { formatCurrency } from "@shared/lib/formatCurrency";
-
-type RevenueTab = "commissions" | "subscriptions";
+const PERIODS: readonly RevenuePeriod[] = ["all", "thisMonth", "lastMonth", "custom"];
 
 export function AdminRevenuesPage() {
   const { t, i18n } = useTranslation();
-  const [activeTab, setActiveTab] = useState<RevenueTab>("commissions");
-  
-  const { data, isLoading, isError } = useRevenuesQuery();
-  
-  // Compute totals safely
-  const totalMonthly = data?.totalMonthly ?? 0;
-  const commissionTotal = data?.commissionTotal ?? 0;
-  const subscriptionTotal = data?.subscriptionTotal ?? 0;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const state = useMemo(() => readRevenuesState(searchParams), [searchParams]);
+  // "Custom" is chosen before any date is; until then the URL still says another period.
+  const [customOpen, setCustomOpen] = useState(false);
+  const period = customOpen ? "custom" : periodOf(state);
+  const periodValid = isRevenuesPeriodValid(state);
 
-  // Tabs structure
-  const TABS: { key: RevenueTab; labelI18n: string }[] = [
-    { key: "commissions", labelI18n: "superAdmin.revenues.tabs.commissions" },
-    { key: "subscriptions", labelI18n: "superAdmin.revenues.tabs.subscriptions" },
-  ];
+  const query = useIncomesQuery(toIncomesParams(state), periodValid);
+  const data = periodValid ? query.data : undefined;
+  const rows = data?.page.items ?? [];
+  const loading = periodValid && query.isPending;
+  const stale = query.isPlaceholderData;
+  const forbidden = query.error instanceof AppError && query.error.status === 403;
 
-  // Columns for Commissions
-  const commissionColumns: DataTableColumn<any>[] = useMemo(() => [
-    {
-      key: "providerName",
-      header: t("superAdmin.revenues.columns.provider"),
-      render: (row) => (
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-[var(--color-ink-body)]">{row.providerName}</span>
-          <span className="px-2 py-0.5 rounded-full bg-[var(--color-surface-2)] text-[var(--color-ink-secondary)] text-[10px] font-medium whitespace-nowrap border border-[var(--color-divider)]">
-            {t(`superAdmin.providers.types.${row.providerType || "dealer"}`)}
-          </span>
-        </div>
-      )
-    },
-    {
-      key: "detail",
-      header: t("superAdmin.revenues.columns.detail"),
-      render: (row) => <span className="text-[var(--color-ink-body)]">{row.detail}</span>
-    },
-    {
-      key: "amount",
-      header: t("superAdmin.revenues.columns.amount"),
-      render: (row) => (
-        <span className="text-[var(--color-ink-body)] font-medium tabular-nums">
-          {formatCurrency(row.amount, i18n.language)}
-        </span>
-      )
-    }
-  ], [t, i18n.language]);
-
-  // Columns for Subscriptions
-  const subscriptionColumns: DataTableColumn<any>[] = useMemo(() => [
-    {
-      key: "providerName",
-      header: t("superAdmin.revenues.columns.provider"),
-      render: (row) => (
-        <div className="flex items-center gap-2">
-          <span className="font-medium text-[var(--color-ink-body)]">{row.providerName}</span>
-          <span className="px-2 py-0.5 rounded-full bg-[var(--color-surface-2)] text-[var(--color-ink-secondary)] text-[10px] font-medium whitespace-nowrap border border-[var(--color-divider)]">
-            {t(`superAdmin.providers.types.${row.providerType || "workshop"}`)}
-          </span>
-        </div>
-      )
-    },
-    {
-      key: "detail",
-      header: t("superAdmin.revenues.columns.detail"),
-      render: (row) => <span className="text-[var(--color-ink-body)]">{row.detail}</span>
-    },
-    {
-      key: "amount",
-      header: t("superAdmin.revenues.columns.amount"),
-      render: (row) => (
-        <span className="text-[var(--color-ink-body)] font-medium tabular-nums">
-          {formatCurrency(row.amount, i18n.language)}
-        </span>
-      )
-    }
-  ], [t, i18n.language]);
-
-  const records = data?.records ?? [];
-  const filteredRows = records.filter((r: any) => 
-    activeTab === "commissions" ? r.source === "commission" : r.source === "subscription"
+  const update = useCallback(
+    (change: Partial<RevenuesViewState>, options?: { replace?: boolean }) =>
+      setSearchParams((current) => writeRevenuesState(current, change), options),
+    [setSearchParams],
   );
+  const pickPeriod = (next: RevenuePeriod) => {
+    setCustomOpen(next === "custom");
+    if (next !== "custom") update(periodRange(next));
+  };
+
+  // A shared link past the last page lands on the last page.
+  useEffect(() => {
+    if (!data || stale) return;
+    const lastPage = Math.max(1, data.page.totalPages);
+    if (state.page > lastPage) update({ page: lastPage }, { replace: true });
+  }, [data, stale, state.page, update]);
+
+  const day = (value: string) => formatFinanceUtcDate(value, i18n.language);
+  const periodText =
+    state.from && state.to
+      ? t("superAdmin.revenues.period.range", { from: day(state.from), to: day(state.to) })
+      : state.from
+        ? t("superAdmin.revenues.period.since", { from: day(state.from) })
+        : state.to
+          ? t("superAdmin.revenues.period.until", { to: day(state.to) })
+          : t("superAdmin.revenues.period.allTime");
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-bold text-[var(--color-ink-body)]">
-          {t("superAdmin.revenues.title")}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-muted)]">
-          {t("superAdmin.revenues.subtitle")}
-        </p>
-      </header>
-      
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          title={t("superAdmin.revenues.summary.total")}
-          value={isLoading ? 0 : formatCurrency(totalMonthly, i18n.language)}
-          icon={Wallet}
-          tone="brand"
-          isLoading={isLoading}
-        />
-        <StatCard
-          title={t("superAdmin.revenues.summary.commissions")}
-          value={isLoading ? 0 : formatCurrency(commissionTotal, i18n.language)}
-          icon={TrendingUp}
-          tone="success"
-          isLoading={isLoading}
-        />
-        <StatCard
-          title={t("superAdmin.revenues.summary.subscriptions")}
-          value={isLoading ? 0 : formatCurrency(subscriptionTotal, i18n.language)}
-          icon={CreditCard}
-          tone="neutral"
-          isLoading={isLoading}
-        />
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex gap-2 bg-transparent overflow-x-auto">
-          {TABS.map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={[
-                  "flex items-center justify-center gap-1.5",
-                  "text-[14px] py-2 px-4 rounded-full border border-transparent",
-                  "cursor-pointer transition-colors duration-150 whitespace-nowrap",
-                  isActive
-                    ? "bg-[var(--color-brand-orange)] text-white font-semibold"
-                    : "bg-transparent text-[var(--color-muted)] font-medium hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink-body)]",
-                ].join(" ")}
-              >
-                {t(tab.labelI18n)}
-              </button>
-            );
-          })}
+    <div className="min-w-0 space-y-5">
+      <header className="flex items-start gap-3">
+        <TrendingUp aria-hidden className="mt-1 size-6 shrink-0 text-[var(--color-brand-blue)]" />
+        <div>
+          <h1 className="text-xl font-bold">{t("superAdmin.revenues.title")}</h1>
+          <p className="mt-1 text-sm text-[var(--color-muted)]">
+            {t("superAdmin.revenues.subtitle")}
+          </p>
         </div>
+      </header>
 
-        <DataTable<any>
-          columns={activeTab === "commissions" ? commissionColumns : subscriptionColumns}
-          rows={filteredRows}
-          isLoading={isLoading}
-          isError={isError}
-          emptyText={t("superAdmin.revenues.empty")}
-          errorText={t("superAdmin.revenues.error")}
-          getRowKey={(row) => row.id?.toString() || Math.random().toString()}
+      <nav aria-label={t("superAdmin.revenues.period.label")}>
+        <ProviderTabs
+          tabs={PERIODS.map((value) => ({
+            value,
+            label: t(`superAdmin.revenues.period.${value}`),
+          }))}
+          value={period}
+          onChange={(next) => pickPeriod(next as RevenuePeriod)}
         />
-      </div>
+      </nav>
+
+      {period === "custom" && (
+        <FinanceFiltersBar
+          showStatus={false}
+          value={{ from: state.from ?? undefined, to: state.to ?? undefined }}
+          onChange={(next) => update({ from: next.from ?? null, to: next.to ?? null })}
+          onReset={() => update(periodRange("all"))}
+        />
+      )}
+
+      {!periodValid ? null : query.isError && !data ? (
+        <FinanceErrorPanel
+          error={query.error}
+          onRetry={forbidden ? undefined : () => void query.refetch()}
+        />
+      ) : (
+        <div
+          aria-busy={query.isFetching}
+          className={cn("space-y-5 transition-opacity", stale && "opacity-60")}
+        >
+          <div className="space-y-2">
+            <RevenuesSummary result={data} loading={loading} />
+            <p className="text-xs text-[var(--color-muted)]">{periodText}</p>
+          </div>
+
+          {data && !stale && isPeriodUnconfirmed(state, data) && (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-500)]/40 bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-ink-body)]"
+            >
+              <AlertTriangle
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-[var(--color-warning-500)]"
+              />
+              {t("superAdmin.revenues.period.unconfirmed")}
+            </p>
+          )}
+
+          {data && data.page.totalCount === 0 ? (
+            state.from || state.to ? (
+              <EmptyState
+                icon={<SearchX className="text-ink-500 h-6 w-6" aria-hidden />}
+                title={t("superAdmin.revenues.empty.periodTitle")}
+                description={t("superAdmin.revenues.empty.periodHint")}
+                action={
+                  <Button type="button" variant="outline" onClick={() => pickPeriod("all")}>
+                    {t("superAdmin.revenues.empty.showAll")}
+                  </Button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<TrendingUp className="text-ink-500 h-6 w-6" aria-hidden />}
+                title={t("superAdmin.revenues.empty.title")}
+                description={t("superAdmin.revenues.empty.hint")}
+              />
+            )
+          ) : (
+            <section aria-label={t("superAdmin.revenues.caption")} className="space-y-4">
+              <RevenuesList
+                rows={rows}
+                loading={loading}
+                skeletonRows={Math.min(state.pageSize, 8)}
+              />
+              {data && (
+                <SuppliersPagination
+                  page={data.page.pageNumber}
+                  pageSize={state.pageSize}
+                  totalPages={data.page.totalPages}
+                  totalCount={data.page.totalCount}
+                  itemsOnPage={rows.length}
+                  busy={query.isFetching}
+                  onPage={(page) => {
+                    update({ page });
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  onPageSize={(pageSize) => update({ pageSize })}
+                />
+              )}
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 }
