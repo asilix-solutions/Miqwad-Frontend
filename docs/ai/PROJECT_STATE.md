@@ -3,6 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Redirect to login after signup, 2026-12-22
+
+- Cause: signup ended on the email-OTP step, which called
+  `/api/auth/verify-email-otp`; the backend removed it (404), so nobody reached
+  `/login`. Now uses `/auth/register/dealer/verify` (BACKEND_VERIFIED_FACTS §2.4).
+- Dealer: wizard → OTP → `/login` with the email prefilled. Resend works (60 s
+  cooldown) and the OTP step has a link to sign in.
+- Workshop/scrap: straight to `/login` with the email prefilled (no OTP step).
+- `/login`: an "email is not verified" rejection opens the same OTP step. It
+  matches the English message text only (`isEmailNotVerifiedError`).
+- Checks: `check-dealer-registration.cjs`; Playwright with mocked responses for
+  all three types. Not verified live: a real signup (needs a POST), and whether
+  workshop/scrap accounts can sign in without verification.
+
 ## Current work — Finance filters: plural `Statuses` / `Types`, 2026-12-21
 
 - Backend list-filter update (2026-12-14): finance endpoints renamed `status` →

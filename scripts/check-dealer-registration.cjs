@@ -8,7 +8,8 @@
  * VAT, input normalizers (IBAN, phone, Arabic digits), composed national
  * address, wire body (vatNumber only when Registered, identityNumber
  * spelling, normalized IBAN/phone), explicit role 3/4 and no Dealer on the
- * generic endpoint, and server-error → field/step routing.
+ * generic endpoint, email OTP verify/resend paths, and server-error →
+ * field/step routing.
  */
 const fs = require("node:fs");
 const path = require("node:path");
@@ -257,6 +258,16 @@ async function main() {
     assert.equal(calls[0].url, "/auth/register");
     assert.equal(calls[0].body.role, role, `${providerType} sends role ${role}`);
   }
+
+  // ── Email OTP: dealer verify/resend paths (old /auth/verify-email-otp is 404) ──
+  calls.length = 0;
+  await authApi.verifyEmailOtp({ email: "d@example.com", otp: "123456" });
+  await authApi.resendEmailOtp({ email: "d@example.com" });
+  assert.deepEqual(calls, [
+    { url: "/auth/register/dealer/verify", body: { email: "d@example.com", otp: "123456" } },
+    { url: "/auth/register/dealer/resend-otp", body: { email: "d@example.com" } },
+  ]);
+
   const configs = load("src/modules/auth/register/config/index.ts");
   assert.deepEqual(Object.keys(configs.providerRegisterConfigs).sort(), ["scrap", "workshop"]);
 
