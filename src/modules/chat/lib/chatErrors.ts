@@ -7,6 +7,7 @@
  * lookup itself, callers pass the key to `t()`.
  */
 
+import { AppError } from "@shared/types/api";
 import type { ChatHubErrorCode } from "../types";
 
 const CODE_PATTERNS: ReadonlyArray<readonly [RegExp, ChatHubErrorCode]> = [
@@ -33,6 +34,16 @@ const I18N_KEY_BY_CODE: Record<ChatHubErrorCode, string> = {
   NotAuthenticated: "chat.errors.notAuthenticated",
   Generic: "chat.errors.generic",
 };
+
+/**
+ * The backend's own localized reason for a definite 4xx rejection (blocked, no paid
+ * subscription, ...). Axios' technical fallback text is never shown.
+ */
+export function serverRejectionReason(error: unknown): string | undefined {
+  if (!(error instanceof AppError) || !error.status) return undefined;
+  if (error.status < 400 || error.status >= 500 || error.status === 408) return undefined;
+  return error.message.startsWith("Request failed") ? undefined : error.message;
+}
 
 export function chatHubErrorI18nKey(error: unknown): string {
   return I18N_KEY_BY_CODE[resolveChatHubErrorCode(error)];

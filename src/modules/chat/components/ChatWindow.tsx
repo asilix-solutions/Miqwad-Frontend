@@ -12,8 +12,14 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowLeft, MessageSquare } from "lucide-react";
-import { ProviderEmptyState } from "@shared/provider-ui";
+import { ArrowDown, ArrowLeft, Ban, EllipsisVertical, MessageSquare, Undo2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ProviderEmptyState, ProviderStatusPill } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
 import { ChatConnectionBanner } from "./ChatConnectionBanner";
 import { DaySeparator } from "./DaySeparator";
@@ -29,6 +35,8 @@ export interface ChatWindowProps {
   composer: ReactNode;
   onEdit: (id: number, text: string) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
+  /** Omitted when there is no saved conversation to act on. */
+  blockMenu?: { isBlockedByMe: boolean; disabled: boolean; onToggle: () => void };
   /** Shown on mobile only; returns to the conversation list. */
   onBack?: () => void;
 }
@@ -44,9 +52,10 @@ export function ChatWindow({
   composer,
   onEdit,
   onDelete,
+  blockMenu,
   onBack,
 }: ChatWindowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
@@ -153,6 +162,39 @@ export function ChatWindow({
         <span className="min-w-0 truncate text-sm font-semibold text-[var(--color-ink-body)]">
           {peer.peerName || t("chat.media.unknownPeer")}
         </span>
+        {blockMenu && (
+          <>
+            {blockMenu.isBlockedByMe && (
+              <ProviderStatusPill
+                tone="danger"
+                label={t("chat.block.badge")}
+                className="shrink-0"
+              />
+            )}
+            <DropdownMenu dir={i18n.dir()}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("chat.block.menu")}
+                  className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-ink-body)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--color-brand-orange)]"
+                >
+                  <EllipsisVertical className="h-4 w-4" aria-hidden />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" collisionPadding={8}>
+                <DropdownMenuItem
+                  className="min-h-11"
+                  variant={blockMenu.isBlockedByMe ? "default" : "destructive"}
+                  disabled={blockMenu.disabled}
+                  onSelect={blockMenu.onToggle}
+                >
+                  {blockMenu.isBlockedByMe ? <Undo2 aria-hidden /> : <Ban aria-hidden />}
+                  {t(blockMenu.isBlockedByMe ? "chat.block.unblock" : "chat.block.block")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
 
       <div className="shrink-0">

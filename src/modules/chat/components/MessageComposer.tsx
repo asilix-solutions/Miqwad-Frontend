@@ -350,6 +350,7 @@ export function MessageComposer({
       {draft.error && (
         <p role="alert" className="text-xs text-[var(--color-danger-500)]">
           {t(draft.error)}
+          {draft.errorDetail && <span className="block">{draft.errorDetail}</span>}
         </p>
       )}
       {draft.uncertain && (

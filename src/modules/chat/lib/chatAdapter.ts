@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { AppError } from "@shared/types/api";
-import type { ChatMessage, Conversation, ConversationDetail, ConversationPage } from "../types";
+import type {
+  BlockedUser,
+  ChatMessage,
+  Conversation,
+  ConversationDetail,
+  ConversationPage,
+} from "../types";
 
 const id = z.number().int().positive().refine(Number.isSafeInteger);
 export const attachmentSchema = z.object({
@@ -28,6 +34,20 @@ const conversationSchema = z.object({
   receiverId: id,
   receiverName: z.string().nullable(),
   phoneNumber: z.string().nullable(),
+  // Tolerate its absence: a server without the flag must not break the whole chat.
+  isBlocked: z.boolean().nullish(),
+});
+const blockedUserPageSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        blockedUserId: id,
+        blockedUserName: z.string().nullish(),
+        blockedAt: z.string(),
+      }),
+    )
+    .nullable(),
+  totalPages: z.number().int().nonnegative(),
 });
 const summarySchema = conversationSchema.extend({
   lastMessage: z.string().nullable(),
@@ -64,6 +84,18 @@ function mapConversation(raw: z.infer<typeof conversationSchema>): Conversation 
     peerName: raw.receiverName ?? "",
     peerPhone: raw.phoneNumber ?? undefined,
     unreadCount: 0,
+    isBlocked: raw.isBlocked ?? false,
+  };
+}
+export function mapBlockedUserPage(value: unknown): { items: BlockedUser[]; totalPages: number } {
+  const raw = parseContract(blockedUserPageSchema, value);
+  return {
+    items: (raw.items ?? []).map((user) => ({
+      userId: user.blockedUserId,
+      name: user.blockedUserName ?? "",
+      blockedAt: user.blockedAt,
+    })),
+    totalPages: raw.totalPages,
   };
 }
 export function mapConversationPage(value: unknown): ConversationPage {

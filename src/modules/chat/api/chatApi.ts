@@ -2,13 +2,14 @@ import { z } from "zod";
 import { apiClient } from "@shared/lib/axios";
 import {
   attachmentSchema,
+  mapBlockedUserPage,
   mapConversationPage,
   mapDetail,
   mapMessage,
   parseContract,
   unwrapChat,
 } from "../lib/chatAdapter";
-import type { MessageInput } from "../types";
+import type { BlockedUser, MessageInput } from "../types";
 
 // Prevent the shared 401 interceptor from replaying mutations. Query mutations never auto-retry.
 const mutationConfig = { _retry: true, timeout: 20_000 };
@@ -70,6 +71,36 @@ export const chatApi = {
       mutationConfig,
     );
     unwrapChat(data);
+  },
+  async blockUser(userId: number) {
+    const { data } = await apiClient.post<unknown>(
+      `/Conversations/block/${userId}`,
+      undefined,
+      mutationConfig,
+    );
+    unwrapChat(data);
+  },
+  async unblockUser(userId: number) {
+    const { data } = await apiClient.post<unknown>(
+      `/Conversations/unblock/${userId}`,
+      undefined,
+      mutationConfig,
+    );
+    unwrapChat(data);
+  },
+  /** Reads every page: a missing entry would be shown as "they blocked me". */
+  async listBlockedUsers(signal?: AbortSignal): Promise<BlockedUser[]> {
+    const users: BlockedUser[] = [];
+    for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
+      const { data } = await apiClient.get<unknown>("/Conversations/blocked-users", {
+        params: { PageNumber: page, PageSize: 100 },
+        signal,
+      });
+      const result = mapBlockedUserPage(unwrapChat(data));
+      users.push(...result.items);
+      totalPages = result.totalPages;
+    }
+    return users;
   },
   async uploadMedia(file: File, onProgress: (percent: number) => void) {
     const form = new FormData();
