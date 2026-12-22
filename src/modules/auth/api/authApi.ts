@@ -13,6 +13,7 @@ import type {
   RegisterDealerPayload,
   RegisterProviderPayload,
   RegisterProviderResponse,
+  ResendEmailOtpRequest,
   ResetPasswordRequest,
   UpdateProfileRequest,
   User,
@@ -79,7 +80,7 @@ export const authApi = {
   // backend REJECTS role 2 (Dealer) here and no longer defaults `role`, so
   // it is always sent explicitly; GENERIC_REGISTER_ROLE only yields 3/4.
   // Dealers use `registerDealer` below. Response is enveloped and carries
-  // NO token — the account must verify its email before it can log in.
+  // NO token — the user signs in from /login afterwards.
   registerProvider: async (payload: RegisterProviderPayload): Promise<RegisterProviderResponse> => {
     const { data } = await apiClient.post<unknown>("/auth/register", {
       fullName: payload.companyName,
@@ -128,11 +129,18 @@ export const authApi = {
     return adaptLoginResponse(data);
   },
 
-  // REAL CONTRACT (confirmed live, enveloped {success,message}): verifies the
-  // OTP emailed after provider registration. Wrong/expired otp → 400.
+  // Verifies the OTP emailed after dealer registration. Wrong/expired otp →
+  // 400. The backend moved this from `/auth/verify-email-otp` (404 on the test
+  // server since Dec 2026) to the dealer path; same `{ email, otp }` body.
   // Already a passthrough on the mock server — do not add a mock handler.
   verifyEmailOtp: async (payload: VerifyEmailOtpRequest): Promise<MessageResponse> => {
-    const { data } = await apiClient.post<unknown>("/auth/verify-email-otp", payload);
+    const { data } = await apiClient.post<unknown>("/auth/register/dealer/verify", payload);
+    return { message: unwrapEnvelopeMessage(data) };
+  },
+
+  // Sends a new email OTP. Swagger documents 400/404/409 failures.
+  resendEmailOtp: async (payload: ResendEmailOtpRequest): Promise<MessageResponse> => {
+    const { data } = await apiClient.post<unknown>("/auth/register/dealer/resend-otp", payload);
     return { message: unwrapEnvelopeMessage(data) };
   },
 

@@ -1,14 +1,13 @@
 /**
  * @file Layer 1 engine (logic half) — RHF+Zod form wired to the provider
- * signup mutation. The backend issues no token on register (the account
- * still needs email verification), so submit → create → hand off to the
- * shell's inline verify phase by exposing `registeredEmail`. Errors surface
- * as toasts; the hook itself stays silent otherwise (query/mutation hooks
- * convention).
+ * signup mutation. The backend issues no token on register, so submit →
+ * create → /login with the new email prefilled. Swagger lists an
+ * email verification step for dealers only; if the backend still rejects a
+ * workshop/scrap login as unverified, LoginPage opens the verify panel.
  */
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@shared/components/ui/toastContext";
@@ -19,7 +18,7 @@ export function useRegisterProviderForm(config: ProviderRegisterConfig) {
   const { t } = useTranslation();
   const toast = useToast();
   const mutation = useRegisterProviderMutation();
-  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const form = useForm<ProviderRegisterFormValues>({
     resolver: zodResolver(config.schema),
@@ -46,7 +45,11 @@ export function useRegisterProviderForm(config: ProviderRegisterConfig) {
         confirmPassword: values.confirmPassword,
         termsOfServiceAccepted: values.termsOfServiceAccepted,
       });
-      setRegisteredEmail(res.email);
+      toast.success(t("auth.providerSignup.createdToast"));
+      navigate("/login", {
+        replace: true,
+        state: { registeredEmail: res.email || values.email },
+      });
     } catch (err) {
       toast.error(
         t("auth.providerSignup.createFailed"),
@@ -55,5 +58,5 @@ export function useRegisterProviderForm(config: ProviderRegisterConfig) {
     }
   });
 
-  return { form, onSubmit, isSubmitting: mutation.isPending, registeredEmail };
+  return { form, onSubmit, isSubmitting: mutation.isPending };
 }

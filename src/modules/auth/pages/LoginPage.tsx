@@ -27,6 +27,7 @@ import { useLoginMutation, usePhoneLoginMutation } from "../hooks/useAuthMutatio
 import { useAppSelector } from "@app/store";
 import { defaultHomeFor, providerHomeFor } from "@shared/guards/RoleGuard";
 import { isEmailNotVerifiedError } from "../api/auth.adapter";
+import { RegisterVerifyEmailPanel } from "../register/components/RegisterVerifyEmailPanel";
 
 type LoginMode = "phone" | "email";
 
@@ -55,6 +56,8 @@ export function LoginPage() {
   const loginMutation = useLoginMutation();
 
   const [showPassword, setShowPassword] = useState(false);
+  // Set when the backend refuses a login because the email is unverified.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   // If a verification is already in progress (e.g. user reloaded the OTP page
   // and came back) skip back into the flow.
@@ -98,8 +101,7 @@ export function LoginPage() {
     } catch (err) {
       if (isEmailNotVerifiedError(err)) {
         toast.error(t("auth.login.emailNotVerified"));
-        // TODO: wire to backend — add resend-OTP-by-email + activation route,
-        //       then link "activate account" here. Blocked: no such endpoint yet.
+        setUnverifiedEmail(values.identifier);
       } else {
         const message = err instanceof Error ? err.message : undefined;
         toast.error(t("auth.login.invalidCredentials"), message);
@@ -115,6 +117,20 @@ export function LoginPage() {
   const phoneFieldError = phoneForm.formState.errors.phoneNumber?.message;
   const identifierError = emailForm.formState.errors.identifier?.message;
   const passwordError = emailForm.formState.errors.password?.message;
+
+  if (unverifiedEmail) {
+    return (
+      <AuthLayout>
+        <div className="text-center">
+          <RegisterVerifyEmailPanel
+            email={unverifiedEmail}
+            codeJustSent={false}
+            onDone={() => setUnverifiedEmail(null)}
+          />
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout>

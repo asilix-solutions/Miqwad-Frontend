@@ -47,7 +47,10 @@ export function DealerRegisterWizard() {
     return (
       <AuthLayout>
         <div className="text-center">
-          <RegisterVerifyEmailPanel email={registeredEmail} />
+          <RegisterVerifyEmailPanel
+            email={registeredEmail}
+            onDone={() => navigate("/login", { replace: true, state: { registeredEmail } })}
+          />
         </div>
       </AuthLayout>
     );

@@ -5,9 +5,8 @@
  * own wizard (`dealer/DealerRegisterWizard.tsx`) because the dealer
  * endpoint needs business, tax, address and bank details.
  *
- * After a successful register, the shell switches (no route change) to an
- * inline email-OTP verify phase — the backend issues no token on register,
- * so the account must be verified before the user can log in.
+ * After a successful register the form hook sends the user to /login with
+ * the new email prefilled (the backend issues no token on register).
  */
 
 import { useState } from "react";
@@ -19,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { PasswordStrengthMeter } from "@shared/components/ui/PasswordStrengthMeter";
 import { useRegisterProviderForm } from "./useRegisterProviderForm";
-import { RegisterVerifyEmailPanel } from "./components/RegisterVerifyEmailPanel";
 import { registerInputClass as fieldInputClass } from "./components/registerFieldStyles";
 import type { ProviderRegisterConfig } from "./config/types";
 
@@ -28,12 +26,10 @@ export function RegisterProviderShell({ config }: { config: ProviderRegisterConf
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { form, onSubmit, isSubmitting, registeredEmail } = useRegisterProviderForm(config);
+  const { form, onSubmit, isSubmitting } = useRegisterProviderForm(config);
   const errors = form.formState.errors;
   const watchedPassword = form.watch("password");
   const Icon = config.icon;
-
-  const phase = registeredEmail ? "verify" : "form";
 
   return (
     <AuthLayout>
@@ -56,12 +52,7 @@ export function RegisterProviderShell({ config }: { config: ProviderRegisterConf
         <Icon size={28} className={config.accentClass} />
       </div>
 
-      <div
-        className={cn(
-          "transition-all duration-200",
-          phase === "form" ? "opacity-100" : "hidden opacity-0",
-        )}
-      >
+      <div>
         {/* Title + subtitle */}
         <h2 className="txt-display-m font-main font-[var(--fw-ibm-bold)] text-[#0F1222] text-right">
           {t(config.titleKey)}
@@ -237,15 +228,6 @@ export function RegisterProviderShell({ config }: { config: ProviderRegisterConf
             {t("auth.providerSignup.signInLink")}
           </Link>
         </p>
-      </div>
-
-      <div
-        className={cn(
-          "transition-all duration-200 text-center",
-          phase === "verify" ? "opacity-100" : "hidden opacity-0",
-        )}
-      >
-        <RegisterVerifyEmailPanel email={registeredEmail} />
       </div>
     </AuthLayout>
   );

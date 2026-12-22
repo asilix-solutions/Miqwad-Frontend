@@ -142,6 +142,10 @@ Verified behavior:
 - `POST /api/auth/phone/verify` performs verification.
 - Phone login is for Customer accounts; non-customer accounts were rejected during live verification.
 
+Drift 2026-12-22: `/phone/login` now returns 404 on the test server and Swagger
+lists `POST /api/auth/phone/login` instead. The web still calls the old path
+(not fixed yet), so phone login fails.
+
 Do not normalize this endpoint path into the standard API prefix unless the backend changes.
 
 ---
@@ -172,7 +176,12 @@ live sign-up confirms it.
   409 duplicate email / phone / company name / VAT / commercial register →
   `message`. Language follows `Accept-Language`.
 - Success 200: `data` = `{ id, fullName, email, userRole, … }`, no token
-  (email OTP verification follows, as before).
+  (dealers: email OTP verification follows).
+- Email OTP moved (Swagger + live route check, 2026-12-22):
+  `POST /api/auth/register/dealer/verify` `{ email, otp }` and
+  `POST /api/auth/register/dealer/resend-otp` `{ email }` exist (GET → 405).
+  The old `/api/auth/verify-email-otp` is gone (404). Swagger has no verify
+  endpoint for workshop/scrap; whether they need one is unconfirmed.
 - `GET /api/profile/dealer` (Swagger re-read 2026-12-15, NOT live-probed):
   `DealerProfileResponseDto` = companyName, commercialRegister,
   taxRegistrationStatus (1/2), vatNumber, address (composed), city, district,

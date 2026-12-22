@@ -304,8 +304,10 @@ const ar = {
       otpLabel: "رمز التحقق",
       submitButton: "تفعيل",
       resendButton: "إعادة إرسال الرمز",
-      resendDisabledHint:
-        "خدمة إعادة الإرسال ستكون متاحة قريباً. إذا لم يصلك الرمز، تواصل مع الدعم.",
+      resentToast: "أرسلنا رمزاً جديداً إلى بريدك الإلكتروني",
+      resendFailed: "تعذّر إعادة إرسال الرمز",
+      verifyFailed: "تعذّر تفعيل البريد الإلكتروني",
+      backToLogin: "الذهاب لتسجيل الدخول",
       successToast: "تم تفعيل بريدك الإلكتروني بنجاح، يمكنك تسجيل الدخول الآن",
       errors: {
         invalidOtp: "الرمز غير صحيح أو منتهي الصلاحية",
@@ -356,6 +358,7 @@ const ar = {
       signInLink: "سجل دخول",
       backToChoose: "تغيير نوع النشاط",
       createFailed: "تعذّر إنشاء الحساب، حاول مجدداً",
+      createdToast: "تم إنشاء حسابك، سجّل دخولك الآن",
       emailTaken: "هذا البريد الإلكتروني مستخدم بالفعل",
     },
     dealerSignup: {
@@ -3840,8 +3843,10 @@ const en: typeof ar = {
       otpLabel: "Verification code",
       submitButton: "Verify",
       resendButton: "Resend code",
-      resendDisabledHint:
-        "Resend will be available soon. If you didn't get a code, contact support.",
+      resentToast: "We sent a new code to your email",
+      resendFailed: "Could not resend the code",
+      verifyFailed: "Could not verify your email",
+      backToLogin: "Go to sign in",
       successToast: "Your email has been verified. You can now sign in.",
       errors: {
         invalidOtp: "Incorrect or expired code",
@@ -3892,6 +3897,7 @@ const en: typeof ar = {
       signInLink: "Sign in",
       backToChoose: "Change business type",
       createFailed: "Could not create your account, please try again",
+      createdToast: "Your account was created. Sign in to continue.",
       emailTaken: "This email is already in use",
     },
     dealerSignup: {

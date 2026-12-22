@@ -157,6 +157,11 @@ export interface VerifyEmailOtpRequest {
   otp: string;
 }
 
+/** Session-less mutation — emails a new verification OTP. */
+export interface ResendEmailOtpRequest {
+  email: string;
+}
+
 /** Session-less mutation — sends a reset link if the email exists. */
 export interface ForgotPasswordRequest {
   email: string;

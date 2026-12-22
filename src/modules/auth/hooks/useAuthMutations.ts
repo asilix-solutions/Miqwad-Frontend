@@ -14,6 +14,7 @@ import type {
   PhoneVerifyRequest,
   RegisterDealerPayload,
   RegisterProviderPayload,
+  ResendEmailOtpRequest,
   ResetPasswordRequest,
   UpdateProfileRequest,
   VerifyEmailOtpRequest,
@@ -79,9 +80,8 @@ export function useLoginMutation() {
   });
 }
 
-// Provider signup engine. The backend issues NO token on register (the
-// account must verify its email first), so this is a session-less,
-// fire-and-toast mutation — no Redux dispatch. Login happens separately.
+// Provider signup engine. The backend issues NO token on register, so this
+// is a session-less, fire-and-toast mutation — no Redux dispatch. Login happens separately.
 export function useRegisterProviderMutation() {
   return useMutation({
     mutationFn: (req: RegisterProviderPayload) => authApi.registerProvider(req),
@@ -100,6 +100,13 @@ export function useRegisterDealerMutation() {
 export function useVerifyEmailOtpMutation() {
   return useMutation({
     mutationFn: (req: VerifyEmailOtpRequest) => authApi.verifyEmailOtp(req),
+  });
+}
+
+// Session-less: no Redux dispatch, no credential change — fire-and-toast only.
+export function useResendEmailOtpMutation() {
+  return useMutation({
+    mutationFn: (req: ResendEmailOtpRequest) => authApi.resendEmailOtp(req),
   });
 }
 

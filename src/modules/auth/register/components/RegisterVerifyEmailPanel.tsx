@@ -1,41 +1,79 @@
 /**
- * @file Inline email-OTP verify phase shown after a successful provider
- * signup (generic form and dealer wizard). The backend issues no token on
- * register, so the account must be verified before the user can log in.
- * Moved out of RegisterProviderShell unchanged so both flows share it.
+ * @file Inline email-OTP verify step. Shown after a successful dealer signup
+ * and on /login when the backend refuses an unverified account. The backend
+ * issues no token here, so the parent decides where `onDone` leads (always
+ * back to the login form).
  */
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
 import { OtpInput } from "../../components/OtpInput";
 import { isInvalidOtpError } from "../../api/auth.adapter";
-import { useVerifyEmailOtpMutation } from "../../hooks/useAuthMutations";
+import { useResendEmailOtpMutation, useVerifyEmailOtpMutation } from "../../hooks/useAuthMutations";
+import { useResendTimer } from "../../hooks/useResendTimer";
 
-export function RegisterVerifyEmailPanel({ email }: { email: string | null }) {
+const RESEND_COOLDOWN_SECONDS = 60;
+
+interface RegisterVerifyEmailPanelProps {
+  email: string;
+  /** False when no code was sent just now, so Resend is available at once. */
+  codeJustSent?: boolean;
+  /** Email verified, or the user chose to go to the login form. */
+  onDone: () => void;
+}
+
+export function RegisterVerifyEmailPanel({
+  email,
+  codeJustSent = true,
+  onDone,
+}: RegisterVerifyEmailPanelProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const toast = useToast();
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState(false);
-  const verifyEmailOtpMutation = useVerifyEmailOtpMutation();
+  const [isCooldownActive, setIsCooldownActive] = useState(codeJustSent);
+  const { seconds, reset, isFinished } = useResendTimer(RESEND_COOLDOWN_SECONDS);
+  const verifyMutation = useVerifyEmailOtpMutation();
+  const resendMutation = useResendEmailOtpMutation();
+
+  const isWaiting = isCooldownActive && !isFinished;
+  const waitTime = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   const onVerifySubmit = async (code: string) => {
-    if (!email || code.length !== 6) return;
+    if (code.length !== 6) return;
     setOtpError(false);
     try {
-      await verifyEmailOtpMutation.mutateAsync({ email, otp: code });
+      await verifyMutation.mutateAsync({ email, otp: code });
       toast.success(t("auth.verifyEmail.successToast"));
-      navigate("/login", { replace: true, state: { registeredEmail: email } });
+      onDone();
     } catch (err) {
       if (isInvalidOtpError(err)) {
         setOtpError(true);
       } else {
-        toast.error(t("auth.verifyEmail.title"), err instanceof Error ? err.message : undefined);
+        toast.error(
+          t("auth.verifyEmail.verifyFailed"),
+          err instanceof Error ? err.message : undefined,
+        );
       }
+    }
+  };
+
+  const onResend = async () => {
+    try {
+      await resendMutation.mutateAsync({ email });
+      setOtp("");
+      setOtpError(false);
+      setIsCooldownActive(true);
+      reset();
+      toast.success(t("auth.verifyEmail.resentToast"));
+    } catch (err) {
+      toast.error(
+        t("auth.verifyEmail.resendFailed"),
+        err instanceof Error ? err.message : undefined,
+      );
     }
   };
 
@@ -46,7 +84,7 @@ export function RegisterVerifyEmailPanel({ email }: { email: string | null }) {
         {t("auth.verifyEmail.title")}
       </h2>
       <p className="txt-subtitle font-main mt-[var(--space-2)] text-center text-[#7A7E95]">
-        {t("auth.verifyEmail.subtitle", { email: email ?? "" })}
+        {t("auth.verifyEmail.subtitle", { email })}
       </p>
 
       <div className="mt-[var(--space-8)]">
@@ -61,9 +99,9 @@ export function RegisterVerifyEmailPanel({ email }: { email: string | null }) {
             setOtpError(false);
           }}
           onComplete={onVerifySubmit}
-          disabled={verifyEmailOtpMutation.isPending}
+          disabled={verifyMutation.isPending}
           invalid={otpError}
-          autoFocus={Boolean(email)}
+          autoFocus
         />
         {otpError && (
           <p className="txt-caption font-main mt-[var(--space-2)] text-center text-[#E3460F]">
@@ -74,23 +112,36 @@ export function RegisterVerifyEmailPanel({ email }: { email: string | null }) {
 
       <Button
         type="button"
-        disabled={verifyEmailOtpMutation.isPending || otp.length !== 6}
+        disabled={verifyMutation.isPending || otp.length !== 6}
         onClick={() => void onVerifySubmit(otp)}
         block
         className="mt-[var(--space-6)]"
       >
-        {verifyEmailOtpMutation.isPending && <Loader2 size={18} className="animate-spin" />}
+        {verifyMutation.isPending && <Loader2 size={18} className="animate-spin" />}
         {t("auth.verifyEmail.submitButton")}
       </Button>
 
-      {/* Resend — rendered but disabled until the backend adds a resend endpoint. */}
-      {/* TODO(backend): wire to a resend-verification endpoint when it exists. */}
-      <Button type="button" variant="outline" disabled block className="mt-[var(--space-3)]">
-        {t("auth.verifyEmail.resendButton")}
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isWaiting || resendMutation.isPending || verifyMutation.isPending}
+        onClick={() => void onResend()}
+        block
+        className="mt-[var(--space-3)]"
+      >
+        {resendMutation.isPending && <Loader2 size={18} className="animate-spin" />}
+        {isWaiting
+          ? t("auth.otp.resendTimer", { time: waitTime })
+          : t("auth.verifyEmail.resendButton")}
       </Button>
-      <p className="txt-caption font-main mt-[var(--space-2)] text-center text-[#7A7E95]">
-        {t("auth.verifyEmail.resendDisabledHint")}
-      </p>
+
+      <button
+        type="button"
+        onClick={onDone}
+        className="txt-caption font-main mt-[var(--space-4)] font-[var(--fw-ibm-semibold)] text-[var(--color-brand-orange)] hover:underline"
+      >
+        {t("auth.verifyEmail.backToLogin")}
+      </button>
     </>
   );
 }
