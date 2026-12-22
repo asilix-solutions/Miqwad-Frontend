@@ -3,6 +3,21 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer stepper: prominent "return to review" + remembered duplicates, 2026-12-22
+
+- Owner ask: until the backend has an availability check, do everything the
+  frontend can; make "Save and return to review" prominent.
+- Once the review was reached, other steps lead with a full-width primary
+  «حفظ والرجوع للمراجعة» (form submit / Enter); Back and Next become secondary
+  (Next hidden on the last step before review). `useDealerWizard.next` = primary
+  forward action; `nextStep` = strictly one step forward.
+- Values the server rejected with 409 (email, phone, CR, VAT, company name) are
+  remembered for the session; typing one again shows the conflict immediately
+  on its step (email case-insensitive). Not a real availability check: a never-
+  submitted duplicate still surfaces only at submit.
+- Checks: `check-dealer-registration.cjs`, `check-admin-add-dealer.cjs`; browser
+  run with mocked 409 (signup page only; admin page needs login).
+
 ## Current work — Admin invoices split: dealers / general, 2026-12-22
 
 - `/admin/invoices` has two sections: «فواتير التجار» (the dealer is the seller:
