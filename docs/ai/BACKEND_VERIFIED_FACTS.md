@@ -1356,3 +1356,16 @@ record, then (with owner approval, test dealer only) one PUT.
   404 = none). Trip status 1..8 (6 Accepted, 8 Canceled).
 - Order entity has `cancellationFee` and `paymentExpiresAt`, but Swagger's
   `GET /Orders/{id}` example (OrderSummaryResponseDto) does not list them.
+
+## 29. Incomes / admin revenues (`/api/Incomes`) — SWAGGER-CHECKED 2026-12-22, NOT LIVE-PROBED
+
+- `GET /api/Incomes` answers 401 without a token (deployed). Standard paging, sort,
+  filter and date params plus `categories` (repeated `IncomeCategory`, 1..4). Swagger
+  gives the category numbers only; their names are unknown.
+- `data`: `from`, `to`, `items` (paged `{ id, note, amount, discount, netProfit }`),
+  `totalAmount`, `totalDiscount`, `totalNetProfit`. Rows carry no date, category or
+  provider. No currency field (SAR assumed).
+- Assumed: `DateFilterBy=createdAt` as on Orders / Coupons; totals cover the whole
+  filtered set, not the page.
+
+**Re-verification trigger:** first GET with an admin token.

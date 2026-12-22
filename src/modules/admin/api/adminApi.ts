@@ -3,7 +3,7 @@ import { apiClient } from "@shared/lib/axios";
 import { roadsApi } from "./roadsApi";
 import type { PaginatedResponse } from "@shared/types/api";
 
-import type { AdminProvider, AdminProviderStatus, DashboardStats, AdminUserRow, AdminUserDetail, City, RevenueSummary, RevenueSource } from "../types";
+import type { AdminProvider, AdminProviderStatus, DashboardStats, AdminUserRow, AdminUserDetail, City } from "../types";
 import type { ProviderType } from "@modules/providers/types";
 import type { PricedService, ServiceCategory } from "@modules/services/types";
 
@@ -151,12 +151,6 @@ export const adminApi = {
     const { data } = await apiClient.get<DashboardStats>("/admin/dashboard/stats");
     return data;
   },
-
-  getRevenues: async (params?: { source?: RevenueSource }): Promise<RevenueSummary> => {
-    const { data } = await apiClient.get<RevenueSummary>("/admin/revenues", { params });
-    return data;
-  },
-
 
   // Bare `/Users` (no `admin/` prefix) bypasses the always-mocked bridge and
   // hits the real .NET backend — same pattern as createAdmin below.

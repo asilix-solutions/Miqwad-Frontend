@@ -38,7 +38,6 @@ import type { PaginatedResponse } from "@shared/types/api";
 import type { DashboardStats } from "@modules/admin/types";
 import type { PricedService } from "@modules/services/types";
 import type { ProviderProfile } from "@modules/providers/types";
-import type { RevenueSummary, RevenueRecord } from "@modules/admin/types";
 
 // =============================================================================
 // Local types — shape of the current user stored in localStorage
@@ -192,49 +191,18 @@ function fail(
 // Helpers
 // =============================================================================
 
-function computeRevenue(): RevenueSummary {
-  const records: RevenueRecord[] = [];
-  let commissionTotal = 0;
-  let subscriptionTotal = 0;
-
-  // 1. Commission from dealers
+/** Dealer commissions of the mock providers; feeds the mock dashboard stats only. */
+function computeMonthlyRevenue(): number {
   try {
     const rawProviders = localStorage.getItem("maqwad.mockProvidersDb");
-    if (rawProviders) {
-      const db = JSON.parse(rawProviders) as { providers: Record<number, ProviderProfile> };
-      const providers = Object.values(db.providers || {});
-      const dealers = providers.filter(p => p.type === "dealer");
-      for (const d of dealers) {
-        if (d.commissionRate != null && d.monthlySales != null) {
-          const amount = d.monthlySales * (d.commissionRate / 100);
-          records.push({
-            id: `comm_${d.id}`,
-            source: "commission",
-            providerId: d.id,
-            providerName: d.companyName,
-            providerType: "dealer",
-            amount,
-            detail: `${d.commissionRate}% × ${d.monthlySales}`
-          });
-          commissionTotal += amount;
-        }
-      }
-    }
+    if (!rawProviders) return 0;
+    const db = JSON.parse(rawProviders) as { providers: Record<number, ProviderProfile> };
+    return Object.values(db.providers || {})
+      .filter((p) => p.type === "dealer" && p.commissionRate != null && p.monthlySales != null)
+      .reduce((sum, p) => sum + (p.monthlySales ?? 0) * ((p.commissionRate ?? 0) / 100), 0);
   } catch {
-    // Ignore parse errors
+    return 0;
   }
-
-  // 2. Subscriptions — provider-subscription seed removed in Stage 1 of the
-  // live rebuild (feat/subscriptions-live). The revenue mock now reports only
-  // dealer commissions until the real /api/ProviderSubscriptions data is wired
-  // into this view in a later stage.
-
-  return {
-    totalMonthly: commissionTotal + subscriptionTotal,
-    commissionTotal,
-    subscriptionTotal,
-    records
-  };
 }
 
 function readCurrentUser(): CurrentUser | null {
@@ -292,7 +260,7 @@ export async function tryAdminMock(
   // .NET equivalent: GET /api/admin/dashboard/stats
   if (url === "admin/dashboard/stats" && method === "get") {
     requireAdmin(config);
-    const total = computeRevenue().totalMonthly;
+    const total = computeMonthlyRevenue();
     
     // TODO: backend historical.
     const revenueSeries = last12Months.map((month, i) => ({
@@ -305,21 +273,6 @@ export async function tryAdminMock(
       monthlyRevenue: total,
       revenueSeries,
     });
-  }
-
-  // -- GET /admin/revenues ---------------------------------------------------
-  if (url === "admin/revenues" && method === "get") {
-    requireAdmin(config);
-    const params = (config.params ?? {}) as Record<string, unknown>;
-    const sourceParam = params["source"] as string | undefined;
-
-    const summary = computeRevenue();
-    
-    if (sourceParam && (sourceParam === "commission" || sourceParam === "subscription")) {
-      summary.records = summary.records.filter(r => r.source === sourceParam);
-    }
-    
-    return ok(config, summary);
   }
 
   // -- GET /admin/users -------------------------------------------------------

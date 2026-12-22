@@ -29,7 +29,7 @@ export const adminFeatureCapabilities = {
   attachments: "LIVE",
   subscriptions: "PARTIAL",
   providerSubscriptionsPlaceholder: "STATIC",
-  revenues: "MOCK_ONLY",
+  revenues: "LIVE",
   notifications: "MOCK_ONLY",
   ads: "LIVE",
   complaints: "MOCK_ONLY",
@@ -108,11 +108,7 @@ export const adminRoutes = {
   taxonomy: { feature: "taxonomy", permission: "categories.view" },
   attachments: { feature: "attachments", permission: "attachments.view" },
   subscriptions: { feature: "subscriptions", permission: "subscriptions.view" },
-  revenues: {
-    feature: "revenues",
-    permission: "subscriptions.view",
-    unavailableBehavior: "COMING_SOON",
-  },
+  revenues: { feature: "revenues", permission: "subscriptions.view" },
   notifications: {
     feature: "notifications",
     permission: "notifications.view",
