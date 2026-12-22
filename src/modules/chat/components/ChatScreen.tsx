@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { RefreshCw, ArrowLeft } from "lucide-react";
+import { Ban, RefreshCw, ArrowLeft } from "lucide-react";
 import { useAppSelector } from "@app/store";
 import { ProviderPageHeader, ProviderSkeleton } from "@shared/provider-ui";
+import { useToast } from "@shared/components/ui/toastContext";
 import { cn } from "@shared/lib/utils";
+import { AppError } from "@shared/types/api";
 import { chatApi } from "../api/chatApi";
 import { useChatHub } from "../hooks/useChatHub";
 import {
@@ -14,7 +16,17 @@ import {
   useUnreadCountQuery,
 } from "../hooks/useChatHistory";
 import { useChatDrafts } from "../hooks/useChatDrafts";
+import {
+  useBlockUserMutation,
+  useBlockedUsersQuery,
+  type BlockRequest,
+} from "../hooks/useUserBlocking";
+import { resolveBlockState } from "../lib/blockState";
+import { serverRejectionReason } from "../lib/chatErrors";
 import { resolveCurrentUserId } from "../lib/currentUser";
+import { BlockedNotice } from "./BlockedNotice";
+import { BlockedUsersDialog } from "./BlockedUsersDialog";
+import { BlockUserDialog } from "./BlockUserDialog";
 import { ConversationList } from "./ConversationList";
 import { ChatWindow } from "./ChatWindow";
 import { MessageComposer } from "./MessageComposer";
@@ -46,13 +58,31 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
   const visible = visibility.startsWith("visible:") && (visibility.endsWith("true") || mobileOpen);
   const list = useConversationsQuery(userId, page);
   const unread = useUnreadCountQuery(userId);
-  const peer =
-    list.data?.items.find((c) => c.conversationId === selected?.conversationId) ?? selected;
+  const listed = list.data?.items.find((c) => c.conversationId === selected?.conversationId);
+  const peer = listed ?? selected;
   const id = peer?.conversationId ?? null;
   const draftKey = id !== null ? `conversation:${id}` : `new:${peer?.peerId}`;
   const history = useMessagesQuery(userId, id, visible);
   const { status, confirmDeleted, reconcileMessage } = useChatHub(userId, visible, id);
   const drafts = useChatDrafts();
+  const toast = useToast();
+  const blockedUsers = useBlockedUsersQuery(userId);
+  const blocking = useBlockUserMutation(userId);
+  const [blockTarget, setBlockTarget] = useState<BlockRequest | null>(null);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [isBlockedListOpen, setIsBlockedListOpen] = useState(false);
+  const blockedUserIds = useMemo(
+    () => new Set(blockedUsers.data?.map((user) => user.userId)),
+    [blockedUsers.data],
+  );
+  const pendingBlockUserId = blocking.isPending ? blocking.variables.userId : null;
+  // A conversation outside the current list page is only refreshed through its detail.
+  const blockState = peer
+    ? resolveBlockState(
+        listed ?? { ...peer, ...history.data?.conversation, peerId: peer.peerId },
+        blockedUsers.data,
+      )
+    : "none";
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -110,7 +140,12 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
   };
   const start = (peerId: number) => {
     select(
-      list.data?.items.find((c) => c.peerId === peerId) ?? { peerId, peerName: "", unreadCount: 0 },
+      list.data?.items.find((c) => c.peerId === peerId) ?? {
+        peerId,
+        peerName: "",
+        unreadCount: 0,
+        isBlocked: false,
+      },
     );
   };
   const send = async (input: MessageInput) => {
@@ -140,6 +175,40 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
     void refreshSummaries();
     return createdDraftKey;
   };
+  const sendOrRefreshBlock = async (input: MessageInput) => {
+    try {
+      return await send(input);
+    } catch (error) {
+      // Blocks are not pushed in real time, so a rejected send may be the first sign of one.
+      if (error instanceof AppError && error.status === 400) {
+        void blockedUsers.refetch();
+        void refreshSummaries();
+        if (id !== null) void history.refetch();
+      }
+      throw error;
+    }
+  };
+  const blockFailure = (error: unknown) => serverRejectionReason(error) ?? t("chat.block.failed");
+  const confirmBlock = async (request: BlockRequest) => {
+    setBlockError(null);
+    try {
+      await blocking.mutateAsync(request);
+      if (!alive.current) return;
+      setBlockTarget(null);
+      toast.success(t("chat.block.blocked", { name: request.name }));
+    } catch (error) {
+      if (alive.current) setBlockError(blockFailure(error));
+    }
+  };
+  const unblock = async (target: { userId: number; name: string }) => {
+    const name = target.name || t("chat.media.unknownPeer");
+    try {
+      await blocking.mutateAsync({ action: "unblock", userId: target.userId, name });
+      if (alive.current) toast.success(t("chat.block.unblocked", { name }));
+    } catch (error) {
+      if (alive.current) toast.error(blockFailure(error));
+    }
+  };
   const edit = async (messageId: number, text: string) => {
     if (id === null) return;
     const updated = await chatApi.editMessage(messageId, text);
@@ -168,6 +237,7 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
   const reload = () => {
     void list.refetch();
     void unread.refetch();
+    void blockedUsers.refetch();
     if (id !== null && visible) void history.refetch();
   };
   const retryButton = (onClick: () => void) => (
@@ -204,14 +274,26 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
               ? t("chat.media.unreadTotal", { count: unread.data })
               : ""}
         </span>
-        <button
-          type="button"
-          onClick={reload}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded border px-2"
-        >
-          <RefreshCw size={14} />
-          {t("chat.media.refresh")}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsBlockedListOpen(true)}
+            className="inline-flex min-h-9 items-center gap-1 rounded border px-2"
+          >
+            <Ban size={14} aria-hidden />
+            {blockedUserIds.size > 0
+              ? t("chat.block.listButtonCount", { count: blockedUserIds.size })
+              : t("chat.block.listTitle")}
+          </button>
+          <button
+            type="button"
+            onClick={reload}
+            className="inline-flex min-h-9 items-center gap-1 rounded border px-2"
+          >
+            <RefreshCw size={14} />
+            {t("chat.media.refresh")}
+          </button>
+        </div>
       </div>
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-[var(--color-surface)]">
         <div
@@ -236,6 +318,7 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
                 conversations={list.data.items}
                 activeConversationId={id}
                 currentUserId={userId > 0 ? userId : null}
+                blockedUserIds={blockedUserIds}
                 onSelect={select}
                 onStartChat={start}
               />
@@ -313,8 +396,35 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
               onEdit={edit}
               onDelete={remove}
               onBack={() => setMobileOpen(false)}
+              blockMenu={
+                peer && id !== null
+                  ? {
+                      isBlockedByMe: blockState === "byMe",
+                      disabled: blocking.isPending || draft?.busy === true,
+                      onToggle: () => {
+                        if (blockState === "byMe") {
+                          void unblock({ userId: peer.peerId, name: peer.peerName });
+                          return;
+                        }
+                        setBlockError(null);
+                        setBlockTarget({
+                          action: "block",
+                          userId: peer.peerId,
+                          name: peer.peerName || t("chat.media.unknownPeer"),
+                        });
+                      },
+                    }
+                  : undefined
+              }
               composer={
-                peer && draft ? (
+                peer && blockState !== "none" ? (
+                  <BlockedNotice
+                    state={blockState}
+                    isUnblocking={pendingBlockUserId === peer.peerId}
+                    onUnblock={() => void unblock({ userId: peer.peerId, name: peer.peerName })}
+                    onRetry={blockedUsers.isError ? () => void blockedUsers.refetch() : undefined}
+                  />
+                ) : peer && draft ? (
                   <MessageComposer
                     key={draftKey}
                     status={status}
@@ -323,7 +433,7 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
                     onText={(value) => drafts.changeText(draftKey, value)}
                     onFiles={(files, duration) => drafts.add(draftKey, files, duration)}
                     onRemove={(attachmentId) => drafts.remove(draftKey, attachmentId)}
-                    onSend={() => drafts.send(draftKey, send)}
+                    onSend={() => drafts.send(draftKey, sendOrRefreshBlock)}
                     onCheck={reload}
                     onDiscard={() => drafts.discard(draftKey)}
                   />
@@ -333,6 +443,25 @@ function ChatSession({ role, userId }: { role: "workshop" | "scrap"; userId: num
           )}
         </div>
       </div>
+      {blockTarget && (
+        <BlockUserDialog
+          name={blockTarget.name}
+          isPending={blocking.isPending}
+          error={blockError}
+          onConfirm={() => void confirmBlock(blockTarget)}
+          onClose={() => setBlockTarget(null)}
+        />
+      )}
+      {isBlockedListOpen && (
+        <BlockedUsersDialog
+          users={blockedUsers.data}
+          isError={blockedUsers.isError}
+          pendingUserId={pendingBlockUserId}
+          onUnblock={(user) => void unblock(user)}
+          onRetry={() => void blockedUsers.refetch()}
+          onClose={() => setIsBlockedListOpen(false)}
+        />
+      )}
     </div>
   );
 }

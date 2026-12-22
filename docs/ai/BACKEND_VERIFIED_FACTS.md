@@ -853,6 +853,23 @@ formats, orphan retention/automatic cleanup, physical deletion semantics.
 - Only own text-only messages expose editing; own messages expose confirmed
   deletion. Failed edits retain text. No optimistic message deletion.
 
+### Blocking users — SWAGGER-CHECKED 2026-12-22, NOT LIVE-PROBED
+
+- `POST /api/Conversations/block/{userId}` and `/unblock/{userId}`, no body.
+  Documented: 409 already blocked, 404 not blocked or no such user, 400 when
+  sending either way across a block. Phone numbers are hidden between the two.
+- `GET /api/Conversations/blocked-users` (paged): `{ id, blockedUserId,
+blockedUserName, phoneNumber, blockedAt }`, only users the caller blocked.
+- Conversation summary and detail carry one boolean, `isBlocked`. An earlier
+  announcement described `isBlockedByMe` / `isBlockedByOther`; Swagger has neither.
+- **INFERRED**: `isBlocked` is true in both directions, so "flagged but not in my
+  blocked list" is shown as blocked by the peer (`chat/lib/blockState.ts`). If the
+  flag covers only my own blocks, that notice never appears and the peer's block
+  surfaces as the backend's 400 message under the composer.
+- Blocks are not pushed over SignalR; the chat re-reads on focus, refresh and a
+  rejected send. **UNKNOWN**: whether editing an old message works across a block.
+- Checks: `scripts/check-chat-blocking.cjs`.
+
 ### SignalR, cache and read behavior
 
 **VERIFIED BY LIVE REQUEST**: authenticated `/hubs/chat` `ReceiveMessage` events

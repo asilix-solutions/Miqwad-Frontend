@@ -6,8 +6,10 @@ export const chatKeys = {
   all: (userId: number) => ["chat", userId] as const,
   lists: (userId: number) => ["chat", userId, "conversations"] as const,
   conversations: (userId: number, page: number) => ["chat", userId, "conversations", page] as const,
+  allMessages: (userId: number) => ["chat", userId, "messages"] as const,
   messages: (userId: number, id: number) => ["chat", userId, "messages", id] as const,
   unread: (userId: number) => ["chat", userId, "unread"] as const,
+  blockedUsers: (userId: number) => ["chat", userId, "blocked-users"] as const,
 };
 export function useConversationsQuery(userId: number, page: number) {
   return useQuery({

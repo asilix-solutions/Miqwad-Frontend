@@ -11,7 +11,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { MessageSquare, Plus, X } from "lucide-react";
+import { Ban, MessageSquare, Plus, X } from "lucide-react";
 import { ProviderSearchBar, ProviderEmptyState, ProviderInput } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
 import type { Conversation } from "../types";
@@ -21,6 +21,8 @@ export interface ConversationListProps {
   activeConversationId: number | null;
   /** Current user's numeric id — used to reject a self-chat before REST submission. */
   currentUserId: number | null;
+  /** People I blocked — their rows are marked. */
+  blockedUserIds: ReadonlySet<number>;
   onSelect: (conversation: Conversation) => void;
   /** Starts (or resumes) a conversation with a peer entered by numeric id. */
   onStartChat: (peerId: number) => void;
@@ -30,6 +32,7 @@ export function ConversationList({
   conversations,
   activeConversationId,
   currentUserId,
+  blockedUserIds,
   onSelect,
   onStartChat,
 }: ConversationListProps) {
@@ -180,7 +183,13 @@ export function ConversationList({
                       )}
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs text-[var(--color-muted)]">
+                      {blockedUserIds.has(conversation.peerId) && (
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--color-danger-500)]">
+                          <Ban className="h-3 w-3" aria-hidden />
+                          {t("chat.block.badge")}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-xs text-[var(--color-muted)]">
                         {conversation.lastMessage || t("chat.media.noTextPreview")}
                       </span>
                       {conversation.unreadCount > 0 && (

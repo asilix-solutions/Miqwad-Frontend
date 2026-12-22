@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AppError } from "@shared/types/api";
 import { chatApi } from "../api/chatApi";
+import { serverRejectionReason } from "../lib/chatErrors";
 import { isAudio, supportedFile } from "../lib/mediaPolicy";
 import type { ChatAttachment, MessageInput } from "../types";
 
@@ -18,6 +19,8 @@ export interface ChatDraft {
   attachments: DraftAttachment[];
   busy: boolean;
   error?: string;
+  /** The backend's localized reason for rejecting the message, shown under `error`. */
+  errorDetail?: string;
   uncertain: boolean;
 }
 const emptyDraft = (): ChatDraft => ({ text: "", attachments: [], busy: false, uncertain: false });
@@ -51,18 +54,20 @@ export function useChatDrafts() {
     urls.current.delete(url);
   };
   const changeText = (key: string, text: string) =>
-    update(key, (d) => (d.busy || d.uncertain ? d : { ...d, text, error: undefined }));
+    update(key, (d) =>
+      d.busy || d.uncertain ? d : { ...d, text, error: undefined, errorDetail: undefined },
+    );
   const add = (key: string, files: File[], recordingDuration?: number) => {
     const d = current.current[key] ?? emptyDraft();
     if (!files.length || d.busy || d.uncertain) return;
     if (files.some((f) => !supportedFile(f))) {
-      update(key, (d) => ({ ...d, error: "chat.media.unsupported" }));
+      update(key, (d) => ({ ...d, error: "chat.media.unsupported", errorDetail: undefined }));
       return;
     }
     // This composer sends voice files separately; it is not a claim about server attachment-count limits.
     const combined = [...d.attachments.map((a) => a.file), ...files];
     if (combined.some((f) => isAudio(f.type)) && combined.length > 1) {
-      update(key, (d) => ({ ...d, error: "chat.media.audioSeparate" }));
+      update(key, (d) => ({ ...d, error: "chat.media.audioSeparate", errorDetail: undefined }));
       return;
     }
     const selected = files.map((file) => {
@@ -77,7 +82,12 @@ export function useChatDrafts() {
         recordingDuration,
       };
     });
-    update(key, (d) => ({ ...d, attachments: [...d.attachments, ...selected], error: undefined }));
+    update(key, (d) => ({
+      ...d,
+      attachments: [...d.attachments, ...selected],
+      error: undefined,
+      errorDetail: undefined,
+    }));
   };
   const remove = (key: string, id: string) => {
     const d = current.current[key];
@@ -90,6 +100,7 @@ export function useChatDrafts() {
       ...d,
       attachments: d.attachments.filter((a) => a.id !== id),
       error: undefined,
+      errorDetail: undefined,
     }));
   };
   const send = async (key: string, onSend: (input: MessageInput) => Promise<string | void>) => {
@@ -103,10 +114,10 @@ export function useChatDrafts() {
     )
       return;
     if (audioOnly && draft.attachments.length !== 1) {
-      update(key, (d) => ({ ...d, error: "chat.media.audioSeparate" }));
+      update(key, (d) => ({ ...d, error: "chat.media.audioSeparate", errorDetail: undefined }));
       return;
     }
-    update(key, (d) => ({ ...d, busy: true, error: undefined }));
+    update(key, (d) => ({ ...d, busy: true, error: undefined, errorDetail: undefined }));
     let phase: "upload" | "send" = "upload";
     try {
       const ids: number[] = [];
@@ -168,6 +179,7 @@ export function useChatDrafts() {
           : phase === "upload"
             ? "chat.media.uploadFailed"
             : "chat.media.sendFailed",
+        errorDetail: serverRejectionReason(error),
       }));
     }
   };

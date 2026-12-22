@@ -28,6 +28,14 @@ export interface Conversation {
   lastMessage?: string;
   lastAt?: string;
   unreadCount: number;
+  /** A block exists between us, in either direction. See lib/blockState.ts. */
+  isBlocked: boolean;
+}
+export interface BlockedUser {
+  userId: number;
+  name: string;
+  /** Absent only on a block added in this session, until the list is refetched. */
+  blockedAt?: string;
 }
 export interface ConversationPage {
   items: Conversation[];
