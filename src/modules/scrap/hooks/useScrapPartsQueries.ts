@@ -16,6 +16,7 @@ import {
   adaptToUpdatePayload,
   type ProviderService,
   type ServiceCatalogItem,
+  type UploadProgressHandler,
 } from "@shared/provider-services";
 import type { ProviderServiceFormValues } from "@shared/provider-services";
 import type { PaginatedResponse } from "@shared/types/api";
@@ -60,10 +61,11 @@ export function useScrapServiceCatalogQuery() {
   });
 }
 
-export function useCreateScrapPartMutation() {
+export function useCreateScrapPartMutation(onProgress?: UploadProgressHandler) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (values: ProviderServiceFormValues) => providerServicesApi.create(adaptToCreatePayload(values)),
+    mutationFn: (values: ProviderServiceFormValues) =>
+      providerServicesApi.create(adaptToCreatePayload(values), onProgress),
     // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: scrapPartsKeys.all });
@@ -71,11 +73,11 @@ export function useCreateScrapPartMutation() {
   });
 }
 
-export function useUpdateScrapPartMutation() {
+export function useUpdateScrapPartMutation(onProgress?: UploadProgressHandler) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, values }: { id: string; values: Omit<ProviderServiceFormValues, "serviceId"> }) =>
-      providerServicesApi.update(Number(id), adaptToUpdatePayload(values)),
+      providerServicesApi.update(Number(id), adaptToUpdatePayload(values), onProgress),
     // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
     onSettled: (_data, _error, variables) => {
       void qc.invalidateQueries({ queryKey: scrapPartsKeys.all });

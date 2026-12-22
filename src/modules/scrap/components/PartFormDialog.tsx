@@ -41,6 +41,7 @@ import {
   ProviderServiceImagesPicker,
   ProviderServiceSaveErrorBanner,
   resolveProviderServiceSaveError,
+  useUploadProgress,
   type ProviderServiceFormValues as PartFormValues,
   type ProviderService,
   type ProviderServiceSaveError,
@@ -67,8 +68,9 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
   const toast = useToast();
 
   const partsQuery = useScrapPartsQuery();
-  const createMutation = useCreateScrapPartMutation();
-  const updateMutation = useUpdateScrapPartMutation();
+  const uploadProgress = useUploadProgress();
+  const createMutation = useCreateScrapPartMutation(uploadProgress.setPercent);
+  const updateMutation = useUpdateScrapPartMutation(uploadProgress.setPercent);
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -133,6 +135,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
 
   const onSubmit = async (data: PartFormValues) => {
     setSaveError(null);
+    uploadProgress.setPercent(null);
     try {
       if (mode === "create") {
         await createMutation.mutateAsync(data);
@@ -182,7 +185,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
               {isPending ? (
                 <>
                   <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t("common.loading")}
+                  <span className="tabular-nums">{uploadProgress.label}</span>
                 </>
               ) : mode === "create" ? (
                 t("scrap.parts.form.saveBtn")

@@ -3,6 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Product save with images on slow connections, 2026-12-22 (applied 2026-12-28)
+
+- Owner report: adding a product with an image never finished; the browser
+  aborted every POST. Likely cause: the client's default 20 s limit (the request
+  timings were not visible, so this is inferred). Seen again 2026-12-28 on the
+  deployed site: a ~4 MB PUT with two new photos ended as `NS_BINDING_ABORTED`
+  with no response, and the dialog showed "save not confirmed".
+- Create/update of an offering (dealer + scrap) now waits up to 3 minutes. Photos
+  above 400 KB are shrunk first (longest side 1600, JPEG, white background), and
+  the save button shows the upload percentage.
+- Checks: `check-provider-service-save.cjs` (15); browser run against a local
+  stand-in server with a throttled upload and a 22 s reply. No live save was made.
+- Other image uploads (brands, ads, profile, attachments) still use the 20 s limit.
+
 ## Current work — Dealer removes product images in the edit dialog, 2026-12-28
 
 - Backend added `DELETE /api/provider-services/{id}/attachments/{attachmentId}` (fact §33).
