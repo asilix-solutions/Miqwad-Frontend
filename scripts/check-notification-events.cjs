@@ -4,7 +4,7 @@
  * event → dashboard decision (src/modules/notifications/lib/notificationEvents.ts),
  * text selection (lib/notificationText.ts), duplicate handling
  * (store/notificationsSlice.ts) and ar/en key parity (i18n.ts).
- * Contract: backend "Frontend: Notifications reference" (main a3eb13d).
+ * Contract: backend docs "Notifications reference" (docs site snapshot 2026-12-22).
  * Real project TypeScript transpiled in-memory; no network.
  */
 const fs = require("node:fs");
@@ -137,7 +137,7 @@ check("admin: OrderShipped refreshes silently; driver/customer-only events ignor
   assert.deepEqual(decideNotification("admin", "OrderShipped", { orderId: 6, status: "Shipped" }), {
     action: "refresh",
     orderId: "6",
-    orderType: "tow",
+    scope: "tow",
   });
   for (const ev of ["OrderAssigned", "OrderUnassigned", "NewRequestQuotation", "OrderWaiting"]) {
     assert.equal(decideNotification("admin", ev, { orderId: 6 }).action, "ignore", ev);
@@ -166,9 +166,8 @@ check("scrap: salvage NewOrder → part request deep link; tow NewOrder ignored"
   assert.equal(decideNotification("scrap", "OrderPaid", { orderId: 12 }).action, "ignore");
 });
 
-check("dealer/workshop: only TestNotification", () => {
-  for (const audience of ["dealer", "workshop"]) {
-    assert.equal(decideNotification(audience, "NewOrder", { orderId: 1 }).action, "ignore");
+check("every dashboard: TestNotification is shown", () => {
+  for (const audience of ["admin", "scrap", "dealer", "workshop"]) {
     const d = decideNotification(audience, "TestNotification", {
       type: "test",
       title: "T",
@@ -176,6 +175,152 @@ check("dealer/workshop: only TestNotification", () => {
       sentAt: "2026-12-17T08:00:00Z",
     });
     assert.equal(d.item.kind, "test");
+  }
+});
+
+check("admin: spare-parts NewOrder (§2.9) → orders page deep link, not a tow order", () => {
+  const d = decideNotification("admin", "NewOrder", {
+    orderId: 501,
+    orderNumber: "30001",
+    type: 1,
+    orderType: 1,
+    totalPrice: 250,
+    title: "New Spare Parts Order",
+    body: "A new spare parts order #30001 was placed (250 SAR).",
+  });
+  assert.equal(d.item.kind, "sparePartsNewOrder");
+  assert.equal(d.item.href, "/admin/orders?order=501");
+  assert.equal(d.item.amount, 250);
+  assert.equal(d.scope, "spareParts");
+  // Tow NewOrder still goes to the tow workspace.
+  assert.equal(
+    decideNotification("admin", "NewOrder", { orderId: 7, orderType: 3 }).item.href,
+    "/admin/tow-truck/7",
+  );
+});
+
+check("admin: OrderWaitingForDriver, RefundFailed, AccountRegistered (§2.11–2.13)", () => {
+  const w = decideNotification("admin", "OrderWaitingForDriver", {
+    orderId: 8,
+    orderNumber: "20090",
+    orderType: 3,
+    minutesWaiting: 15,
+  });
+  assert.equal(w.item.kind, "towWaitingForDriver");
+  assert.equal(w.item.href, "/admin/tow-truck/8");
+  const r = decideNotification("admin", "RefundFailed", {
+    orderId: 9,
+    orderType: 3,
+    amount: 120,
+    chargeId: "ch_1",
+  });
+  assert.equal(r.item.kind, "refundFailed");
+  assert.equal(r.item.href, "/admin/tow-truck/9");
+  const basket = decideNotification("admin", "RefundFailed", { amount: 80, chargeId: "ch_2" });
+  assert.equal(basket.item.kind, "refundFailed");
+  assert.equal(basket.item.href, undefined);
+  assert.equal(basket.scope, "none");
+  const reg = decideNotification("admin", "AccountRegistered", {
+    userId: 44,
+    fullName: "Ali",
+    role: 2,
+  });
+  assert.equal(reg.item.kind, "accountRegistered");
+  assert.equal(reg.item.href, "/admin/users/44");
+  assert.equal(reg.scope, "registration");
+});
+
+check(
+  "dealer: NewOrder / OrderCancelled / OrderDeleted / invoice / payouts (§2.8, 2.9, 2.14, 2.15)",
+  () => {
+    const n = decideNotification("dealer", "NewOrder", {
+      orderId: 501,
+      orderNumber: "30001",
+      type: 1,
+      itemsCount: 2,
+    });
+    assert.equal(n.item.kind, "dealerNewOrder");
+    assert.equal(n.item.href, "/provider/dealer/orders/501");
+    assert.equal(n.item.itemsCount, 2);
+    assert.equal(
+      decideNotification("dealer", "NewOrder", { orderId: 5, orderType: 3 }).action,
+      "ignore",
+    );
+    const c = decideNotification("dealer", "OrderCancelled", {
+      orderId: 501,
+      orderType: 1,
+      status: 5,
+    });
+    assert.equal(c.item.kind, "dealerOrderCancelled");
+    const del = decideNotification("dealer", "OrderDeleted", {
+      orderId: 501,
+      orderNumber: "30001",
+    });
+    assert.equal(del.item.kind, "dealerOrderDeleted");
+    assert.equal(del.item.href, undefined);
+    const inv = decideNotification("dealer", "DealerInvoiceIssued", {
+      invoiceId: 77,
+      invoiceNumber: "INV-1",
+      orderNumber: "30001",
+      totalPrice: 115,
+    });
+    assert.equal(inv.item.href, "/provider/dealer/invoices/77");
+    assert.equal(inv.scope, "dealerInvoice");
+    const pay = decideNotification("dealer", "PayoutRecorded", { payoutId: 3, amount: 900 });
+    assert.equal(pay.item.kind, "payoutRecorded");
+    assert.equal(pay.item.href, "/provider/dealer/dues");
+    const voided = decideNotification("dealer", "PayoutVoided", {
+      payoutId: 3,
+      amount: 900,
+      voidReason: "wrong account",
+    });
+    assert.equal(voided.item.kind, "payoutVoided");
+    assert.equal(voided.item.note, "wrong account");
+    // Tow-only events never reach dealers.
+    assert.equal(decideNotification("dealer", "OrderPaid", { orderId: 1 }).action, "ignore");
+  },
+);
+
+check(
+  "workshop/scrap: subscriptions; workshop rating; chat hidden link only where chat exists",
+  () => {
+    for (const audience of ["workshop", "scrap"]) {
+      for (const [ev, kind] of [
+        ["SubscriptionActivated", "subscriptionActivated"],
+        ["SubscriptionExpiring", "subscriptionExpiring"],
+        ["SubscriptionExpired", "subscriptionExpired"],
+      ]) {
+        const d = decideNotification(audience, ev, { subscriptionId: 2, endDate: "2027-01-01" });
+        assert.equal(d.item.kind, kind);
+        assert.equal(d.item.href, `/provider/${audience}/subscription`);
+      }
+      const chat = decideNotification(audience, "NewChatMessage", {
+        messageId: 1,
+        conversationId: 9,
+        senderName: "Sara",
+      });
+      assert.equal(chat.item.href, `/provider/${audience}/conversations`);
+    }
+    assert.equal(
+      decideNotification("dealer", "NewChatMessage", { messageId: 2, conversationId: 9 }).item.href,
+      undefined,
+    );
+    const rating = decideNotification("workshop", "RatingReceived", { ratingId: 1, rating: 5 });
+    assert.equal(rating.item.kind, "ratingReceived");
+    assert.equal(rating.item.rating, 5);
+    assert.equal(decideNotification("scrap", "RatingReceived", { ratingId: 1 }).action, "ignore");
+    assert.equal(decideNotification("dealer", "SubscriptionExpired", {}).action, "ignore");
+  },
+);
+
+check("account events: deactivation signs out with the note; others notify", () => {
+  const d = decideNotification("dealer", "AccountDeactivated", { userId: 5, note: "late docs" });
+  assert.equal(d.signOut, true);
+  assert.equal(d.item.note, "late docs");
+  for (const ev of ["AccountActivated", "PasswordChanged", "PhoneNumberChanged"]) {
+    const n = decideNotification("workshop", ev, { userId: 5, changedAt: "2026-12-22T08:00:00Z" });
+    assert.equal(n.action, "notify", ev);
+    assert.equal(n.signOut, undefined, ev);
   }
 });
 
@@ -218,11 +363,52 @@ check("text: server title/body win; local text otherwise, with/without number", 
     "towDriverLeft",
     "towOrderCancelled",
     "salvageNewOrder",
+    "towWaitingForDriver",
+    "refundFailed",
+    "accountRegistered",
+    "sparePartsNewOrder",
+    "dealerNewOrder",
+    "dealerOrderCancelled",
+    "dealerOrderDeleted",
+    "invoiceIssued",
+    "payoutRecorded",
+    "payoutVoided",
+    "subscriptionActivated",
+    "subscriptionExpiring",
+    "subscriptionExpired",
+    "ratingReceived",
+    "chatMessage",
+    "accountActivated",
+    "accountDeactivated",
+    "passwordChanged",
+    "phoneChanged",
     "test",
   ]) {
-    notificationText({ ...base, kind, tone: "info", orderNumber: "1", driverName: "D" }, t);
+    notificationText(
+      {
+        ...base,
+        kind,
+        tone: "info",
+        orderNumber: "1",
+        driverName: "D",
+        amount: 10,
+        itemsCount: 2,
+        rating: 4,
+        personName: "P",
+        note: "N",
+      },
+      t,
+    );
     notificationText({ ...base, kind, tone: "info" }, t);
   }
+  const dealer = notificationText(
+    { ...base, kind: "dealerNewOrder", tone: "info", orderNumber: "30001", itemsCount: 3 },
+    t,
+  );
+  assert.equal(
+    dealer.body,
+    "You have a new order \u2066#30001\u2069. Items: 3. Please prepare it for shipping.",
+  );
 });
 
 check("slice: duplicate delivery within the window is dropped; cap and unread count", () => {

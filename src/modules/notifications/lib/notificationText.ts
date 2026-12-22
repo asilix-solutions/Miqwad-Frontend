@@ -76,6 +76,64 @@ export function notificationText(item: NotificationItem, t: TFunction): Notifica
     case "towDriverLeft":
     case "towOrderCancelled":
       return { title: t(k(`${item.kind}Title`)), body: withNumber(item.kind) };
+    case "towWaitingForDriver":
+    case "sparePartsNewOrder":
+    case "dealerOrderCancelled":
+    case "dealerOrderDeleted":
+    case "invoiceIssued":
+      return { title: t(k(`${item.kind}Title`)), body: withNumber(item.kind) };
+    case "refundFailed":
+      return {
+        title: t(k("refundFailedTitle")),
+        body: t(k(item.orderNumber ? "refundFailedBody" : "refundFailedBodyShort"), { number }),
+      };
+    case "dealerNewOrder":
+      return {
+        title: t(k("dealerNewOrderTitle")),
+        body:
+          item.itemsCount !== undefined
+            ? withNumber("dealerNewOrderCount", { count: String(item.itemsCount) })
+            : withNumber("dealerNewOrder"),
+      };
+    case "payoutRecorded":
+    case "payoutVoided":
+      return {
+        title: t(k(`${item.kind}Title`)),
+        body:
+          item.amount !== undefined
+            ? t(k(`${item.kind}Body`), { amount: amountFormatter.format(item.amount) })
+            : t(k(`${item.kind}BodyShort`)),
+      };
+    case "ratingReceived":
+      return {
+        title: t(k("ratingReceivedTitle")),
+        body:
+          item.rating !== undefined
+            ? t(k("ratingReceivedBody"), { rating: String(item.rating) })
+            : t(k("ratingReceivedBodyShort")),
+      };
+    case "chatMessage":
+    case "accountRegistered":
+      return {
+        title: t(k(`${item.kind}Title`)),
+        body: item.personName
+          ? t(k(`${item.kind}Body`), { name: item.personName })
+          : t(k(`${item.kind}BodyShort`)),
+      };
+    case "accountDeactivated":
+      return {
+        title: t(k("accountDeactivatedTitle")),
+        body: item.note
+          ? t(k("accountDeactivatedBody"), { note: item.note })
+          : t(k("accountDeactivatedBodyShort")),
+      };
+    case "subscriptionActivated":
+    case "subscriptionExpiring":
+    case "subscriptionExpired":
+    case "accountActivated":
+    case "passwordChanged":
+    case "phoneChanged":
+      return { title: t(k(`${item.kind}Title`)), body: t(k(`${item.kind}Body`)) };
     case "salvageNewOrder": {
       const details = [item.pieces, item.vehicle].filter(Boolean).join(" · ");
       return {

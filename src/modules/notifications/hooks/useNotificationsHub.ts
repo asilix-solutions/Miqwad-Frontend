@@ -7,25 +7,35 @@
  *  - refetches everything the dashboard shows after a re-connection, since
  *    events sent while disconnected are lost (reference §1.1),
  *  - keeps the hub's `lang` in step with the UI language so server-built
- *    `title`/`body` match what the user reads (reference §1.3).
+ *    `title`/`body` match what the user reads (reference §1.3),
+ *  - hides NewChatMessage while the conversations page is open (§2.10),
+ *  - signs the user out on AccountDeactivated and shows the admin's note
+ *    (§2.13) through the sanctioned useLogout() path.
  *
  * Mounted once by each dashboard shell (AdminLayout, ScrapLayout, …). The hub
  * is an app-level singleton torn down only on logout (useLogout.ts); this hook
  * only (un)subscribes its own listeners. `status` is informational only.
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "@app/store";
+import { useLogout } from "@modules/auth/hooks/useLogout";
+import { useToast } from "@shared/components/ui/toastContext";
 import { notificationsHubManager } from "../api/notificationsHub";
 import { decideNotification } from "../lib/notificationEvents";
-import { keysAfterReconnect, keysForOrderEvent } from "../lib/notificationRefresh";
+import { keysAfterReconnect, keysForEvent } from "../lib/notificationRefresh";
+import { notificationText } from "../lib/notificationText";
 import {
   notificationReceived,
   selectNotificationStatus,
   setStatus,
 } from "../store/notificationsSlice";
-import type { LiveNotificationAudience, NotificationsConnectionStatus } from "../types";
+import type {
+  LiveNotificationAudience,
+  NotificationItem,
+  NotificationsConnectionStatus,
+} from "../types";
 
 interface UseNotificationsHubResult {
   status: NotificationsConnectionStatus;
@@ -44,8 +54,21 @@ export function useNotificationsHub(audience: LiveNotificationAudience): UseNoti
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
   const status = useAppSelector(selectNotificationStatus);
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const hubLanguage = i18n.language?.startsWith("en") ? "en" : "ar";
+  const { logout } = useLogout();
+  const toast = useToast();
+
+  // Latest sign-out helpers without re-subscribing the hub listeners.
+  const signOutRef = useRef<(item: NotificationItem) => void>(() => undefined);
+  useEffect(() => {
+    signOutRef.current = (item) => {
+      const { title, body } = notificationText(item, t);
+      // App-level toast: it survives the redirect to /login, the bell does not.
+      toast.error(title, body);
+      void logout();
+    };
+  }, [logout, toast, t]);
 
   // Declared before the connect effect so the very first start already uses
   // the right `lang`; later switches restart the live connection.
@@ -76,10 +99,22 @@ export function useNotificationsHub(audience: LiveNotificationAudience): UseNoti
       const decision = decideNotification(audience, event, payload);
       if (decision.action === "ignore") return;
       if (decision.action === "refresh") {
-        refresh(keysForOrderEvent(decision.orderType, decision.orderId));
+        refresh(keysForEvent(decision.scope, decision.orderId));
         return;
       }
       const { item } = decision;
+      if (decision.signOut) {
+        signOutRef.current({ ...item, id: "", sentAt: "", isRead: false });
+        return;
+      }
+      // The chat screen already shows the message live (§2.10).
+      if (
+        item.kind === "chatMessage" &&
+        item.href &&
+        window.location.pathname.startsWith(item.href)
+      ) {
+        return;
+      }
       dispatch(
         notificationReceived({
           ...item,
@@ -88,14 +123,7 @@ export function useNotificationsHub(audience: LiveNotificationAudience): UseNoti
           isRead: false,
         }),
       );
-      if (item.kind === "test") return;
-      refresh(
-        keysForOrderEvent(
-          item.kind === "salvageNewOrder" ? "salvage" : "tow",
-          item.orderId,
-          item.kind,
-        ),
-      );
+      refresh(keysForEvent(decision.scope, item.orderId, item.kind));
     });
     const unsubscribeReconnecting = notificationsHubManager.onReconnecting(() =>
       dispatch(setStatus("reconnecting")),

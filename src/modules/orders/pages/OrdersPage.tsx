@@ -17,7 +17,7 @@
  * number through ORDER_TYPE_MAP; "all" omits the param. Status filtering
  * stays client-side on the fetched page (via the stats strip), unchanged.
  */
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Pencil, PackageOpen, RotateCw, Trash2 } from "lucide-react";
@@ -103,6 +103,31 @@ export function OrdersPage() {
 
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+
+  // `?order=<id>` (e.g. a spare-parts "new order" notification) opens that
+  // order's detail once; closing the dialog drops the parameter.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedOrderId = searchParams.get("order");
+  const [openedLink, setOpenedLink] = useState<string | null>(null);
+  if (linkedOrderId && linkedOrderId !== openedLink) {
+    setOpenedLink(linkedOrderId);
+    setDetailOrderId(linkedOrderId);
+    setDetailOpen(true);
+  } else if (!linkedOrderId && openedLink) {
+    setOpenedLink(null);
+  }
+  const onDetailOpenChange = (open: boolean) => {
+    setDetailOpen(open);
+    if (!open && linkedOrderId) {
+      setSearchParams(
+        (params) => {
+          params.delete("order");
+          return params;
+        },
+        { replace: true },
+      );
+    }
+  };
 
   const [editOrder, setEditOrder] = useState<Order | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -294,7 +319,7 @@ export function OrdersPage() {
       )}
 
       {detailOpen && (
-        <OrderDetailDialog orderId={detailOrderId} open={detailOpen} onOpenChange={setDetailOpen} />
+        <OrderDetailDialog orderId={detailOrderId} open={detailOpen} onOpenChange={onDetailOpenChange} />
       )}
 
       {editOpen && editOrder && (
