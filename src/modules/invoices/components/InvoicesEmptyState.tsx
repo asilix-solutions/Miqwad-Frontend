@@ -2,12 +2,9 @@
  * @file InvoicesEmptyState.tsx
  * @description Calm empty register state without assumptions about live records.
  */
-import { useTranslation } from "react-i18next";
 import { ReceiptText } from "lucide-react";
 
-export function InvoicesEmptyState() {
-  const { t } = useTranslation();
-
+export function InvoicesEmptyState({ title, description }: { title: string; description: string }) {
   return (
     <div
       className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-divider)] bg-[var(--color-surface)] px-6 py-16 text-center shadow-[var(--shadow-1)]"
@@ -21,12 +18,8 @@ export function InvoicesEmptyState() {
         </div>
       </div>
 
-      <h2 className="text-base font-semibold text-[var(--color-ink-body)]">
-        {t("invoices.empty.title")}
-      </h2>
-      <p className="mt-1.5 max-w-sm text-sm text-[var(--color-muted)]">
-        {t("invoices.empty.description")}
-      </p>
+      <h2 className="text-base font-semibold text-[var(--color-ink-body)]">{title}</h2>
+      <p className="mt-1.5 max-w-sm text-sm text-[var(--color-muted)]">{description}</p>
     </div>
   );
 }

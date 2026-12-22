@@ -3,6 +3,18 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Admin invoices split: dealers / general, 2026-12-22
+
+- `/admin/invoices` has two sections: «فواتير التجار» (the dealer is the seller:
+  `isSelfBilled`, or `sellerId` is a dealer; filterable by dealer) and
+  «الفواتير العامة» (everything else). Owner decision: a customer's invoice for a
+  dealer's product stays in general, because Miqwad is its seller.
+- The API documents no seller filter, so the page reads the whole register
+  (100 per page, 4 at a time, latest 10,000) plus `/api/suppliers` and splits it
+  in the browser. Replace with server paging once the backend adds a filter.
+- Checks: `check-admin-invoice-groups.cjs` (9); Playwright with mocked responses.
+  Not verified live: `sellerId` / `isSelfBilled` values on real invoices.
+
 ## Current work — Redirect to login after signup, 2026-12-22
 
 - Cause: signup ended on the email-OTP step, which called
