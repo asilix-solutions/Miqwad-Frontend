@@ -2686,6 +2686,26 @@ const ar = {
       yearsLabel: "سنة الصنع",
       yearsHint:
         "اختر سنة واحدة أو مدى من–إلى. اتركها «كل السنوات» إذا كانت القطعة تناسب كل السنوات.",
+      clearBlocked: {
+        title: "لا يمكن حفظ هذا المسح حاليًا",
+        brands: "لا يمكن إزالة كل الماركات بعد حفظها. اختر ماركة بديلة أو استرجع السابقة.",
+        models:
+          "لا يمكن الرجوع إلى «كل الموديلات» بعد تحديد موديلات. اختر الموديلات المناسبة أو استرجع السابقة.",
+        years:
+          "لا يمكن الرجوع إلى «كل السنوات» بعد تحديد سنوات. اختر مدى السنوات المناسب أو استرجع السابق.",
+        restore: "استرجاع القيم السابقة",
+      },
+    },
+    saveError: {
+      title: "لم يتم الحفظ",
+      unconfirmedTitle: "لم نتأكد من الحفظ",
+      unconfirmed: "لم يصلنا رد من الخادم. تأكد من القائمة قبل إعادة المحاولة، فقد يكون الحفظ تم.",
+      server: "حدث خطأ في الخادم. تأكد من القائمة قبل إعادة المحاولة.",
+      forbidden: "حسابك لا يملك صلاحية حفظ هذا الصنف.",
+      notFound: "هذا الصنف لم يعد متاحًا. حدّث الصفحة وحاول مرة أخرى.",
+      conflict: "هذا الصنف مضاف عندك من قبل. عدّل الموجود بدل إضافته مرة ثانية.",
+      invalid: "بعض البيانات غير مقبولة. راجع الحقول وحاول مرة أخرى.",
+      generic: "تعذّر حفظ التغييرات. حاول مرة أخرى.",
     },
     validation: {
       serviceRequired: "يرجى اختيار الصنف من الكتالوج",
@@ -2693,7 +2713,7 @@ const ar = {
       priceNonNegative: "السعر يجب أن يكون صفراً أو أكثر",
       priceInteger: "السعر يجب أن يكون رقماً صحيحاً بدون كسور",
       notesMax: "الملاحظات يجب ألا تتجاوز 500 حرف",
-      compatibilityMax: "نص التوافق يجب ألا يتجاوز 300 حرف",
+      compatibilityMax: "نص التوافق يجب ألا يتجاوز 500 حرف",
     },
     imagesPicker: {
       images: "الصور التوضيحية",
@@ -6318,6 +6338,28 @@ const en: typeof ar = {
       yearsLabel: "Model year",
       yearsHint:
         "Pick one year or a from–to range. Leave it on “All years” if the part fits every year.",
+      clearBlocked: {
+        title: "This removal can't be saved yet",
+        brands:
+          "Saved brands can't all be removed. Choose a replacement brand or restore the previous ones.",
+        models:
+          "You can't go back to “All models” once models are saved. Pick the right models or restore the previous ones.",
+        years:
+          "You can't go back to “All years” once years are saved. Pick the right range or restore the previous one.",
+        restore: "Restore previous values",
+      },
+    },
+    saveError: {
+      title: "Not saved",
+      unconfirmedTitle: "We couldn't confirm the save",
+      unconfirmed:
+        "The server didn't respond. Check the list before trying again, because the save may have gone through.",
+      server: "The server had an error. Check the list before trying again.",
+      forbidden: "Your account isn't allowed to save this item.",
+      notFound: "This item is no longer available. Refresh the page and try again.",
+      conflict: "You already offer this item. Edit the existing one instead of adding it again.",
+      invalid: "Some details weren't accepted. Review the fields and try again.",
+      generic: "Couldn't save your changes. Try again.",
     },
     validation: {
       serviceRequired: "Please select an item from the catalog",
@@ -6325,7 +6367,7 @@ const en: typeof ar = {
       priceNonNegative: "Price must be zero or greater",
       priceInteger: "Price must be a whole number",
       notesMax: "Notes cannot exceed 500 characters",
-      compatibilityMax: "Compatibility text cannot exceed 300 characters",
+      compatibilityMax: "Compatibility text cannot exceed 500 characters",
     },
     imagesPicker: {
       images: "Item Images",

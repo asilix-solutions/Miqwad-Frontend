@@ -39,8 +39,11 @@ import {
 import {
   providerServiceSchema as partSchema,
   ProviderServiceImagesPicker,
+  ProviderServiceSaveErrorBanner,
+  resolveProviderServiceSaveError,
   type ProviderServiceFormValues as PartFormValues,
   type ProviderService,
+  type ProviderServiceSaveError,
   type ServiceCatalogItem,
 } from "@shared/provider-services";
 import {
@@ -70,6 +73,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedServiceName, setSelectedServiceName] = useState("");
+  const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
 
   const {
     register,
@@ -96,6 +100,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    setSaveError(null);
     if (mode === "edit" && part) {
       reset({
         serviceId: part.serviceId,
@@ -127,6 +132,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
   };
 
   const onSubmit = async (data: PartFormValues) => {
+    setSaveError(null);
     try {
       if (mode === "create") {
         await createMutation.mutateAsync(data);
@@ -136,8 +142,8 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
         toast.success(t("common.saved"));
       }
       onOpenChange(false);
-    } catch {
-      toast.error(t("common.saveFailed"));
+    } catch (error) {
+      setSaveError(resolveProviderServiceSaveError(error));
     }
   };
 
@@ -193,6 +199,8 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
           className="space-y-6"
           dir={i18n.dir()}
         >
+          {saveError && <ProviderServiceSaveErrorBanner error={saveError} />}
+
           {/* ── Section 1: Item Identity & Catalog Selection ──────────────── */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">

@@ -16,7 +16,8 @@ export function useCreateProductMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (values: ProductFormValues) => providerServicesApi.create(adaptToCreatePayload(values)),
-    onSuccess: () => {
+    // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: dealerKeys.products.all() });
     },
   });
@@ -27,7 +28,8 @@ export function useUpdateProductMutation() {
   return useMutation({
     mutationFn: ({ id, values }: { id: string; values: Omit<ProductFormValues, "serviceId"> }) =>
       providerServicesApi.update(Number(id), adaptToUpdatePayload(values)),
-    onSuccess: (_, variables) => {
+    // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
+    onSettled: (_data, _error, variables) => {
       void qc.invalidateQueries({ queryKey: dealerKeys.products.all() });
       void qc.invalidateQueries({ queryKey: dealerKeys.products.detail(variables.id) });
     },

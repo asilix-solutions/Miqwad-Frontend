@@ -64,7 +64,8 @@ export function useCreateScrapPartMutation() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (values: ProviderServiceFormValues) => providerServicesApi.create(adaptToCreatePayload(values)),
-    onSuccess: () => {
+    // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: scrapPartsKeys.all });
     },
   });
@@ -75,7 +76,8 @@ export function useUpdateScrapPartMutation() {
   return useMutation({
     mutationFn: ({ id, values }: { id: string; values: Omit<ProviderServiceFormValues, "serviceId"> }) =>
       providerServicesApi.update(Number(id), adaptToUpdatePayload(values)),
-    onSuccess: (_, variables) => {
+    // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
+    onSettled: (_data, _error, variables) => {
       void qc.invalidateQueries({ queryKey: scrapPartsKeys.all });
       void qc.invalidateQueries({ queryKey: scrapPartsKeys.detail(variables.id) });
     },
