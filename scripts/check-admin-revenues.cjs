@@ -2,7 +2,7 @@
  * @file check-admin-revenues.cjs
  * @description Offline regression checks for the admin Revenues page
  * (`GET /api/Incomes`). Transpiles the real TS modules in memory, stubs
- * transport, no network. Covers: wire params, envelope validation, URL state,
+ * transport, no network. Covers: wire params, envelope validation, categories, URL state,
  * period presets and bounds, the unconfirmed-period rule, route availability.
  */
 process.env.TZ = "Asia/Riyadh";
@@ -54,77 +54,87 @@ const view = load("src/modules/revenues/lib/revenuesView.ts");
 const payload = (over = {}) => ({
   from: null,
   to: null,
-  items: {
-    items: [{ id: 7, note: " Order 7 ", amount: 100, discount: 10, netProfit: 90 }],
-    pageNumber: 1,
-    pageSize: 10,
-    totalCount: 31,
-    totalPages: 4,
-  },
+  items: { items: [{ id: 1, note: " Sales ", amount: 100, discount: 10, netProfit: 9 }] },
   totalAmount: 5000,
   totalDiscount: 250.5,
   totalNetProfit: 4749.5,
   ...over,
 });
 const ok = (data) => ({ data: { success: true, message: "", data, errors: null } });
-const state = (over = {}) => ({ from: null, to: null, page: 1, pageSize: 10, ...over });
+const state = (over = {}) => ({ from: null, to: null, categories: [], ...over });
 const now = new Date(2026, 0, 15, 12);
 
 const tests = {
-  "no period: no date keys are sent": () => {
-    const sent = incomesQueryParams(view.toIncomesParams(state({ page: 2, pageSize: 25 })));
-    assert.equal(sent.PageNumber, 2);
-    assert.equal(sent.PageSize, 25);
-    for (const key of ["DateFilterBy", "FromDate", "ToDate"]) assert.equal(sent[key], undefined);
+  "no filters: nothing is sent": () => {
+    const sent = incomesQueryParams(view.toIncomesParams(state()));
+    assert.deepEqual(Object.values(sent).filter(Boolean), []);
   },
-  "period bounds are whole local days sent as UTC instants": () => {
+  "only documented filters are sent (an unknown field answers 400)": () => {
     const sent = incomesQueryParams(
-      view.toIncomesParams(state({ from: "2026-12-01", to: "2026-12-22" })),
+      view.toIncomesParams(state({ from: "2026-12-01", to: "2026-12-22", categories: [1, 3] })),
     );
-    assert.equal(sent.DateFilterBy, "createdAt");
-    assert.equal(sent.FromDate, "2026-11-30T21:00:00.000Z");
-    assert.equal(sent.ToDate, "2026-12-22T20:59:59.999Z");
+    // Whole local days as UTC instants; no DateFilterBy, no paging.
+    assert.deepEqual(sent, {
+      FromDate: "2026-11-30T21:00:00.000Z",
+      ToDate: "2026-12-22T20:59:59.999Z",
+      categories: [1, 3],
+    });
   },
-  "server totals are kept as they are, not summed from the page": async () => {
+  "server totals are kept as they are, categories go out as repeated keys": async () => {
     respond = () => ok(payload());
-    const result = await incomesApi.list({ pageNumber: 1, pageSize: 10 });
-    assert.equal(calls.at(-1).url, "/Incomes");
+    const result = await incomesApi.list({ categories: [1, 3] });
+    const { url, config } = calls.at(-1);
+    assert.equal(url, "/Incomes");
+    const uri = req("axios").getUri({ url, ...config });
+    assert.equal(uri, "/Incomes?categories=1&categories=3");
     assert.equal(result.totalNetProfit, 4749.5);
-    assert.equal(result.page.totalCount, 31);
-    assert.equal(result.page.items[0].note, "Order 7");
+    assert.equal(result.rows[0].note, "Sales");
   },
-  "null items and blank notes are tolerated": async () => {
-    respond = () => ok(payload({ items: { ...payload().items, items: null } }));
-    assert.deepEqual((await incomesApi.list({ pageNumber: 1, pageSize: 10 })).page.items, []);
-    const row = { id: 1, note: "  ", amount: 1, discount: 0, netProfit: 1 };
-    respond = () => ok(payload({ items: { ...payload().items, items: [row] } }));
-    assert.equal((await incomesApi.list({ pageNumber: 1, pageSize: 10 })).page.items[0].note, null);
+  "null rows are tolerated": async () => {
+    respond = () => ok(payload({ items: { items: null } }));
+    assert.deepEqual((await incomesApi.list({})).rows, []);
   },
   "a missing total or success:false is an error, never a zero": async () => {
     respond = () => ok(payload({ totalNetProfit: undefined }));
-    await assert.rejects(incomesApi.list({ pageNumber: 1, pageSize: 10 }));
+    await assert.rejects(incomesApi.list({}));
     respond = () => ({ data: { success: false, message: "x", data: null, errors: ["x"] } });
-    await assert.rejects(incomesApi.list({ pageNumber: 1, pageSize: 10 }));
+    await assert.rejects(incomesApi.list({}));
   },
-  "URL state: invalid values fall back, defaults are dropped": () => {
-    const bad = new URLSearchParams("from=2026-99-01&to=x&page=-1&size=7");
+  "category names follow the backend docs": () => {
+    assert.deepEqual(
+      [1, 2, 3, 4, 5].map((id) => view.incomeCategoryKey(id)),
+      ["sales", "subscriptions", "services", "other", null],
+    );
+  },
+  "URL state: invalid values fall back, every category = no filter": () => {
+    const bad = new URLSearchParams("from=2026-99-01&to=x&type=9,abc");
     assert.deepEqual(view.readRevenuesState(bad), state());
-    const next = view.writeRevenuesState(new URLSearchParams("page=3&size=25"), { pageSize: 10 });
+    assert.deepEqual(view.readRevenuesState(new URLSearchParams("type=1,2,3,4")), state());
+    assert.deepEqual(
+      view.readRevenuesState(new URLSearchParams("type=3,1")),
+      state({ categories: [1, 3] }),
+    );
+    const next = view.writeRevenuesState(new URLSearchParams("type=1"), { categories: [] });
     assert.equal(next.toString(), "");
-  },
-  "a new period returns to page 1": () => {
-    const next = view.writeRevenuesState(new URLSearchParams("page=3"), {
-      from: "2026-12-01",
-      to: null,
-    });
-    assert.equal(next.toString(), "from=2026-12-01");
   },
   "presets, including last month across a year boundary": () => {
     assert.deepEqual(view.periodRange("lastMonth", now), { from: "2025-12-01", to: "2025-12-31" });
     assert.deepEqual(view.periodRange("thisMonth", now), { from: "2026-01-01", to: "2026-01-15" });
-    for (const period of ["all", "thisMonth", "lastMonth"])
-      assert.equal(view.periodOf(view.periodRange(period, now), now), period);
-    assert.equal(view.periodOf({ from: "2026-01-03", to: null }, now), "custom");
+    assert.deepEqual(view.periodRange("thisYear", new Date(2026, 5, 3)), {
+      from: "2026-01-01",
+      to: "2026-06-03",
+    });
+    const june = new Date(2026, 5, 15);
+    for (const period of ["all", "today", "thisMonth", "lastMonth", "thisYear"])
+      assert.equal(view.activePeriod(view.periodRange(period, june), null, june), period);
+    assert.equal(view.activePeriod({ from: "2026-01-03", to: null }, null, now), "custom");
+  },
+  "the clicked period stays highlighted when two presets cover the same days": () => {
+    const january = view.periodRange("thisYear", now);
+    assert.equal(view.activePeriod(january, "thisYear", now), "thisYear");
+    assert.equal(view.activePeriod(january, null, now), "thisMonth");
+    assert.equal(view.activePeriod({ from: null, to: null }, "thisYear", now), "all");
+    assert.equal(view.activePeriod({ from: null, to: null }, "custom", now), "custom");
   },
   "reversed period is invalid": () => {
     assert.equal(view.isRevenuesPeriodValid({ from: "2026-02-01", to: "2026-01-01" }), false);

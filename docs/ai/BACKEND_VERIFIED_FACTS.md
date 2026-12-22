@@ -1372,13 +1372,21 @@ record, then (with owner approval, test dealer only) one PUT.
 
 ## 29. Incomes / admin revenues (`/api/Incomes`) — SWAGGER-CHECKED 2026-12-22, NOT LIVE-PROBED
 
-- `GET /api/Incomes` answers 401 without a token (deployed). Standard paging, sort,
-  filter and date params plus `categories` (repeated `IncomeCategory`, 1..4). Swagger
-  gives the category numbers only; their names are unknown.
-- `data`: `from`, `to`, `items` (paged `{ id, note, amount, discount, netProfit }`),
-  `totalAmount`, `totalDiscount`, `totalNetProfit`. Rows carry no date, category or
-  provider. No currency field (SAR assumed).
-- Assumed: `DateFilterBy=createdAt` as on Orders / Coupons; totals cover the whole
-  filtered set, not the page.
+- Source: backend docs (`miqwad-documentation.runasp.net`, Incomes page) + Swagger.
+- `GET /api/Incomes`, Admin only (401 without a token). Filters: `categories`
+  (repeated), `fromDate`, `toDate`. One total per category:
+
+| Category        | Source              | `netProfit`                       |
+| --------------- | ------------------- | --------------------------------- |
+| 1 Sales         | Spare-parts orders  | Miqwad's share, not the full sale |
+| 2 Subscriptions | Paid subscriptions  | Amount before VAT                 |
+| 3 Services      | Tow-truck orders    | Amount before VAT                 |
+| 4 Other         | Cancellation fees   | Amount before VAT                 |
+
+- `data`: `from`, `to`, `items.items[] { id, note, amount, discount, netProfit }`,
+  `totalAmount`, `totalDiscount`, `totalNetProfit`. No currency field (SAR).
+- Services does not subtract driver costs (not recorded). Dealer payouts are not
+  expenses here.
+- Assumed: a row's `id` is the category number.
 
 **Re-verification trigger:** first GET with an admin token.

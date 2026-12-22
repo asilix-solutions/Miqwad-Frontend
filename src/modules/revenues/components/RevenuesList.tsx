@@ -12,6 +12,7 @@ import { ProviderCard } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
 import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
 import type { IncomeRow } from "../types";
+import { incomeCategoryKey } from "../lib/revenuesView";
 
 const HEAD =
   "h-11 px-3 text-[12px] font-semibold tracking-wide text-[var(--color-muted)] align-middle";
@@ -20,15 +21,9 @@ const CELL = "px-3 py-3 align-middle text-[14px] text-[var(--color-ink-body)]";
 interface RevenuesListProps {
   rows: IncomeRow[];
   loading: boolean;
-  skeletonRows: number;
 }
 
-/** Ids come from different kinds of income and may repeat, so the index is part of the key. */
-function rowKey(row: IncomeRow, index: number): string {
-  return `${row.id}-${index}`;
-}
-
-/** Income rows: a table from 768px, one card per row below it. */
+/** One row per income category: a table from 768px, cards below it. */
 export function RevenuesList(props: RevenuesListProps) {
   return (
     <>
@@ -42,7 +37,7 @@ export function RevenuesList(props: RevenuesListProps) {
   );
 }
 
-function RevenuesTable({ rows, loading, skeletonRows }: RevenuesListProps) {
+function RevenuesTable({ rows, loading }: RevenuesListProps) {
   const { t } = useTranslation();
   return (
     <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] shadow-[var(--shadow-1)]">
@@ -50,11 +45,8 @@ function RevenuesTable({ rows, loading, skeletonRows }: RevenuesListProps) {
         <caption className="sr-only">{t("superAdmin.revenues.caption")}</caption>
         <TableHeader>
           <TableRow className="bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-2)]">
-            <TableHead scope="col" className={cn(HEAD, "w-24 text-start")}>
-              {t("superAdmin.revenues.columns.id")}
-            </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-start")}>
-              {t("superAdmin.revenues.columns.note")}
+              {t("superAdmin.revenues.columns.category")}
             </TableHead>
             <TableHead scope="col" className={cn(HEAD, "text-end")}>
               {t("superAdmin.revenues.columns.amount")}
@@ -69,14 +61,11 @@ function RevenuesTable({ rows, loading, skeletonRows }: RevenuesListProps) {
         </TableHeader>
         <TableBody>
           {loading
-            ? Array.from({ length: skeletonRows }, (_, index) => (
+            ? Array.from({ length: 4 }, (_, index) => (
                 <TableRow
                   key={`skeleton-${index}`}
                   className="border-b border-[color-mix(in_srgb,var(--color-divider)_70%,transparent)]"
                 >
-                  <TableCell className={CELL}>
-                    <Skeleton className="h-3.5 w-10 rounded" />
-                  </TableCell>
                   <TableCell className={CELL}>
                     <Skeleton className="h-3.5 w-52 rounded" />
                   </TableCell>
@@ -87,16 +76,13 @@ function RevenuesTable({ rows, loading, skeletonRows }: RevenuesListProps) {
                   ))}
                 </TableRow>
               ))
-            : rows.map((row, index) => (
+            : rows.map((row) => (
                 <TableRow
-                  key={rowKey(row, index)}
+                  key={row.id}
                   className="border-b border-[color-mix(in_srgb,var(--color-divider)_70%,transparent)]"
                 >
-                  <TableCell className={cn(CELL, "text-[var(--color-muted)] tabular-nums")}>
-                    <bdi>{row.id}</bdi>
-                  </TableCell>
                   <TableCell className={cn(CELL, "min-w-56 whitespace-normal")}>
-                    <Note value={row.note} />
+                    <CategoryName row={row} />
                   </TableCell>
                   <TableCell className={cn(CELL, "text-end")}>
                     <FinanceMoney value={row.amount} />
@@ -134,17 +120,10 @@ function RevenuesCards({ rows, loading }: RevenuesListProps) {
   }
   return (
     <ul className="space-y-3">
-      {rows.map((row, index) => (
-        <li key={rowKey(row, index)}>
+      {rows.map((row) => (
+        <li key={row.id}>
           <ProviderCard className="space-y-3 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="min-w-0 text-sm font-medium break-words">
-                <Note value={row.note} />
-              </p>
-              <bdi className="shrink-0 text-xs text-[var(--color-muted)] tabular-nums">
-                {t("superAdmin.revenues.columns.id")} {row.id}
-              </bdi>
-            </div>
+            <CategoryName row={row} />
             <dl className="space-y-1.5 text-sm">
               <CardFigure label={t("superAdmin.revenues.columns.amount")} value={row.amount} />
               <CardFigure label={t("superAdmin.revenues.columns.discount")} value={row.discount} />
@@ -177,10 +156,26 @@ function CardFigure({ label, value, strong }: { label: string; value: number; st
   );
 }
 
-function Note({ value }: { value: string | null }) {
+/**
+ * Category name and what it is made of. The server's own note is used only for
+ * a category this build does not know.
+ */
+function CategoryName({ row }: { row: IncomeRow }) {
   const { t } = useTranslation();
-  if (!value) {
-    return <span className="text-[var(--color-muted)]">{t("superAdmin.revenues.noNote")}</span>;
+  const key = incomeCategoryKey(row.id);
+  if (key === null) {
+    return (
+      <bdi className="font-bold">
+        {row.note ?? t("superAdmin.revenues.category.unknown", { id: row.id })}
+      </bdi>
+    );
   }
-  return <bdi>{value}</bdi>;
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <span className="block font-bold">{t(`superAdmin.revenues.category.${key}`)}</span>
+      <span className="block text-xs text-[var(--color-muted)]">
+        {t(`superAdmin.revenues.category.${key}Hint`)}
+      </span>
+    </div>
+  );
 }

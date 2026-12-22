@@ -63,16 +63,19 @@
 - `/admin/revenues` called `/admin/revenues`, which the backend never had, so
   production showed "coming soon". It now reads `GET /api/Incomes`
   (BACKEND_VERIFIED_FACTS §29) and is `LIVE` in `featureCapabilities.ts`.
-- UI: period (all / this month / last month / custom), the server's three totals
-  (net profit, amount, discount), and a paged table (cards on phones). State lives
-  in the URL. The old commissions / subscriptions tabs and the provider column were
-  removed: the API has no such fields. Code: `src/modules/revenues/`.
+- The endpoint returns ONE TOTAL PER CATEGORY, not records (backend docs, read
+  after the first version was merged as PR #135). Follow-up change: rows show the
+  category name and its source, a category filter (`?type=`) was added, paging was
+  removed, and `DateFilterBy` is no longer sent (not a documented filter; unknown
+  fields answer 400).
+- UI: one filter card (period: all / today / this month / last month / this year /
+  custom; categories, multi-select; clear), applied at once and kept in the URL; the server's
+  three totals, one row per category (cards on phones). Code: `src/modules/revenues/`.
 - If the response does not echo the requested period, the page shows a warning.
 - The dashboard's `monthlyRevenue` card is still mock-only; not touched.
-- Checks: `check-admin-revenues.cjs` (11); Playwright with mocked responses.
-- Not verified live (needs an admin token): real rows, that `DateFilterBy=createdAt`
-  is accepted, and that totals cover every page. Open: names of `IncomeCategory`
-  1..4, needed for a type filter.
+- Checks: `check-admin-revenues.cjs` (12); Playwright with mocked responses.
+- Not verified live (needs an admin token): that a row's `id` is its category
+  number, that the totals follow the `categories` filter, and the period filter.
 
 ## Current work — Commercial rate: `data: null` instead of 404, 2026-12-21
 
