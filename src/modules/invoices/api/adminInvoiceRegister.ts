@@ -2,13 +2,13 @@
  * @file adminInvoiceRegister.ts
  * @description Everything the admin register needs to split invoices by seller.
  *
- * `GET /api/Invoices` documents no seller or self-billed filter (an unknown
- * `FilterBy` answers 400), and filtering one server page at a time would give
- * wrong counts and half-empty pages. So the whole register is read, newest first.
- * TODO(backend): replace with server paging once a "seller is a dealer" filter exists.
+ * One seller or one buyer is filtered by the server (`FilterBy=sellerId|buyerId`).
+ * The two sections themselves are not: the API takes one filter field per request
+ * and has none for "any dealer" (`isSelfBilled` misses standalone dealer
+ * invoices), so without a filter the whole register is read, newest first.
  */
 import { suppliersApi } from "@modules/dealer-finance/api/suppliersApi";
-import type { Invoice } from "../types";
+import type { Invoice, InvoicePartyFilter } from "../types";
 import { invoicesApi } from "./invoicesApi";
 
 /** Largest page the API accepts. */
@@ -23,7 +23,6 @@ export interface InvoiceDealer {
 }
 export interface AdminInvoiceRegister {
   invoices: Invoice[];
-  dealers: InvoiceDealer[];
   /** Invoices on the server, which is more than `invoices.length` when truncated. */
   serverTotal: number;
   isTruncated: boolean;
@@ -52,23 +51,23 @@ async function readPages<T extends { id: number }>(
   };
 }
 
+/** All invoices, or only those of one seller or buyer. */
 export async function fetchAdminInvoiceRegister(
+  filter?: InvoicePartyFilter,
   signal?: AbortSignal,
 ): Promise<AdminInvoiceRegister> {
-  const [invoices, dealers] = await Promise.all([
-    readPages(
-      (pageNumber) => invoicesApi.list({ pageNumber, pageSize: REGISTER_PAGE_SIZE }, signal),
-      MAX_REGISTER_INVOICES / REGISTER_PAGE_SIZE,
-    ),
-    readPages(async (pageNumber) => {
-      const page = await suppliersApi.list({ pageNumber, pageSize: REGISTER_PAGE_SIZE }, signal);
-      return { items: page.items, totalPages: page.totalPages, total: page.totalCount };
-    }, Infinity),
-  ]);
-  return {
-    invoices: invoices.items,
-    dealers: dealers.items.map(({ id, name }) => ({ id, name })),
-    serverTotal: invoices.total,
-    isTruncated: invoices.isTruncated,
-  };
+  const { items, total, isTruncated } = await readPages(
+    (pageNumber) => invoicesApi.list({ pageNumber, pageSize: REGISTER_PAGE_SIZE, filter }, signal),
+    MAX_REGISTER_INVOICES / REGISTER_PAGE_SIZE,
+  );
+  return { invoices: items, serverTotal: total, isTruncated };
+}
+
+/** Every dealer: what tells a dealer's invoice from any other seller's. */
+export async function fetchInvoiceDealers(signal?: AbortSignal): Promise<InvoiceDealer[]> {
+  const { items } = await readPages(async (pageNumber) => {
+    const page = await suppliersApi.list({ pageNumber, pageSize: REGISTER_PAGE_SIZE }, signal);
+    return { items: page.items, totalPages: page.totalPages, total: page.totalCount };
+  }, Infinity);
+  return items.map(({ id, name }) => ({ id, name }));
 }

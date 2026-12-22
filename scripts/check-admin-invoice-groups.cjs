@@ -88,11 +88,18 @@ const envelope = (all, config) => {
 };
 const serve = (invoices, suppliers) => {
   calls.length = 0;
-  respond = (url, config) => envelope(url === "/Invoices" ? invoices : suppliers, config);
+  // Same rule as the live API: exact id match on one field.
+  respond = (url, config) => {
+    if (url !== "/Invoices") return envelope(suppliers, config);
+    const { FilterBy, FilterValue } = config.params;
+    const rows = FilterBy ? invoices.filter((row) => row[FilterBy] === FilterValue) : invoices;
+    return envelope(rows, config);
+  };
 };
 const state = (over = {}) => ({
   group: "dealers",
   dealerId: null,
+  buyerId: null,
   sort: "default",
   page: 1,
   ...over,
@@ -124,7 +131,7 @@ const tests = {
     );
     const result = await register.fetchAdminInvoiceRegister();
     assert.deepEqual(ids(result.invoices), ids(all));
-    assert.equal(result.dealers.length, 130);
+    assert.equal((await register.fetchInvoiceDealers()).length, 130);
     assert.equal(result.isTruncated, false);
     assert.equal(calls.filter((call) => call.url === "/Invoices").length, 8);
   },
@@ -155,11 +162,41 @@ const tests = {
     };
     await assert.rejects(register.fetchAdminInvoiceRegister(), /boom/);
   },
-  "dealer filter, options and sort": () => {
+  "a seller or buyer is filtered by the server, across pages": async () => {
+    const all = Array.from({ length: 250 }, (_, index) =>
+      invoice(index + 1, { sellerId: index < 150 ? 7 : 73, buyerId: index % 2 ? 43 : 4 }),
+    );
+    serve(all, []);
+    const seller = groups.toPartyFilter(state({ dealerId: 7 }));
+    const bySeller = await register.fetchAdminInvoiceRegister(seller);
+    assert.equal(bySeller.invoices.length, 150);
+    assert.deepEqual(
+      calls.map(({ config }) => [
+        config.params.FilterBy,
+        config.params.FilterValue,
+        config.params.PageNumber,
+      ]),
+      [
+        ["sellerId", 7, 1],
+        ["sellerId", 7, 2],
+      ],
+    );
+    const buyer = groups.toPartyFilter(state({ group: "general", buyerId: 43 }));
+    assert.deepEqual(buyer, { by: "buyerId", id: 43 });
+    assert.equal((await register.fetchAdminInvoiceRegister(buyer)).invoices.length, 125);
+    assert.equal(groups.toPartyFilter(state()), undefined);
+    calls.length = 0;
+    await register.fetchAdminInvoiceRegister();
+    assert.equal(calls[0].config.params.FilterBy, undefined);
+  },
+  "picker options and sort": () => {
     const all = [
       invoice(1, { sellerId: 7, totalPrice: 5 }),
       invoice(2, { sellerId: 8, totalPrice: 50, isSelfBilled: true }),
       invoice(3, { sellerId: 7, totalPrice: 20 }),
+      invoice(4, { buyerId: 43, customerName: " " }),
+      invoice(5, { buyerId: 43, customerName: "Sara" }),
+      invoice(6),
     ];
     const dealers = [
       { id: 7, name: "B" },
@@ -171,10 +208,11 @@ const tests = {
       { id: 8, name: "A", count: 1 },
       { id: 7, name: "B", count: 2 },
     ]);
-    const show = (over) => ids(groups.visibleInvoices(split, state(over)));
-    assert.deepEqual(show({ dealerId: 7 }), [1, 3]);
-    assert.deepEqual(show({ sort: "desc" }), [2, 3, 1]);
-    assert.deepEqual(show(), [1, 2, 3], "sorting must not reorder the cached rows");
+    assert.deepEqual(groups.buyersWithInvoices(split.general), [
+      { id: 43, name: "Sara", count: 2 },
+    ]);
+    assert.deepEqual(ids(groups.sortInvoices(split.dealers, "desc")), [2, 3, 1]);
+    assert.deepEqual(ids(split.dealers), [1, 2, 3], "sorting must not reorder the cached rows");
   },
   "a page past the end shows the last page": () => {
     const rows = Array.from({ length: 45 }, (_, index) => invoice(index + 1));
@@ -188,6 +226,9 @@ const tests = {
     assert.deepEqual(read(""), state());
     assert.deepEqual(read("tab=x&dealer=-1&sort=up&page=0"), state());
     assert.deepEqual(read("tab=general&dealer=7"), state({ group: "general" }));
+    assert.deepEqual(read("buyer=43"), state());
+    assert.deepEqual(read("tab=general&buyer=43"), state({ group: "general", buyerId: 43 }));
+    assert.equal(write(state({ group: "general" }), { buyerId: 43 }), "tab=general&buyer=43");
     assert.equal(write(state({ dealerId: 7, page: 3 }), { sort: "asc" }), "dealer=7&sort=asc");
     assert.equal(write(state({ dealerId: 7 }), { page: 2 }), "dealer=7&page=2");
     assert.equal(

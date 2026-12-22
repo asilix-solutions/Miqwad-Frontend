@@ -24,11 +24,13 @@
   `isSelfBilled`, or `sellerId` is a dealer; filterable by dealer) and
   «الفواتير العامة» (everything else). Owner decision: a customer's invoice for a
   dealer's product stays in general, because Miqwad is its seller.
-- The API documents no seller filter, so the page reads the whole register
-  (100 per page, 4 at a time, latest 10,000) plus `/api/suppliers` and splits it
-  in the browser. Replace with server paging once the backend adds a filter.
-- Checks: `check-admin-invoice-groups.cjs` (9); Playwright with mocked responses.
-  Not verified live: `sellerId` / `isSelfBilled` values on real invoices.
+- Picking a dealer sends `FilterBy=sellerId`; picking a buyer (general section)
+  sends `FilterBy=buyerId`. Buyer rows sold by a dealer are left to the dealers section.
+- The sections, their counts and the picker options still read the whole register
+  (100 per page, 4 at a time, latest 10,000) plus `/api/suppliers`: the API takes
+  one filter field and has none for "any dealer". Needs a backend filter for that.
+- Checks: `check-admin-invoice-groups.cjs` (10); Playwright with mocked responses.
+  The page itself was not run on live data.
 
 ## Current work — Redirect to login after signup, 2026-12-22
 

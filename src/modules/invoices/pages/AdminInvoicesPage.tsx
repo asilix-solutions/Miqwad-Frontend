@@ -1,8 +1,8 @@
 /**
  * @file AdminInvoicesPage.tsx
  * @description Read-only invoice register in two sections: invoices sold by
- * dealers (filterable by dealer) and every other invoice. The section, filter,
- * sort and page live in the URL.
+ * dealers (filterable by dealer) and every other invoice (filterable by buyer).
+ * The section, filter, sort and page live in the URL.
  */
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,17 +12,23 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@shared/components/DataTable";
 import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import { ProviderSelect, ProviderTabs } from "@shared/provider-ui";
-import { dealerDisplayName } from "@modules/dealer-finance/lib/dealerName";
-import { useAdminInvoiceRegister } from "../hooks/useInvoicesQueries";
+import {
+  useAdminInvoiceRegister,
+  useInvoiceDealers,
+  usePartyInvoices,
+} from "../hooks/useInvoicesQueries";
+import { InvoicePartyPicker } from "../components/InvoicePartyPicker";
 import { formatInvoiceAmount } from "../lib/formatInvoiceAmount";
 import {
   INVOICE_GROUPS,
+  buyersWithInvoices,
   dealersWithInvoices,
   invoicePage,
   invoiceProviderNames,
   readInvoicesState,
+  sortInvoices,
   splitInvoices,
-  visibleInvoices,
+  toPartyFilter,
   writeInvoicesState,
   type AdminInvoicesState,
   type InvoiceGroup,
@@ -31,55 +37,55 @@ import {
 import type { Invoice } from "../types";
 import { InvoicesEmptyState } from "../components/InvoicesEmptyState";
 
-const ALL_DEALERS = "all";
-
 export function AdminInvoicesPage() {
   const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const state = useMemo(() => readInvoicesState(searchParams), [searchParams]);
-  const q = useAdminInvoiceRegister();
-  const register = q.data;
+  const isDealers = state.group === "dealers";
+  const filter = toPartyFilter(state);
+
+  // Always read: tab counts and picker options. The table uses it only without a filter.
+  const registerQuery = useAdminInvoiceRegister();
+  const partyQuery = usePartyInvoices(filter);
+  const dealersQuery = useInvoiceDealers();
+  const rowsQuery = filter ? partyQuery : registerQuery;
+  const register = registerQuery.data;
+  const dealers = dealersQuery.data;
+  const source = dealers ? rowsQuery.data : undefined;
+  const isFetching = rowsQuery.isFetching || dealersQuery.isFetching;
+  const isError = rowsQuery.isError || dealersQuery.isError;
+  const retry = () => {
+    for (const query of [registerQuery, rowsQuery, dealersQuery])
+      if (query.isError) void query.refetch();
+  };
 
   const groups = useMemo(
-    () => (register ? splitInvoices(register.invoices, register.dealers) : undefined),
-    [register],
+    () => (register && dealers ? splitInvoices(register.invoices, dealers) : undefined),
+    [register, dealers],
   );
-  const dealers = useMemo(
-    () => (register && groups ? dealersWithInvoices(groups.dealers, register.dealers) : []),
-    [register, groups],
+  const parties = useMemo(() => {
+    if (!groups || !dealers) return [];
+    return isDealers
+      ? dealersWithInvoices(groups.dealers, dealers)
+      : buyersWithInvoices(groups.general);
+  }, [groups, dealers, isDealers]);
+  // A buyer can also have invoices from a dealer; those stay in the dealers section.
+  const filtered = useMemo(
+    () =>
+      source && dealers
+        ? sortInvoices(splitInvoices(source.invoices, dealers)[state.group], state.sort)
+        : [],
+    [source, dealers, state.group, state.sort],
   );
-  const filtered = useMemo(() => (groups ? visibleInvoices(groups, state) : []), [groups, state]);
   const { page, totalPages, rows } = invoicePage(filtered, state.page);
-  const isDealers = state.group === "dealers";
   const update = (change: Partial<AdminInvoicesState>) =>
     setSearchParams(writeInvoicesState(state, change));
 
-  const dealerNames = new Map(
-    dealers.map(({ id, name }) => [id, dealerDisplayName({ dealerId: id, dealerName: name }, t)]),
-  );
-  const dealerOptions = [
-    { value: ALL_DEALERS, label: t("adminInvoices.allDealers") },
-    ...dealers.map(({ id, count }) => ({
-      value: String(id),
-      label: t("adminInvoices.dealerOption", {
-        name: dealerNames.get(id),
-        count,
-        interpolation: { escapeValue: false },
-      }),
-    })),
-  ];
-  // A shared link may name a dealer without invoices; keep the control truthful.
-  if (state.dealerId !== null && !dealerNames.has(state.dealerId))
-    dealerOptions.push({
-      value: String(state.dealerId),
-      label: dealerDisplayName(
-        {
-          dealerId: state.dealerId,
-          dealerName: register?.dealers.find(({ id }) => id === state.dealerId)?.name ?? null,
-        },
-        t,
-      ),
-    });
+  const dealerNames = new Map(dealers?.map(({ id, name }) => [id, name]));
+  // A shared link may name a party the register does not list.
+  const selectedName = isDealers
+    ? state.dealerId !== null && dealerNames.get(state.dealerId)
+    : partyQuery.data?.invoices[0]?.customerName;
 
   const partyColumns: DataTableColumn<Invoice>[] = isDealers
     ? [
@@ -149,7 +155,7 @@ export function AdminInvoicesPage() {
       render: (row) => <bdi>{formatInvoiceAmount(row.totalPrice, i18n.language)}</bdi>,
     },
   ];
-  const emptyKey = isDealers && state.dealerId !== null ? "dealer" : state.group;
+  const emptyKey = filter ? (isDealers ? "dealer" : "buyer") : state.group;
 
   return (
     <div className="min-w-0 space-y-5 p-4 sm:p-6">
@@ -170,7 +176,9 @@ export function AdminInvoicesPage() {
               count: groups?.[group].length,
             }))}
             value={state.group}
-            onChange={(group) => update({ group: group as InvoiceGroup, dealerId: null })}
+            onChange={(group) =>
+              update({ group: group as InvoiceGroup, dealerId: null, buyerId: null })
+            }
           />
         </nav>
         <p className="text-sm text-[var(--color-muted)]">
@@ -179,20 +187,15 @@ export function AdminInvoicesPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4">
-        {isDealers && (
-          <div className="w-full sm:w-72">
-            <ProviderSelect
-              id="invoice-dealer"
-              label={t("adminInvoices.dealer")}
-              value={state.dealerId === null ? ALL_DEALERS : String(state.dealerId)}
-              options={dealerOptions}
-              disabled={!register}
-              onValueChange={(value) =>
-                update({ dealerId: value === ALL_DEALERS ? null : Number(value) })
-              }
-            />
-          </div>
-        )}
+        <InvoicePartyPicker
+          key={state.group}
+          kind={isDealers ? "dealer" : "buyer"}
+          parties={parties}
+          selectedId={filter?.id ?? null}
+          selectedName={selectedName || null}
+          loading={(registerQuery.isLoading || dealersQuery.isLoading) && !groups}
+          onChange={(id) => update(isDealers ? { dealerId: id } : { buyerId: id })}
+        />
         <div className="w-full sm:w-52">
           <ProviderSelect
             id="invoice-sort"
@@ -208,7 +211,7 @@ export function AdminInvoicesPage() {
         </div>
       </div>
 
-      {register?.isTruncated && (
+      {source?.isTruncated && (
         <p
           role="status"
           className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-500)]/40 bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-ink-body)]"
@@ -218,35 +221,35 @@ export function AdminInvoicesPage() {
             className="mt-0.5 size-4 shrink-0 text-[var(--color-warning-500)]"
           />
           {t("adminInvoices.truncated", {
-            shown: register.invoices.length.toLocaleString(i18n.language),
-            total: register.serverTotal.toLocaleString(i18n.language),
+            shown: source.invoices.length.toLocaleString(i18n.language),
+            total: source.serverTotal.toLocaleString(i18n.language),
           })}
         </p>
       )}
       <div role="status" className="min-h-5 text-sm text-[var(--color-muted)]">
-        {q.isFetching
+        {isFetching
           ? t("invoices.loading")
-          : register
+          : source
             ? t("invoices.recordCount", { count: filtered.length })
             : ""}
       </div>
-      {q.isError && (
-        <Button variant="outline" onClick={() => void q.refetch()}>
+      {isError && (
+        <Button variant="outline" onClick={retry}>
           {t("invoices.retry")}
         </Button>
       )}
-      {register && filtered.length === 0 ? (
+      {source && filtered.length === 0 ? (
         <InvoicesEmptyState
           title={t(`adminInvoices.empty.${emptyKey}.title`)}
           description={t(`adminInvoices.empty.${emptyKey}.description`)}
         />
       ) : (
-        <div aria-busy={q.isFetching}>
+        <div aria-busy={isFetching}>
           <DataTable
             columns={columns}
             rows={rows}
-            isLoading={q.isLoading}
-            isError={q.isError && !register}
+            isLoading={!source && !isError}
+            isError={isError && !source}
             errorText={t("invoices.errorTitle")}
             getRowKey={(row) => String(row.id)}
           />

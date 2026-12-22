@@ -39,6 +39,8 @@ export const invoicesApi = {
         PageSize: Math.min(positiveInteger(params.pageSize, 20), 100),
         SortBy: params.sortBy,
         SortDescending: params.sortBy ? params.sortDescending : undefined,
+        FilterBy: params.filter?.by,
+        FilterValue: params.filter?.id,
       },
       signal,
     });

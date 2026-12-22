@@ -88,4 +88,10 @@ export interface InvoicesListParams {
   /** Existing implementation supports amount sorting; new fields need probes. */
   sortBy?: "totalPrice";
   sortDescending?: boolean;
+  /** Exact id match. One field per request; an unsupported field answers 400. */
+  filter?: InvoicePartyFilter;
+}
+export interface InvoicePartyFilter {
+  by: "sellerId" | "buyerId";
+  id: number;
 }
