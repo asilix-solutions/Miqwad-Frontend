@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Pencil, UserMinus } from "lucide-react";
+import { AlertCircle, Pencil, Route, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,6 +65,12 @@ interface Props {
   operations: DriverOperations;
   onAssignmentDirtyChange: (dirty: boolean) => void;
   onAssignmentBusyChange: (busy: boolean) => void;
+  /**
+   * Set only while the order has an open trip (not Accepted/Canceled) that the
+   * admin may cancel; opens the «إلغاء الرحلة» dialog owned by the workspace.
+   */
+  onCancelTrip?: () => void;
+  cancelTripDisabled?: boolean;
 }
 
 function Field({
@@ -115,6 +121,8 @@ export function TowTruckOfferCard({
   operations,
   onAssignmentDirtyChange,
   onAssignmentBusyChange,
+  onCancelTrip,
+  cancelTripDisabled = false,
 }: Props) {
   const { t, i18n } = useTranslation();
   const { can } = usePermissions();
@@ -467,24 +475,54 @@ export function TowTruckOfferCard({
         )}
       </Field>
       <p className="text-ink-700 text-sm leading-relaxed">{t(`towTruck.wsStageText_${stage}`)}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="tow-ws-stage-chip" data-stage={stage}>
-          {t(`towTruck.wsStage_${stage}`)}
-        </span>
-        {removalAvailable && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-danger-600 hover:bg-danger-50 hover:text-danger-700 gap-1.5"
-            disabled={removalDisabled}
-            onClick={() => setRemoveOpen(true)}
-          >
-            <UserMinus size={15} aria-hidden="true" />
-            {t("towTruck.unassignDriver")}
-          </Button>
-        )}
-      </div>
+      <span className="tow-ws-stage-chip" data-stage={stage}>
+        {t(`towTruck.wsStage_${stage}`)}
+      </span>
+      {/* Two different driver actions, each with its own effect spelled out
+          (owner decision 2026-12-22: keep both, never merge them). */}
+      {(removalAvailable || onCancelTrip) && (
+        <div className="border-ink-200 space-y-3 border-t pt-4">
+          <p className="text-ink-900 text-xs font-semibold">{t("towTruck.driverActionsTitle")}</p>
+          {removalAvailable && (
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700 -ms-2 gap-1.5"
+                disabled={removalDisabled}
+                onClick={() => setRemoveOpen(true)}
+                aria-describedby="tow-remove-driver-hint"
+              >
+                <UserMinus size={15} aria-hidden="true" />
+                {t("towTruck.unassignDriver")}
+              </Button>
+              <p id="tow-remove-driver-hint" className="text-ink-500 text-xs leading-relaxed">
+                {t("towTruck.removeDriverActionHint")}
+              </p>
+            </div>
+          )}
+          {onCancelTrip && (
+            <div className="space-y-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-danger-600 hover:bg-danger-50 hover:text-danger-700 -ms-2 gap-1.5"
+                disabled={cancelTripDisabled}
+                onClick={onCancelTrip}
+                aria-describedby="tow-cancel-trip-hint"
+              >
+                <Route size={15} aria-hidden="true" />
+                {t("towTruck.tripCancelAction")}
+              </Button>
+              <p id="tow-cancel-trip-hint" className="text-ink-500 text-xs leading-relaxed">
+                {t("towTruck.tripCancelActionHint")}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 
