@@ -400,17 +400,22 @@ async function runCancellationChecks() {
     );
   }
 
-  // 6. Paid order (backend update 2026-12-02): admin must send cancellationFee 0..total
+  // 6. Paid order (backend update 2026-12-02): cancellationFee 0..total is optional
+  //    (backend docs 2026-12-22): empty lets the status fee rule apply.
   {
     const f = createCancellationFixture({ raw: { paymentStatus: 2, totalPrice: 200 } });
     const order = adaptTowTruck(f.raw);
-    // No fee / out of range / 3 decimals: nothing is sent, the review stays open.
-    for (const bad of ["", "-1", "200.01", "10.123", "abc"]) {
-      await submitOrderCancellation(f.d, order, bad);
+    // Out of range / 3 decimals / text: nothing is sent, the review stays open.
+    for (const bad of ["-1", "200.01", "10.123", "abc"]) {
+      await submitOrderCancellation(f.d, order, bad, "active");
       assert.equal(f.sendCount, 0, `Invalid fee "${bad}" must not send`);
       assert.equal(f.state.phase, "idle");
       assert.equal(f.state.message, "cancelFeeInvalid");
     }
+    // Empty with no active rule for the status: the backend would 400, so ask for a fee.
+    await submitOrderCancellation(f.d, order, "  ", "none");
+    assert.equal(f.sendCount, 0, "Empty fee without a rule must not send");
+    assert.equal(f.state.message, "cancelFeeInvalid");
     await submitOrderCancellation(f.d, order, "50");
     assert.equal(f.sendCount, 1);
     const sent = f.calls.find((call) => call.type === "sendCancel");
@@ -423,6 +428,14 @@ async function runCancellationChecks() {
     assert.deepEqual(f0.calls.find((call) => call.type === "sendCancel").payload, {
       cancellationFee: 0,
     });
+
+    // Empty with an active rule, or with rules unknown: no body, the server applies the rule.
+    for (const rule of ["active", "unknown"]) {
+      const fe = createCancellationFixture({ raw: { paymentStatus: 2, totalPrice: 200 } });
+      await submitOrderCancellation(fe.d, adaptTowTruck(fe.raw), "", rule);
+      assert.equal(fe.sendCount, 1, `Empty fee with rule "${rule}" must send`);
+      assert.equal(fe.calls.find((call) => call.type === "sendCancel").payload, undefined);
+    }
 
     // Unpaid order sends no body.
     const fu = createCancellationFixture({ raw: { paymentStatus: 1 } });

@@ -61,6 +61,8 @@ function load(relative) {
       return load("src/modules/tow-truck/lib/towTruckWorkspace.ts");
     if (name.endsWith("/queueFilters")) return load("src/modules/tow-truck/lib/queueFilters.ts");
     if (name.endsWith("/useHeldQueueOrders")) return { useHeldQueueOrders: () => new Set() };
+    // Fee-rules entry is admin-only and outside what this script checks.
+    if (name.endsWith("/useCancellationFeeRules")) return { useCanManageFeeRules: () => false };
     if (name.endsWith("/useTowTruckQueries"))
       return {
         TOW_PAGE_SIZE: 20,

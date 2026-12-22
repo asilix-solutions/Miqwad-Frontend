@@ -6,8 +6,9 @@
  * 2. Entire order cancellation (not just driver removal).
  * 3. Read-only recovery without replaying uncertain cancellations.
  * 4. Irreversibility.
- * 5. Paid order: a required cancellation fee (SAR, 0..total) and the amount
- *    refunded to the customer; a Canceled + Paid order retries a failed refund.
+ * 5. Paid order: an optional cancellation fee (SAR, 0..total). Empty applies the
+ *    status fee rule, previewed here; with no active rule a fee is required.
+ *    Shows the amount refunded; a Canceled + Paid order retries a failed refund.
  * Differentiates destructive confirm from safe cancel/close and guards against duplicate submits.
  */
 import { useState } from "react";
@@ -24,7 +25,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { SaudiRiyalIcon } from "@shared/components/icons/SaudiRiyalIcon";
 import type { TowTruckOrder } from "../lib/towTruckModel";
-import { cancellationBlockedKey, parseCancellationFee } from "../lib/cancellationModel";
+import {
+  cancellationBlockedKey,
+  resolveCancellationFee,
+  type FeeRuleAvailability,
+} from "../lib/cancellationModel";
+import { isFeeRuleStatus, ruleFee } from "../api/cancellationFeeRulesApi";
+import { useCancellationFeeRulesQuery } from "../hooks/useCancellationFeeRules";
+import { orderStatusFromNumber } from "@modules/orders/lib/orderEnums";
 import { normalizeArabicNumerals } from "../lib/dispatchModel";
 import { formatSar } from "../lib/orderJourney";
 import type { TowTruckCancellation } from "../hooks/useTowTruckCancellation";
@@ -59,21 +67,38 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
   const isSuccess = state.phase === "success";
   const paid = eligibility.eligible && eligibility.paid;
   const refundRetry = eligibility.eligible && eligibility.refundRetry;
-  const fee = paid ? parseCancellationFee(feeInput, order.total) : null;
+  // The status rule only matters for a first paid cancellation (a retry reuses the saved fee).
+  const ruleStatus = isFeeRuleStatus(order.statusCode) ? order.statusCode : null;
+  const rules = useCancellationFeeRulesQuery(open && paid && !refundRetry);
+  const statusRule = rules.data?.find((rule) => rule.orderStatus === ruleStatus);
+  const activeRule = statusRule?.isActive ? statusRule : null;
+  const feeRule: FeeRuleAvailability =
+    refundRetry || !rules.isSuccess ? "unknown" : activeRule ? "active" : "none";
+  const ruleAmount = activeRule ? ruleFee(order.total, activeRule.percentage) : null;
+  const choice = paid ? resolveCancellationFee(feeInput, order.total, feeRule) : null;
+  const effectiveFee = choice?.valid ? (choice.fee ?? ruleAmount) : null;
   const feeError =
-    paid && (feeTouched || state.message === "cancelFeeInvalid") && fee === null
-      ? feeInput.trim()
-        ? "cancelFeeRange"
-        : "cancelFeeRequired"
+    choice && !choice.valid && (feeTouched || state.message === "cancelFeeInvalid")
+      ? choice.reason
       : null;
-  const refund = fee !== null && order.total !== null ? order.total - fee : null;
+  const refund = effectiveFee !== null && order.total !== null ? order.total - effectiveFee : null;
+  const statusName = ruleStatus ? t(`towTruck.fltStatus_${orderStatusFromNumber(ruleStatus)}`) : "";
+  const feeHelpKey = refundRetry
+    ? "cancelFeeRetryHelp"
+    : activeRule
+      ? "cancelFeeRuleHelp"
+      : feeRule === "none"
+        ? "cancelFeeNoRuleHelp"
+        : rules.isFetching && !feeInput.trim()
+          ? "cancelFeeRuleLoading"
+          : "cancelFeeHelp";
   const blockedText = t(`towTruck.${cancellationBlockedKey(order)}`);
   const showForm =
     !isSuccess && state.phase !== "conflict" && !isUncertain && cancellation.canCancel;
 
   const submit = () => {
     setFeeTouched(true);
-    void cancel(feeInput);
+    void cancel(feeInput, feeRule);
   };
 
   return (
@@ -152,6 +177,11 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
             <div className="space-y-2">
               <label htmlFor="tow-cancel-fee" className="text-ink-900 block text-sm font-semibold">
                 {t("towTruck.cancelFeeLabel")}
+                {feeRule !== "none" && (
+                  <span className="text-ink-500 ms-1.5 text-xs font-normal">
+                    ({t("towTruck.cancelFeeOptional")})
+                  </span>
+                )}
               </label>
               <div className="focus-within:border-brand-blue focus-within:ring-brand-blue/15 has-[input[aria-invalid=true]]:border-danger-500 border-ink-200 flex h-12 items-center justify-between gap-3 rounded-[10px] border bg-white px-4 focus-within:ring-[3px]">
                 <input
@@ -163,8 +193,8 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
                   inputMode="decimal"
                   dir="ltr"
                   autoComplete="off"
-                  placeholder="0.00"
-                  aria-required="true"
+                  placeholder={ruleAmount !== null ? formatSar(ruleAmount) : "0.00"}
+                  aria-required={feeRule === "none"}
                   aria-invalid={!!feeError}
                   aria-describedby="tow-cancel-fee-help"
                   className="text-brand-blue placeholder:text-ink-300 w-full min-w-0 bg-transparent text-lg font-bold outline-none disabled:cursor-not-allowed"
@@ -175,11 +205,12 @@ export function TowTruckCancelOrderDialog({ order, open, onOpenChange, cancellat
                 id="tow-cancel-fee-help"
                 className={`text-[11px] ${feeError ? "text-danger-600" : "text-ink-500"}`}
               >
-                {feeError
-                  ? t(`towTruck.${feeError}`, { total: formatSar(order.total) })
-                  : t(refundRetry ? "towTruck.cancelFeeRetryHelp" : "towTruck.cancelFeeHelp", {
-                      total: formatSar(order.total),
-                    })}
+                {t(`towTruck.${feeError ?? feeHelpKey}`, {
+                  total: formatSar(order.total),
+                  status: statusName,
+                  percent: activeRule?.percentage,
+                  fee: formatSar(ruleAmount),
+                })}
               </p>
               {refund !== null && (
                 <p className="bg-ink-50 text-ink-900 flex items-center justify-between gap-3 rounded-[10px] px-4 py-3 text-sm">

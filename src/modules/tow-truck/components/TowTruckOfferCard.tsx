@@ -52,6 +52,7 @@ import {
   type JourneyStage,
 } from "../lib/orderJourney";
 import { adaptTowTruck, type TowTruckOrder } from "../lib/towTruckModel";
+import { TowTruckPaymentFacts } from "./TowTruckPaymentFacts";
 import { TowTruckDriverPickerDialog } from "./TowTruckDriverPickerDialog";
 import { TowTruckDurationDialog } from "./TowTruckDurationDialog";
 import {
@@ -459,6 +460,7 @@ export function TowTruckOfferCard({
       <Field label={t(isIntra ? "towTruck.wsPriceLabel" : "towTruck.wsFixedPriceLabel")}>
         <AmountBox value={order.total} muted />
       </Field>
+      <TowTruckPaymentFacts order={order} stage={stage} />
       {order.duration && (
         <Field label={t(isIntra ? "towTruck.wsDurationLabel" : "towTruck.wsRouteDurationLabel")}>
           <p className="text-brand-blue text-base font-bold">{order.duration}</p>
