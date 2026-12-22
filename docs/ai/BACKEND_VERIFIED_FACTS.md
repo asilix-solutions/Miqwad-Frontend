@@ -1383,7 +1383,13 @@ record, then (with owner approval, test dealer only) one PUT.
 - `GET /api/public/brands` (no auth, live-probed): paginated envelope, PageSize ≤ 100,
   each item `{ id, name, image, models: [{ id, name }] }`; 40 brands / 296 models.
   `GET /api/Brands` returns 401 without a token.
-- Unknown: PUT semantics when the arrays are omitted (keep vs. clear).
+- PUT with `BrandIds`, `ModelIds` or `Years` omitted KEEPS the stored list; omitting
+  `OrderId` clears it (backend docs, read 2026-12-22, not live-probed). How to
+  clear a list is not documented, so the web blocks that edit.
+- `Notes` / `IsCompatibleWith`: max 500 each. Images: 5 MB each, 10 per offering.
+- Open: `Price` is `double` in Swagger and the docs say money has two decimals, but
+  an earlier live probe rejected decimals in multipart. The web still sends whole
+  numbers until a write probe is approved.
 
 ## 28. Tow cancel rules (backend System Update 2026-12-02) — SWAGGER-CHECKED 2026-12-21, NOT LIVE-PROBED
 

@@ -3,6 +3,18 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Product save: real failure reasons, no false "saved", 2026-12-22
+
+- Dealer product and scrap part forms show the backend's own reason inside the
+  dialog (was a generic toast). No response / 5xx reads "not confirmed" and the
+  list is refetched, since the save may have been applied.
+- Editing a dealer product: emptying brands, models or years is blocked with a
+  notice and a one-click restore, because the PUT keeps omitted lists
+  (BACKEND_VERIFIED_FACTS §27). Remove `lib/fitmentClearing.ts` once the backend
+  documents how to clear a list.
+- Checks: `check-provider-service-save.cjs` (13); Playwright with mocked responses.
+  No live save was made. Still open: decimal prices, removing existing images.
+
 ## Current work — Dealer stepper: prominent "return to review" + remembered duplicates, 2026-12-22
 
 - Owner ask: until the backend has an availability check, do everything the

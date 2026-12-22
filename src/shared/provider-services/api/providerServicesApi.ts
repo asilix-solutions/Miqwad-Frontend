@@ -21,7 +21,8 @@
  *    confirmed image-removal path, so the UI must not offer one.
  */
 import { apiClient } from "@shared/lib/axios";
-import type { PaginatedResponse } from "@shared/types/api";
+import { AppError, type PaginatedResponse } from "@shared/types/api";
+import { PROVIDER_SERVICE_REJECTED } from "../lib/saveError";
 
 /** Generic `{ success, message, data, errors }` envelope every endpoint returns. */
 interface ApiEnvelope<T> {
@@ -102,7 +103,7 @@ export interface ProviderServiceUpdateInput {
 }
 
 function unwrap<T>(envelope: ApiEnvelope<T>): T {
-  if (!envelope.success) throw new Error(envelope.message || "Request failed");
+  if (!envelope.success) throw new AppError(envelope.message ?? "", PROVIDER_SERVICE_REJECTED);
   return envelope.data;
 }
 
@@ -118,6 +119,7 @@ function buildProviderServiceForm(
   form.append("Price", String(Math.round(input.price)));
   if (input.notes) form.append("Notes", input.notes);
   if (input.isCompatibleWith) form.append("IsCompatibleWith", input.isCompatibleWith);
+  // On PUT an omitted list keeps its stored value; forms block that case (lib/fitmentClearing.ts).
   // Swagger: `BrandIds[]`, `ModelIds[]`, `Years[]` — ASP.NET binds repeated multipart keys to a list.
   for (const id of input.brandIds ?? []) form.append("BrandIds", String(id));
   for (const id of input.modelIds ?? []) form.append("ModelIds", String(id));

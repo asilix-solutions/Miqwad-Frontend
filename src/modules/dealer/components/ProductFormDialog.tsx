@@ -14,7 +14,7 @@
  * - Full RTL/LTR compliance with clear required asterisks and localized inline errors
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -44,8 +44,16 @@ import type { Product, ServiceCatalogItem } from "../types";
 import { useToast } from "@shared/components/ui/toastContext";
 import { ServicePicker } from "./ServicePicker";
 import {
+  findUnsavableClears,
+  FitmentClearNotice,
   ProviderServiceFitmentFields,
   ProviderServiceImagesPicker,
+  ProviderServiceSaveErrorBanner,
+  resolveProviderServiceSaveError,
+  restoreCleared,
+  toFitmentIds,
+  type FitmentValue,
+  type ProviderServiceSaveError,
 } from "@shared/provider-services";
 import { cn } from "@shared/lib/utils";
 
@@ -67,6 +75,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedServiceName, setSelectedServiceName] = useState("");
+  const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
 
   const {
     register,
@@ -98,9 +107,19 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
     modelIds: watch("modelIds") ?? [],
     years: watch("years") ?? [],
   };
+  const storedProduct = mode === "edit" ? product : undefined;
+  const clearedFitment = findUnsavableClears(storedProduct, fitment);
+  const clearNoticeRef = useRef<HTMLDivElement>(null);
+
+  const setFitment = (next: FitmentValue) => {
+    setValue("brandIds", next.brandIds, { shouldDirty: true });
+    setValue("modelIds", next.modelIds, { shouldDirty: true });
+    setValue("years", next.years, { shouldDirty: true });
+  };
 
   useEffect(() => {
     if (!open) return;
+    setSaveError(null);
     if (mode === "edit" && product) {
       reset({
         serviceId: product.serviceId,
@@ -108,12 +127,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
         price: product.price,
         notes: product.notes ?? "",
         isCompatibleWith: product.isCompatibleWith ?? "",
-        // A model implies its brand even if the backend only returned the model.
-        brandIds: [
-          ...new Set([...product.brands.map((b) => b.id), ...product.models.map((m) => m.brandId)]),
-        ],
-        modelIds: product.models.map((m) => m.id),
-        years: product.years,
+        ...toFitmentIds(product),
         files: [],
       });
       setSelectedServiceName(product.serviceName);
@@ -148,6 +162,11 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
   };
 
   const onSubmit = async (data: ProductFormValues) => {
+    setSaveError(null);
+    if (clearedFitment.length > 0) {
+      clearNoticeRef.current?.scrollIntoView({ block: "center" });
+      return;
+    }
     try {
       if (mode === "create") {
         await createMutation.mutateAsync(data);
@@ -157,8 +176,8 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
         toast.success(t("common.saved"));
       }
       onOpenChange(false);
-    } catch {
-      toast.error(t("common.saveFailed"));
+    } catch (error) {
+      setSaveError(resolveProviderServiceSaveError(error));
     }
   };
 
@@ -216,6 +235,8 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
           className="space-y-6"
           dir={i18n.dir()}
         >
+          {saveError && <ProviderServiceSaveErrorBanner error={saveError} />}
+
           {/* ── Section 1: Item Identity & Catalog Selection ──────────────── */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -392,15 +413,20 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
 
             <ProviderServiceFitmentFields
               value={fitment}
-              onChange={(next) => {
-                setValue("brandIds", next.brandIds, { shouldDirty: true });
-                setValue("modelIds", next.modelIds, { shouldDirty: true });
-                setValue("years", next.years, { shouldDirty: true });
-              }}
-              knownBrands={mode === "edit" && product ? product.brands : []}
-              knownModels={mode === "edit" && product ? product.models : []}
+              onChange={setFitment}
+              knownBrands={storedProduct?.brands}
+              knownModels={storedProduct?.models}
               disabled={isPending}
             />
+
+            {storedProduct && (
+              <FitmentClearNotice
+                ref={clearNoticeRef}
+                cleared={clearedFitment}
+                onRestore={() => setFitment(restoreCleared(storedProduct, fitment, clearedFitment))}
+                disabled={isPending}
+              />
+            )}
           </div>
 
           {/* ── Section 4: Specifications & Additional Details ────────────── */}
