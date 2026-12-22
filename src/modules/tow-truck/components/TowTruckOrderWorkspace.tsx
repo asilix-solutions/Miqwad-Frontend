@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Check, RefreshCw, Route, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RefreshCw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isArabicLanguage } from "@modules/vehicles/lib/modelLocalization";
 import type { DriverOperations } from "../hooks/useDriverOperations";
@@ -147,18 +147,6 @@ export function TowTruckOrderWorkspace({
               {!isFetching && <RefreshCw size={14} aria-hidden="true" />}
               {t("towTruck.refresh")}
             </Button>
-            {!terminal && tripCancellable(trip) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setDialogTrip(trip)}
-                disabled={cancellation.busy || isFetching}
-                className="border-warning-500/50 text-ink-900 hover:bg-warning-50 gap-1.5"
-              >
-                <Route size={14} aria-hidden="true" />
-                {t("towTruck.tripCancelAction")}
-              </Button>
-            )}
             {(!terminal || (cancelled && paid)) && (
               <Button
                 variant="outline"
@@ -199,6 +187,10 @@ export function TowTruckOrderWorkspace({
             operations={operations}
             onAssignmentDirtyChange={onAssignmentDirtyChange}
             onAssignmentBusyChange={onAssignmentBusyChange}
+            onCancelTrip={
+              !terminal && tripCancellable(trip) ? () => setDialogTrip(trip) : undefined
+            }
+            cancelTripDisabled={cancellation.busy || isFetching || stale || operations.locked}
           />
           <OrderSteps stage={stage} />
         </div>

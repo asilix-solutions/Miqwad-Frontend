@@ -329,9 +329,14 @@ test server (`CancelOrderDto.cancellationFee`, `CancelTripDto.cancelNote`).
 - Admin «إلغاء الرحلة» (`PUT /trips/{id}/cancel`, note required ≤500) appears in
   the workspace header when `GET /trips/by-order/{id}` returns a trip that is not
   Accepted/Canceled. The trip cancel is idempotent, so re-sending is safe.
-- Deferred (owner to confirm with backend): keep both «إزالة السائق» and
-  «إلغاء الرحلة» or merge them; `/api/cancellation-fee-rules` defaults for the
-  fee; showing `cancellationFee` / `paymentExpiresAt` (not confirmed in GET).
+- 2026-12-22 owner decision: keep BOTH «إزالة السائق» (DELETE tow-truck-driver:
+  change the driver; also cancels a started trip, no reason) and «إلغاء الرحلة»
+  (stop a started trip with a recorded reason; order stays paid, back to Ready).
+  They now sit together under «إجراءات السائق» in the follow-up card, each with a
+  one-line hint of its effect; the trip button left the page header.
+- Still deferred: `/api/cancellation-fee-rules` (backend docs 2026-12-22 say the
+  paid-cancel fee is OPTIONAL and the status rule applies when omitted; the UI
+  still requires a typed fee) and showing `cancellationFee` / `paymentExpiresAt`.
 - Checks: `check-tow-truck-cancellation.cjs` (paid/fee/received/retry cases),
   new `check-tow-truck-trip-cancel.cjs`. Not verified live or in a browser.
 

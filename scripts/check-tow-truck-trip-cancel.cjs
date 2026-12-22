@@ -168,6 +168,19 @@ const trip = { id: 12, orderId: 100, driverId: 20, status: 1, cancelNote: null }
     }
   });
 
+  await test("remove driver and cancel trip stay two separate, explained actions", () => {
+    const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+    const card = read("src/modules/tow-truck/components/TowTruckOfferCard.tsx");
+    const workspace = read("src/modules/tow-truck/components/TowTruckOrderWorkspace.tsx");
+    assert.match(card, /towTruck\.removeDriverActionHint/);
+    assert.match(card, /towTruck\.tripCancelActionHint/);
+    assert.match(card, /onCancelTrip &&/);
+    assert.match(workspace, /onCancelTrip=\{\s*!terminal && tripCancellable\(trip\)/);
+    for (const key of ["driverActionsTitle", "removeDriverActionHint", "tripCancelActionHint"]) {
+      assert.ok(towI18n.towTruckAr[key] && towI18n.towTruckEn[key], key);
+    }
+  });
+
   console.log(`\n${passed} passed, ${failed} failed (offline; no live mutations, no browser)`);
   if (failed) process.exit(1);
 })();

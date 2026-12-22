@@ -306,7 +306,8 @@ export const towTruckAr = {
   opsRemoveTitle: "إزالة السائق من الطلب؟",
   opsRemovePaidTitle: "إزالة السائق من طلب مدفوع؟",
   opsRemoveHint: "يعود الطلب بانتظار سائق، دون إلغاء أو تغيير في السعر.",
-  opsRemovePaidHint: "الطلب مدفوع. لن يُلغى ولن يُسترد المبلغ، وستحتاج لإسناد سائق آخر.",
+  opsRemovePaidHint:
+    "الطلب مدفوع. لن يُلغى ولن يُسترد المبلغ، وتُلغى رحلة السائق إن بدأت، ثم تسند سائقًا آخر.",
   opsRemoveUnknownHint: "حالة الدفع غير مؤكدة. لن يُلغى الطلب ولن يُسترد أي مبلغ.",
   opsRiskConfirm: "أفهم أن الطلب لن يُلغى ولن يُسترد المبلغ.",
   opsRiskRequired: "أكّد اطلاعك على تنبيه الدفع لإكمال الإزالة.",
@@ -682,6 +683,10 @@ export const towTruckAr = {
     "الطلب ملغى لكن استرجاع المبلغ لم يكتمل. أعد المحاولة لإرجاع المبلغ للعميل.",
   cancelRetryRefund: "إعادة محاولة الاسترجاع",
   tripCancelAction: "إلغاء الرحلة",
+  driverActionsTitle: "إجراءات السائق",
+  removeDriverActionHint: "لتبديل السائق: يُزال من الطلب وتُلغى رحلته إن بدأت، ثم تسند سائقًا آخر.",
+  tripCancelActionHint:
+    "لإيقاف رحلة بدأت مع تسجيل السبب، مثل عطل في السطحة. يبقى الطلب مدفوعًا وينتظر سائقًا جديدًا.",
   tripCancelTitle: "إلغاء رحلة السائق",
   tripCancelDescription:
     "تُلغى الرحلة فقط: يرجع الطلب «جاهز» ويبقى مدفوعًا ويُزال السائق، ثم تسند سائقًا جديدًا.",
@@ -1211,7 +1216,7 @@ export const towTruckEn: typeof towTruckAr = {
   opsRemoveHint:
     "The request goes back to waiting for a driver. It isn't cancelled and the price stays.",
   opsRemovePaidHint:
-    "The request is paid. It won't be cancelled or refunded; you'll need to assign another driver.",
+    "The request is paid. It won't be cancelled or refunded; the driver's trip is cancelled if it started, then you assign another driver.",
   opsRemoveUnknownHint: "Payment isn't confirmed. The request won't be cancelled or refunded.",
   opsRiskConfirm: "I understand the request won't be cancelled or refunded.",
   opsRiskRequired: "Confirm you've read the payment notice to continue.",
@@ -1622,6 +1627,11 @@ export const towTruckEn: typeof towTruckAr = {
     "The request is cancelled but the refund didn't complete. Retry to return the money to the customer.",
   cancelRetryRefund: "Retry refund",
   tripCancelAction: "Cancel trip",
+  driverActionsTitle: "Driver actions",
+  removeDriverActionHint:
+    "To change the driver: they leave the request and their trip is cancelled if it started, then you assign another.",
+  tripCancelActionHint:
+    "To stop a trip in progress and record why, such as a breakdown. The request stays paid and waits for a new driver.",
   tripCancelTitle: "Cancel the driver's trip",
   tripCancelDescription:
     "Only the trip is cancelled: the request goes back to Ready, stays paid and loses its driver, then you assign a new one.",
