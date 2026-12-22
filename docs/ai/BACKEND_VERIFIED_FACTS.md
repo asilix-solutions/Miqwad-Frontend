@@ -940,6 +940,19 @@ order event. Negotiate without a token returns 401 (probed 2026-12-17), so
 the hub is authenticated. Still no persisted notifications REST API and no
 web FCM platform (`DevicePlatform` = 1 Android, 2 iOS).
 
+**Update 2026-12-22 (documented, not yet live-verified):** the owner made the
+backend docs site (`miqwad-documentation.runasp.net/en/v1/`, page
+`notifications`) the reference for every backend change. Its reference adds
+web recipients beyond tow/salvage: admins get spare-parts `NewOrder`,
+`RefundFailed`, `OrderWaitingForDriver`, `AccountRegistered`; dealers get
+spare-parts `NewOrder`/`OrderCancelled`, `DealerInvoiceIssued`, `OrderDeleted`,
+`PayoutRecorded`/`PayoutVoided`; workshops/salvage specialists get subscription
+events (+ workshop `RatingReceived`); every user gets `NewChatMessage` and
+own-account events (`AccountDeactivated` = sign out, show the note). Its header
+still says backend `a3eb13d`, so whether all of it is deployed on the test
+server is unconfirmed. Still one hub only (`/hubs/notifications`; `chat` and
+`tracking` are separate hubs, probed 2026-12-21) and no notification history.
+
 A production notification implementation requires re-verification of:
 
 - authenticated hub connection,

@@ -10,12 +10,12 @@
  * bell/toast/page — see ../store/notificationsSlice.ts,
  * ../api/notificationsHub.ts and ../lib/notificationEvents.ts.
  *
- * Backend contract ("Frontend: Notifications reference", backend main
- * a3eb13d, 2026-12-17): SignalR hub `/hubs/notifications?lang=ar|en` (JWT),
- * server→client events only, camelCase payloads, numeric enums, `orderType`
- * on every order event, `title`/`body` on events that also push. Web recipients: Admins (tow-truck order
- * lifecycle) and salvage specialists (salvage NewOrder). There is still
- * no persisted notifications REST API (no id / read state), so items are
+ * Backend contract (docs site "Notifications" + "Frontend: Notifications
+ * reference", snapshot 2026-12-22): SignalR hub `/hubs/notifications?lang=ar|en`
+ * (JWT), server→client events only, camelCase payloads, numeric enums,
+ * `orderType` on every order event, `title`/`body` on events that also push.
+ * Which dashboard gets which event: ./lib/notificationEvents.ts. There is
+ * still no notification history API (no id / read state), so items are
  * session-only: `id` is generated client-side and `isRead` lives in Redux.
  *
  * @module modules/notifications/types
@@ -52,7 +52,7 @@ export interface SentNotification {
   recipientsCount: number;
 }
 
-// ── Live session notifications (admin + scrap bell/toast/page) ────────────
+// ── Live session notifications (every dashboard's bell/toast/page) ────────────
 
 /** Which web dashboard shell owns the hub connection in this tab. */
 export type LiveNotificationAudience = "admin" | "scrap" | "dealer" | "workshop";
@@ -75,7 +75,26 @@ export type NotificationKind =
   | "towTripCancelledByAdmin"
   | "towDriverLeft"
   | "towOrderCancelled"
+  | "towWaitingForDriver"
+  | "refundFailed"
+  | "accountRegistered"
+  | "sparePartsNewOrder"
   | "salvageNewOrder"
+  | "dealerNewOrder"
+  | "dealerOrderCancelled"
+  | "dealerOrderDeleted"
+  | "invoiceIssued"
+  | "payoutRecorded"
+  | "payoutVoided"
+  | "subscriptionActivated"
+  | "subscriptionExpiring"
+  | "subscriptionExpired"
+  | "ratingReceived"
+  | "chatMessage"
+  | "accountActivated"
+  | "accountDeactivated"
+  | "passwordChanged"
+  | "phoneChanged"
   | "test";
 
 /** Visual tone of a notification (icon colour in toast / bell / page). */
@@ -91,8 +110,18 @@ export interface NotificationItem {
   orderId?: string;
   /** Business order number as sent by the backend (shown as «#…»). */
   orderNumber?: string;
-  /** SAR amount (OrderPaid totalPrice). */
+  /** SAR amount (OrderPaid / NewOrder / invoice totalPrice, refund or payout amount). */
   amount?: number;
+  /** Pieces this dealer sold in a spare-parts order (dealer NewOrder `itemsCount`). */
+  itemsCount?: number;
+  /** Stars 1..5 (workshop RatingReceived). */
+  rating?: number;
+  /** Chat sender or newly registered user's name. */
+  personName?: string;
+  /** Admin's text shown word for word: deactivation note, payout void reason. */
+  note?: string;
+  /** NewChatMessage conversation id (the message text is never sent). */
+  conversationId?: string;
   driverName?: string;
   customerName?: string;
   /** Vehicle summary for new-order events, e.g. "Toyota Camry 2020". */
