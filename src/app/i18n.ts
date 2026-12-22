@@ -79,6 +79,10 @@ const ar = {
     create: "إنشاء كوبون",
     edit: "تعديل الكوبون",
     details: "تفاصيل الكوبون",
+    creationPaused: {
+      title: "الكوبونات لا تعمل حالياً",
+      description: "إنشاء الكوبونات متوقف مؤقتًا، ولا يستطيع العملاء استخدامها عند الشراء.",
+    },
     createDescription: "حدّد الكود وقواعد الخصم وفترة الصلاحية. الحقول المعلّمة بنجمة مطلوبة.",
     code: "كود الكوبون",
     codeHint: "من حرف واحد إلى 50 حرفًا.",
@@ -3690,6 +3694,11 @@ const en: typeof ar = {
     create: "Create coupon",
     edit: "Edit coupon",
     details: "Coupon details",
+    creationPaused: {
+      title: "Coupons are not working for now",
+      description:
+        "Coupon creation is temporarily off, and customers cannot use coupons when they buy.",
+    },
     createDescription:
       "Set the code, discount rules and validity window. Fields marked with an asterisk are required.",
     code: "Coupon code",

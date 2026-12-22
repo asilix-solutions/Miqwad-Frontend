@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, TicketPercent } from "lucide-react";
+import { AlertTriangle, Plus, TicketPercent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type DataTableColumn } from "@shared/components/DataTable";
@@ -8,6 +8,7 @@ import { usePermissions } from "@shared/auth/usePermissions";
 import { formatDate } from "@shared/lib/formatDate";
 import { useCouponsList } from "../hooks/useCouponsQueries";
 import { couponAmount, couponPercentage, couponErrorKey } from "../lib/couponPresentation";
+import { IS_COUPON_CREATION_AVAILABLE } from "../lib/couponAvailability";
 import { CouponActions, type CouponAction } from "../components/CouponActions";
 import { CouponDialog, type CouponDialogState } from "../components/CouponDialog";
 import { CouponStatus } from "../components/CouponStatus";
@@ -139,6 +140,8 @@ export function AdminCouponsPage() {
         </div>
         {can("coupons.create") && (
           <Button
+            disabled={!IS_COUPON_CREATION_AVAILABLE}
+            aria-describedby={IS_COUPON_CREATION_AVAILABLE ? undefined : "coupons-paused"}
             onClick={(event) => {
               restoreTarget.current = event.currentTarget;
               setDialog({ action: "create" });
@@ -149,6 +152,21 @@ export function AdminCouponsPage() {
           </Button>
         )}
       </header>
+      {!IS_COUPON_CREATION_AVAILABLE && (
+        <div
+          id="coupons-paused"
+          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-500)]/40 bg-[var(--color-warning-50)] p-3 text-sm text-[var(--color-ink-body)]"
+        >
+          <AlertTriangle
+            className="mt-0.5 size-4 shrink-0 text-[var(--color-warning-500)]"
+            aria-hidden
+          />
+          <div>
+            <p className="font-semibold">{t("coupons.creationPaused.title")}</p>
+            <p>{t("coupons.creationPaused.description")}</p>
+          </div>
+        </div>
+      )}
       <CouponFilters
         key={JSON.stringify(filters)}
         value={filters}
