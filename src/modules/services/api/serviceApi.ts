@@ -19,6 +19,7 @@ import {
   adaptRawService,
   buildServiceCreatePayload,
   buildServiceUpdatePayload,
+  type ServiceUpdateInput,
   type ServiceWriteInput,
 } from "../lib/serviceAdapter";
 import type { ApiEnvelope, RawCategoriesPage as RawServicesPage } from "../lib/categoryAdapter";
@@ -65,11 +66,11 @@ function unwrapVoid(status: number, body: ApiEnvelope<unknown> | "" | null | und
 
 let mockSeq = 6;
 const mockServices: RawService[] = [
-  { id: 1, name: "صيانة عامة", parentServiceId: null, isActive: true, createdAt: "2026-01-01T00:00:00.000Z" },
-  { id: 2, name: "تغيير زيت", parentServiceId: 1, isActive: true, createdAt: "2026-01-02T00:00:00.000Z" },
-  { id: 3, name: "صيانة دورية", parentServiceId: 1, isActive: true, createdAt: "2026-01-02T00:00:00.000Z" },
-  { id: 4, name: "كهرباء السيارات", parentServiceId: null, isActive: true, createdAt: "2026-01-03T00:00:00.000Z" },
-  { id: 5, name: "فحص البطارية", parentServiceId: 4, isActive: true, createdAt: "2026-01-03T00:00:00.000Z" },
+  { id: 1, name: "صيانة عامة", type: 7, parentServiceId: null, isActive: true, createdAt: "2026-01-01T00:00:00.000Z" },
+  { id: 2, name: "تغيير زيت", type: 7, parentServiceId: 1, isActive: true, createdAt: "2026-01-02T00:00:00.000Z" },
+  { id: 3, name: "صيانة دورية", type: 7, parentServiceId: 1, isActive: true, createdAt: "2026-01-02T00:00:00.000Z" },
+  { id: 4, name: "كهرباء السيارات", type: 7, parentServiceId: null, isActive: true, createdAt: "2026-01-03T00:00:00.000Z" },
+  { id: 5, name: "فحص البطارية", type: 7, parentServiceId: 4, isActive: true, createdAt: "2026-01-03T00:00:00.000Z" },
 ];
 
 async function mockList(params?: ServicesQuery): Promise<PaginatedResponse<Service>> {
@@ -93,6 +94,7 @@ async function mockCreate(input: ServiceWriteInput): Promise<Service> {
   const raw: RawService = {
     id: mockSeq++,
     name: input.name,
+    type: input.type ?? 7,
     parentServiceId: input.parentServiceId,
     isActive: true,
     createdAt: new Date().toISOString(),
@@ -101,12 +103,13 @@ async function mockCreate(input: ServiceWriteInput): Promise<Service> {
   return adaptRawService(raw);
 }
 
-async function mockUpdate(id: number, input: Partial<ServiceWriteInput> & { isActive?: boolean }): Promise<void> {
+async function mockUpdate(id: number, input: ServiceUpdateInput & { isActive?: boolean }): Promise<void> {
   await sleep(250);
   const raw = mockServices.find((s) => s.id === id);
   if (!raw) throw new Error("Service not found");
   if (input.name !== undefined) raw.name = input.name;
   if (input.parentServiceId !== undefined) raw.parentServiceId = input.parentServiceId;
+  if (input.type !== undefined) raw.type = input.type;
   if (input.isActive !== undefined) raw.isActive = input.isActive;
 }
 
@@ -177,7 +180,7 @@ async function readForUpdate(id: number): Promise<RawService> {
   }
 }
 
-async function realUpdate(id: number, input: Partial<ServiceWriteInput>): Promise<void> {
+async function realUpdate(id: number, input: ServiceUpdateInput): Promise<void> {
   const payload = buildServiceUpdatePayload(await readForUpdate(id), input);
   if (!payload) throw new AppError("Service categories are unknown", SERVICE_UPDATE_NOT_SENT);
   const { status, data } = await apiClient.put<ApiEnvelope<RawService> | "">(
@@ -211,7 +214,7 @@ export const serviceApi = {
   create: (input: ServiceWriteInput): Promise<Service> =>
     SERVICES_SOURCE === "mock" ? mockCreate(input) : realCreate(input),
 
-  update: (id: number, input: Partial<ServiceWriteInput>): Promise<void> =>
+  update: (id: number, input: ServiceUpdateInput): Promise<void> =>
     SERVICES_SOURCE === "mock" ? mockUpdate(id, input) : realUpdate(id, input),
 
   remove: (id: number): Promise<void> => (SERVICES_SOURCE === "mock" ? mockRemove(id) : realRemove(id)),

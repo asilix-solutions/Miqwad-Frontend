@@ -16,17 +16,25 @@
 
 /**
  * Backend `ServiceType`: which provider role may offer the service. Only the
- * value this screen writes is named here; 7 (General) means every provider.
+ * values the web writes are named here; 7 (General) means every provider and
+ * 2 (Dealer) means dealers only.
  */
 export const SERVICE_TYPE_GENERAL = 7;
+export const SERVICE_TYPE_DEALER = 2;
+
+export interface ServiceCategoryRef {
+  id: number;
+  name: string;
+}
 
 /** Defensive raw shape — mirrors the expected backend contract. */
 export interface RawService {
   id: number;
   name: string;
-  type?: number;
+  /** Number on the live API; Swagger documents the enum name ("General"). */
+  type?: number | string;
   parentServiceId?: number | null;
-  categories?: { id: number }[] | null;
+  categories?: { id: number; name?: string | null }[] | null;
   isActive?: boolean;
   createdAt?: string;
   [key: string]: unknown;
@@ -37,6 +45,9 @@ export interface Service {
   id: number;
   name: string;
   parentServiceId: number | null;
+  /** `ServiceType` code; null when the backend sent none or an unknown name. */
+  type: number | null;
+  categories: ServiceCategoryRef[];
   isActive: boolean;
   createdAt?: string;
   children?: Service[];
