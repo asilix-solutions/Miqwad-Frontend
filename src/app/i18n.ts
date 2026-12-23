@@ -2018,6 +2018,8 @@ const ar = {
           name: "اسم الخدمة",
           parent: "الخدمة الأب",
           rootOption: "بدون (خدمة رئيسية)",
+          nameMax: "الاسم يجب ألا يتجاوز 150 حرفًا",
+          nameTaken: "توجد خدمة بهذا الاسم. اختر اسمًا آخر أو عدّل الموجودة.",
         },
         deleteConfirm: {
           title: "حذف الخدمة",
@@ -5664,6 +5666,8 @@ const en: typeof ar = {
           name: "Service name",
           parent: "Parent service",
           rootOption: "None (root service)",
+          nameMax: "The name must be 150 characters or fewer",
+          nameTaken: "A service with this name already exists. Pick another name or edit that one.",
         },
         deleteConfirm: {
           title: "Delete Service",

@@ -7,7 +7,7 @@
  * in the self-join tree.
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -16,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@shared/components/ui/toastContext";
+import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
+import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
 import { useCreateServiceMutation, useUpdateServiceMutation } from "@modules/services/hooks/useServicesAdminQueries";
 import { serviceEntitySchema, type ServiceEntityFormValues } from "@modules/services/schemas/serviceEntity.schema";
+import { resolveServiceSaveError } from "@modules/services/lib/serviceSaveError";
 import type { Service } from "@modules/services/service.types";
 
 const ROOT_VALUE = "root";
@@ -58,7 +60,7 @@ function flattenForPicker(
 
 export function ServiceFormDialog({ open, onOpenChange, mode, service, tree }: Props) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
 
   const createMutation = useCreateServiceMutation();
   const updateMutation = useUpdateServiceMutation();
@@ -98,6 +100,7 @@ export function ServiceFormDialog({ open, onOpenChange, mode, service, tree }: P
       : t("superAdmin.taxonomy.servicesTab.editTitle");
 
   const onSubmit = async (data: ServiceEntityFormValues) => {
+    setSaveError(null);
     try {
       if (mode === "edit" && service) {
         await updateMutation.mutateAsync({
@@ -108,8 +111,8 @@ export function ServiceFormDialog({ open, onOpenChange, mode, service, tree }: P
         await createMutation.mutateAsync({ name: data.name, parentServiceId: data.parentServiceId });
       }
       onOpenChange(false);
-    } catch {
-      toast.error(t("common.saveFailed"));
+    } catch (error) {
+      setSaveError(resolveServiceSaveError(error));
     }
   };
 
@@ -121,6 +124,8 @@ export function ServiceFormDialog({ open, onOpenChange, mode, service, tree }: P
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-2">
+          {saveError && <ProviderServiceSaveErrorBanner error={saveError} />}
+
           <div className="space-y-2">
             <Label htmlFor="service-name">
               {t("superAdmin.taxonomy.servicesTab.form.name")}{" "}

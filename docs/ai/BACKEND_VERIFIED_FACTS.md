@@ -450,6 +450,16 @@ The taxonomy `Service` entity is **not** the same concept as an older priced pro
 
 Do not merge these concepts just because both were historically named “Service”.
 
+Write contract (backend docs + Swagger, 2026-12-23; not probed with a live write):
+
+- `POST /api/Services` requires `type` (1–7; 7 = General, 2 = Dealer).
+- `PUT /api/Services/{id}` **replaces** `categoryIds` and `parentServiceId`:
+  omitting them removes the stored values. Omitting `type` keeps it.
+- `name` is unique, max 150. `409` = name used, or deleting a service that has
+  active sub-services or providers offering it.
+- Live GET: `type` is a number and `categories[]` comes with every list item.
+  `GET /api/Services/{id}` needs an admin token (401 without one).
+
 ---
 
 ## 8. Brands and Models

@@ -14,11 +14,19 @@
  * linked to Category many-to-many via `/api/Categories/{id}/services`.
  */
 
+/**
+ * Backend `ServiceType`: which provider role may offer the service. Only the
+ * value this screen writes is named here; 7 (General) means every provider.
+ */
+export const SERVICE_TYPE_GENERAL = 7;
+
 /** Defensive raw shape — mirrors the expected backend contract. */
 export interface RawService {
   id: number;
   name: string;
+  type?: number;
   parentServiceId?: number | null;
+  categories?: { id: number }[] | null;
   isActive?: boolean;
   createdAt?: string;
   [key: string]: unknown;

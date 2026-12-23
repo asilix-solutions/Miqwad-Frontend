@@ -1,9 +1,8 @@
 /**
  * @file DeleteServiceDialog.tsx
  * @description Confirm-delete dialog for a Service tree node. Deletion is a
- * plain DELETE — the real `/api/Services` contract has no documented
- * "children exist" conflict response yet, so this stays a simple confirm;
- * revisit if the backend starts returning 409 for services with children.
+ * plain DELETE — the backend answers 409 when the service has active
+ * sub-services or providers offering it, and its own reason is shown.
  */
 
 import { useTranslation } from "react-i18next";
@@ -18,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@shared/components/ui/toastContext";
 import { useDeleteServiceMutation } from "@modules/services/hooks/useServicesAdminQueries";
+import { resolveServiceSaveError } from "@modules/services/lib/serviceSaveError";
 import type { Service } from "@modules/services/service.types";
 
 interface Props {
@@ -36,8 +36,9 @@ export function DeleteServiceDialog({ open, onOpenChange, service }: Props) {
     try {
       await deleteMutation.mutateAsync(service.id);
       onOpenChange(false);
-    } catch {
-      toast.error(t("common.deleteFailed"));
+    } catch (error) {
+      const reasons = resolveServiceSaveError(error).messages;
+      toast.error(reasons.length > 0 ? reasons.join(" ") : t("common.deleteFailed"));
     }
   };
 

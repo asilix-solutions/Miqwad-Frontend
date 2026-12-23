@@ -14,8 +14,13 @@
 import { apiClient } from "@shared/lib/axios";
 import { sleep } from "@shared/lib/utils";
 import type { RawService, Service } from "@modules/services/service.types";
-import type { PaginatedResponse } from "@shared/types/api";
-import { adaptRawService, adaptServiceToWritePayload } from "../lib/serviceAdapter";
+import { AppError, type PaginatedResponse } from "@shared/types/api";
+import {
+  adaptRawService,
+  buildServiceCreatePayload,
+  buildServiceUpdatePayload,
+  type ServiceWriteInput,
+} from "../lib/serviceAdapter";
 import type { ApiEnvelope, RawCategoriesPage as RawServicesPage } from "../lib/categoryAdapter";
 
 /**
@@ -37,10 +42,8 @@ export interface ServicesQuery {
 /** Backend's hard cap on `PageSize` for `/api/Services` (1–100). */
 const SERVICES_MAX_PAGE_SIZE = 100;
 
-export interface ServiceWriteInput {
-  name: string;
-  parentServiceId: number | null;
-}
+/** `code` when an update stopped before the PUT: the service is unchanged. */
+export const SERVICE_UPDATE_NOT_SENT = "SERVICE_UPDATE_NOT_SENT";
 
 function unwrap<T>(envelope: ApiEnvelope<T>): T {
   if (!envelope.success) throw new Error(envelope.message || "Request failed");
@@ -158,12 +161,29 @@ async function realGet(id: number): Promise<Service> {
 }
 
 async function realCreate(input: ServiceWriteInput): Promise<Service> {
-  const { data } = await apiClient.post<ApiEnvelope<RawService>>("/Services", adaptServiceToWritePayload(input));
+  const { data } = await apiClient.post<ApiEnvelope<RawService>>("/Services", buildServiceCreatePayload(input));
   return adaptRawService(unwrap(data));
 }
 
+/** Reads the stored service first, so the PUT can resend what the form does not edit. */
+async function readForUpdate(id: number): Promise<RawService> {
+  try {
+    const { data } = await apiClient.get<ApiEnvelope<RawService>>(`/Services/${id}`);
+    return unwrap(data);
+  } catch (error) {
+    // A 4xx explains itself (deleted, no permission); anything else is a failed read.
+    if (error instanceof AppError && error.status !== undefined && error.status < 500) throw error;
+    throw new AppError("Service could not be read before saving", SERVICE_UPDATE_NOT_SENT);
+  }
+}
+
 async function realUpdate(id: number, input: Partial<ServiceWriteInput>): Promise<void> {
-  const { status, data } = await apiClient.put<ApiEnvelope<RawService> | "">(`/Services/${id}`, input);
+  const payload = buildServiceUpdatePayload(await readForUpdate(id), input);
+  if (!payload) throw new AppError("Service categories are unknown", SERVICE_UPDATE_NOT_SENT);
+  const { status, data } = await apiClient.put<ApiEnvelope<RawService> | "">(
+    `/Services/${id}`,
+    payload,
+  );
   unwrapVoid(status, data);
 }
 
