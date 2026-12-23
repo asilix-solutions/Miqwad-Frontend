@@ -12,7 +12,8 @@
  * Personal data comes from `GET /api/profile` (shared with the rate hook).
  * Left out on purpose: raw coordinates, internal ids, and the legacy
  * free-text `address` / `city` user fields (replaced by the national
- * address). Business, address and bank data are read-only here.
+ * address). Each section has its own edit dialog; the Miqwad rate is the
+ * only read-only part.
  */
 
 import { useState, type ReactNode } from "react";
@@ -46,6 +47,9 @@ import type { AccountProfile } from "@modules/profile/types";
 import { DealerCommercialRateCard } from "../components/DealerCommercialRateCard";
 import { ProfileField, ProfileSection } from "../components/profile/ProfileSection";
 import { DealerAccountEditDialog } from "../components/profile/DealerAccountEditDialog";
+import { DealerBusinessEditDialog } from "../components/profile/DealerBusinessEditDialog";
+import { accountBtnPrimary } from "@modules/profile/components/accountButtons";
+import type { BusinessSectionKey } from "../lib/businessProfileEdit";
 import { useDealerBusinessProfile } from "../hooks/useDealerBusinessProfile";
 import type { DealerBusinessProfile } from "../types";
 
@@ -70,6 +74,7 @@ export function DealerProfilePage() {
   const profileQuery = useAccountProfileQuery();
   const businessQuery = useDealerBusinessProfile();
   const [editOpen, setEditOpen] = useState(false);
+  const [editSection, setEditSection] = useState<BusinessSectionKey | "all" | null>(null);
 
   if (profileQuery.isLoading) {
     return (
@@ -135,11 +140,19 @@ export function DealerProfilePage() {
             isFetching={businessQuery.isFetching}
             onRetry={() => void businessQuery.refetch()}
             business={business}
+            onEdit={setEditSection}
           />
         </div>
       </div>
 
       {editOpen && <DealerAccountEditDialog profile={profile} onClose={() => setEditOpen(false)} />}
+      {editSection && (
+        <DealerBusinessEditDialog
+          section={editSection}
+          business={business}
+          onClose={() => setEditSection(null)}
+        />
+      )}
     </div>
   );
 }
@@ -181,15 +194,7 @@ function IdentityCard({
           <h3 className="text-sm font-semibold text-[var(--color-ink-body)]">
             {t(`${SIGNUP}.steps.account`)}
           </h3>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex items-center gap-1 rounded-[var(--radius-xs)] px-2 py-1 text-xs font-medium text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-50)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/40 focus-visible:outline-none"
-            aria-label={t("dealer.profile.editAccountTitle")}
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden />
-            {t("dealer.profile.edit")}
-          </button>
+          <EditButton label={t("dealer.profile.editAccountTitle")} onClick={onEdit} />
         </div>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <ProfileField label={t("accountProfile.fullName")} value={profile.fullName} />
@@ -224,6 +229,21 @@ function IdentityCard({
   );
 }
 
+function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-xs)] px-2 py-1 text-xs font-medium text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-50)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/40 focus-visible:outline-none"
+      aria-label={label}
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden />
+      {t("dealer.profile.edit")}
+    </button>
+  );
+}
+
 // ── Business column (main) ────────────────────────────────────────────────────
 
 function BusinessColumn({
@@ -232,12 +252,14 @@ function BusinessColumn({
   isFetching,
   onRetry,
   business,
+  onEdit,
 }: {
   isLoading: boolean;
   isError: boolean;
   isFetching: boolean;
   onRetry: () => void;
   business: DealerBusinessProfile | null;
+  onEdit: (section: BusinessSectionKey | "all") => void;
 }) {
   const { t } = useTranslation();
 
@@ -277,6 +299,11 @@ function BusinessColumn({
           icon={<FileWarning className="h-6 w-6" aria-hidden />}
           title={t("dealer.profile.missingTitle")}
           description={t("dealer.profile.missingHint")}
+          action={
+            <button type="button" onClick={() => onEdit("all")} className={accountBtnPrimary}>
+              {t("dealer.profile.addBusiness")}
+            </button>
+          }
         />
       </ProviderCard>
     );
@@ -284,9 +311,9 @@ function BusinessColumn({
 
   return (
     <>
-      <BusinessSection business={business} />
-      <AddressSection business={business} />
-      <BankSection business={business} />
+      <BusinessSection business={business} onEdit={() => onEdit("business")} />
+      <AddressSection business={business} onEdit={() => onEdit("address")} />
+      <BankSection business={business} onEdit={() => onEdit("bank")} />
     </>
   );
 }
@@ -305,7 +332,18 @@ function FieldGrid({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 }
   );
 }
 
-function BusinessSection({ business }: { business: DealerBusinessProfile }) {
+interface SectionProps {
+  business: DealerBusinessProfile;
+  onEdit: () => void;
+}
+
+function SectionEditButton({ step, onClick }: { step: BusinessSectionKey; onClick: () => void }) {
+  const { t } = useTranslation();
+  const section = t(`${SIGNUP}.steps.${step}`);
+  return <EditButton label={t("dealer.profile.editSectionTitle", { section })} onClick={onClick} />;
+}
+
+function BusinessSection({ business, onEdit }: SectionProps) {
   const { t } = useTranslation();
   const status = business.taxRegistrationStatus;
 
@@ -314,14 +352,17 @@ function BusinessSection({ business }: { business: DealerBusinessProfile }) {
       icon={<Building2 className="h-4 w-4" />}
       title={t(`${SIGNUP}.steps.business`)}
       aside={
-        status === null ? undefined : (
-          <ProviderStatusPill
-            label={t(
-              status === 1 ? "dealer.profile.taxRegistered" : "dealer.profile.taxNotRegistered",
-            )}
-            tone={status === 1 ? "success" : "neutral"}
-          />
-        )
+        <div className="flex shrink-0 items-center gap-2">
+          {status !== null && (
+            <ProviderStatusPill
+              label={t(
+                status === 1 ? "dealer.profile.taxRegistered" : "dealer.profile.taxNotRegistered",
+              )}
+              tone={status === 1 ? "success" : "neutral"}
+            />
+          )}
+          <SectionEditButton step="business" onClick={onEdit} />
+        </div>
       }
     >
       <FieldGrid>
@@ -345,7 +386,7 @@ function BusinessSection({ business }: { business: DealerBusinessProfile }) {
   );
 }
 
-function AddressSection({ business }: { business: DealerBusinessProfile }) {
+function AddressSection({ business, onEdit }: SectionProps) {
   const { t } = useTranslation();
   const url = mapUrl(business);
 
@@ -354,17 +395,20 @@ function AddressSection({ business }: { business: DealerBusinessProfile }) {
       icon={<MapPin className="h-4 w-4" />}
       title={t(`${SIGNUP}.steps.address`)}
       aside={
-        url ? (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-xs)] px-2 py-1 text-xs font-medium text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-50)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/40 focus-visible:outline-none"
-          >
-            {t("dealer.profile.openMap")}
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-          </a>
-        ) : undefined
+        <div className="flex shrink-0 items-center gap-1">
+          {url && (
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-xs)] px-2 py-1 text-xs font-medium text-[var(--color-brand-orange)] transition-colors duration-[var(--dur-fast)] hover:bg-[var(--color-brand-50)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/40 focus-visible:outline-none"
+            >
+              {t("dealer.profile.openMap")}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          )}
+          <SectionEditButton step="address" onClick={onEdit} />
+        </div>
       }
     >
       <FieldGrid cols={3}>
@@ -395,11 +439,15 @@ function AddressSection({ business }: { business: DealerBusinessProfile }) {
   );
 }
 
-function BankSection({ business }: { business: DealerBusinessProfile }) {
+function BankSection({ business, onEdit }: SectionProps) {
   const { t } = useTranslation();
 
   return (
-    <ProfileSection icon={<Landmark className="h-4 w-4" />} title={t(`${SIGNUP}.steps.bank`)}>
+    <ProfileSection
+      icon={<Landmark className="h-4 w-4" />}
+      title={t(`${SIGNUP}.steps.bank`)}
+      aside={<SectionEditButton step="bank" onClick={onEdit} />}
+    >
       <FieldGrid>
         <ProfileField label={t(`${SIGNUP}.bank.bankName`)} value={business.bankName} />
         <ProfileField

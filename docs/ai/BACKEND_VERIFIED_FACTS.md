@@ -189,7 +189,12 @@ live sign-up confirms it.
   bankAccountHolderName, iban, shortNumber, latitude, longitude,
   businessAddressId, businessAddress, miqwadPercentage. `POST`/`PUT` take the
   same business/address/bank fields (+ optional shortNumber ≤50, lat/lng);
-  `DELETE` exists. `GET /api/profile` itself is documented only as an
+  `DELETE` exists. `PUT` replaces the whole record and requires every
+  business/address/bank field, so a stored value that breaks the rules (e.g.
+  commercialRegister "string") blocks every save (backend docs, 2026-12-22; no
+  live PUT). What `null` does to shortNumber/lat/lng is undocumented.
+  `PUT /api/profile`: an omitted field keeps its value, the text "clear"
+  empties it. `GET /api/profile` itself is documented only as an
   untyped object; `PUT /api/profile` returns `ProfileResponseDto` (id,
   fullName, email, phoneNumber, address, city, identityNumber, emailConfirmed,
   isActive) and its body has no `phoneNumber`.

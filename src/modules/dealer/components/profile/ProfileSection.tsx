@@ -33,7 +33,7 @@ export function ProfileSection({
 }: ProfileSectionProps) {
   return (
     <ProviderCard as="section" className={cn("p-5", className)} style={style}>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-brand-50)] text-[var(--color-brand-orange)]"

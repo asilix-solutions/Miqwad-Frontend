@@ -2,11 +2,12 @@
  * @file DealerAccountEditDialog.tsx
  *
  * Edits the dealer's own name and (optional) identity number through
- * `PUT /api/profile`. Phone has its own OTP flow, and e-mail is not
- * editable. The legacy `address` / `city` user fields are sent back exactly
- * as GET /api/profile returned them so this save never clears them.
+ * `PUT /api/profile`. Phone has its own OTP flow, and the backend offers no
+ * way to change the e-mail; the form says both. Fields left out of the body
+ * keep their value, so the legacy `address` / `city` are not sent.
  */
 
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,12 +15,15 @@ import { z } from "zod";
 import { Loader2, Save } from "lucide-react";
 import { useToast } from "@shared/components/ui/toastContext";
 import { ProviderDialog, ProviderInput } from "@shared/provider-ui";
+import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
+import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
 import { useUpdateAccountProfileMutation } from "@modules/profile/hooks/useProfileQueries";
-import {
-  accountBtnPrimary,
-  accountBtnSecondary,
-} from "@modules/profile/components/accountButtons";
+import { accountBtnPrimary, accountBtnSecondary } from "@modules/profile/components/accountButtons";
 import type { AccountProfile } from "@modules/profile/types";
+import { resolveBusinessSaveError } from "../../lib/businessProfileEdit";
+
+/** Backend keyword that empties an optional profile field (docs, profile §2). */
+const CLEAR_FIELD = "clear";
 
 // Same limits as the dealer signup (fullName ≤100, identityNumber optional ≤20).
 const dealerAccountEditSchema = z.object({
@@ -42,6 +46,7 @@ export function DealerAccountEditDialog({ profile, onClose }: DealerAccountEditD
   const { t } = useTranslation();
   const toast = useToast();
   const mutation = useUpdateAccountProfileMutation();
+  const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
 
   const form = useForm<DealerAccountEditValues>({
     resolver: zodResolver(dealerAccountEditSchema),
@@ -53,22 +58,21 @@ export function DealerAccountEditDialog({ profile, onClose }: DealerAccountEditD
   const { errors } = form.formState;
 
   const onSubmit = (values: DealerAccountEditValues) => {
+    const identityNumber = values.identityNumber.trim();
+    setSaveError(null);
     mutation.mutate(
       {
         fullName: values.fullName.trim(),
-        identityNumber: values.identityNumber.trim(),
-        phoneNumber: profile.phoneNumber ?? "",
-        address: profile.address ?? "",
-        city: profile.city ?? "",
+        ...(identityNumber
+          ? { identityNumber }
+          : profile.identityNumber && { identityNumber: CLEAR_FIELD }),
       },
       {
         onSuccess: () => {
           toast.success(t("accountProfile.saveSuccess"));
           onClose();
         },
-        onError: () => {
-          toast.error(t("accountProfile.saveFailed"));
-        },
+        onError: (error) => setSaveError(resolveBusinessSaveError(error).banner),
       },
     );
   };
@@ -108,6 +112,7 @@ export function DealerAccountEditDialog({ profile, onClose }: DealerAccountEditD
       }
     >
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {saveError && <ProviderServiceSaveErrorBanner error={saveError} />}
         <ProviderInput
           id="dealer-fullName"
           label={t("accountProfile.fullName")}
@@ -122,6 +127,7 @@ export function DealerAccountEditDialog({ profile, onClose }: DealerAccountEditD
           error={errors.identityNumber?.message ? t(errors.identityNumber.message) : undefined}
           {...form.register("identityNumber")}
         />
+        <p className="text-xs text-[var(--color-muted)]">{t("dealer.profile.accountEditHint")}</p>
       </form>
     </ProviderDialog>
   );
