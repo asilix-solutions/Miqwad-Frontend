@@ -153,6 +153,13 @@ function fromRawPage<T>(page: RawPage<T> | T[] | null | undefined): PaginatedRes
 /** Backend caps PageSize at 100 ("must be between 1 and 100") — do not raise without adding real pagination. */
 const DEFAULT_PAGE_SIZE = 100;
 
+async function getCatalogPage(pageNumber: number): Promise<PaginatedResponse<RawServiceCatalogItem>> {
+  const { data } = await apiClient.get<
+    ApiEnvelope<RawPage<RawServiceCatalogItem> | RawServiceCatalogItem[] | null>
+  >("/Services", { params: { PageNumber: pageNumber, PageSize: DEFAULT_PAGE_SIZE } });
+  return fromRawPage(unwrap(data));
+}
+
 export const providerServicesApi = {
   list: async (): Promise<PaginatedResponse<RawProviderService>> => {
     const { data } = await apiClient.get<ApiEnvelope<RawPage<RawProviderService> | RawProviderService[] | null>>(
@@ -187,12 +194,19 @@ export const providerServicesApi = {
     await apiClient.delete(`/provider-services/${id}`);
   },
 
+  /** The whole catalogue: the pickers search it client-side, so a missing page hides services. */
   getCatalog: async (): Promise<PaginatedResponse<RawServiceCatalogItem>> => {
-    const { data } = await apiClient.get<
-      ApiEnvelope<RawPage<RawServiceCatalogItem> | RawServiceCatalogItem[] | null>
-    >("/Services", {
-      params: { PageNumber: 1, PageSize: DEFAULT_PAGE_SIZE },
-    });
-    return fromRawPage(unwrap(data));
+    const first = await getCatalogPage(1);
+    const rest = await Promise.all(
+      Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) =>
+        getCatalogPage(index + 2),
+      ),
+    );
+    // A service added between two requests shifts the pages, so one can arrive twice.
+    const byId = new Map(
+      [first, ...rest].flatMap((page) => page.items).map((item) => [item.id, item]),
+    );
+    const items = [...byId.values()];
+    return { items, page: 1, pageSize: items.length, total: items.length, totalPages: 1 };
   },
 };
