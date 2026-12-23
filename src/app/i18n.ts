@@ -2962,6 +2962,19 @@ const ar = {
       missingTitle: "بيانات المنشأة غير متوفرة",
       missingHint: "لا توجد بيانات منشأة أو حساب بنكي مسجلة لهذا الحساب.",
       loadFailed: "تعذّر تحميل بيانات المنشأة.",
+      editSectionTitle: "تعديل {{section}}",
+      addBusiness: "إضافة بيانات المنشأة",
+      addLocation: "تحديد الموقع على الخريطة",
+      accountEditHint: "لتغيير رقم الجوال استخدم «تغيير رقم الجوال». البريد الإلكتروني لا يمكن تغييره من هنا.",
+      alsoNeededTitle: "مطلوب أيضًا لإتمام الحفظ",
+      alsoNeededHint: "هذه البيانات ناقصة أو غير صحيحة في ملفك، ولا يمكن الحفظ بدونها.",
+      confirmBankTitle: "تأكيد الحساب البنكي",
+      confirmBankHint: "ستُحوَّل مستحقاتك إلى هذا الحساب بعد الحفظ. تأكد من البيانات.",
+      confirmSave: "تأكيد وحفظ",
+      currentIban: "الآيبان الحالي",
+      newIban: "الآيبان الجديد",
+      saveUnconfirmed: "حدث خطأ في الاتصال أو الخادم. تأكد من بياناتك في الصفحة قبل إعادة المحاولة، فقد يكون الحفظ تم.",
+      saveNotSent: "تعذّر الاتصال لتحميل آخر بياناتك، ولم يتغير شيء. حاول مرة أخرى.",
     },
     status: {
       product: {
@@ -6624,6 +6637,22 @@ const en: typeof ar = {
       missingTitle: "Business details unavailable",
       missingHint: "No business or bank details are on file for this account.",
       loadFailed: "Could not load your business details.",
+      editSectionTitle: "Edit {{section}}",
+      addBusiness: "Add business details",
+      addLocation: "Set location on the map",
+      accountEditHint:
+        "To change your mobile number, use “Change phone number”. Your email can't be changed here.",
+      alsoNeededTitle: "Also needed to save",
+      alsoNeededHint:
+        "These details are missing or incorrect in your profile, and nothing can be saved without them.",
+      confirmBankTitle: "Confirm bank account",
+      confirmBankHint: "Your payouts will go to this account once saved. Check the details.",
+      confirmSave: "Confirm and save",
+      currentIban: "Current IBAN",
+      newIban: "New IBAN",
+      saveUnconfirmed:
+        "There was a connection or server error. Check your details on the page before trying again, because the save may have gone through.",
+      saveNotSent: "Couldn't load your latest details, so nothing was changed. Try again.",
     },
     status: {
       product: {

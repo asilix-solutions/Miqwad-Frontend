@@ -38,15 +38,16 @@ export interface AccountProfile {
 
 /**
  * PUT /api/profile body (`UpdateProfileRequestDto`): only `fullName` is
- * required. The DTO has no phone field — the phone changes through the OTP
+ * required; an omitted field keeps its value and the text "clear" empties it
+ * (backend docs, profile §2). The DTO has no phone field — the phone changes through the OTP
  * flow — so `phoneNumber` is optional and ignored by the backend.
  */
 export interface UpdateAccountProfileRequest {
   fullName: string;
   phoneNumber?: string;
-  address: string;
-  identityNumber: string;
-  city: string;
+  address?: string;
+  identityNumber?: string;
+  city?: string;
 }
 
 /**
