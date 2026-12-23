@@ -11,7 +11,11 @@
 import { z } from "zod";
 
 export const serviceEntitySchema = z.object({
-  name: z.string().min(1, { message: "common.requiredField" }).max(150),
+  name: z
+    .string()
+    .trim()
+    .min(1, { message: "common.requiredField" })
+    .max(150, { message: "superAdmin.taxonomy.servicesTab.form.nameMax" }),
   parentServiceId: z.number().nullable(),
 });
 

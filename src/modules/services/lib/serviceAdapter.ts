@@ -6,7 +6,21 @@
  * and every consumer built on top of the internal `Service` type — stay
  * unchanged. Mirrors the `categoryAdapter.ts` pattern from PR #25.
  */
-import type { RawService, Service } from "@modules/services/service.types";
+import {
+  SERVICE_TYPE_GENERAL,
+  type RawService,
+  type Service,
+} from "@modules/services/service.types";
+
+export interface ServiceWriteInput {
+  name: string;
+  parentServiceId: number | null;
+}
+
+export interface ServiceUpdatePayload extends ServiceWriteInput {
+  type?: number;
+  categoryIds: number[];
+}
 
 /**
  * Adapts one raw backend service into the internal `Service` shape.
@@ -23,12 +37,37 @@ export function adaptRawService(raw: RawService): Service {
   };
 }
 
-/** Builds the create/update request body — the write shape the real backend will accept. */
-export function adaptServiceToWritePayload(input: {
-  name: string;
-  parentServiceId: number | null;
-}): { name: string; parentServiceId: number | null } {
-  return { name: input.name, parentServiceId: input.parentServiceId };
+/** Builds the create body. `type` is required by the backend; new services are General. */
+export function buildServiceCreatePayload(
+  input: ServiceWriteInput,
+): ServiceWriteInput & { type: number } {
+  return {
+    name: input.name,
+    type: SERVICE_TYPE_GENERAL,
+    parentServiceId: input.parentServiceId,
+  };
+}
+
+/**
+ * Builds the update body on top of the stored service. The PUT replaces
+ * `categoryIds` and `parentServiceId`, so whatever the form does not edit has to
+ * be sent back or the backend removes it. Returns null when the stored
+ * categories are unknown, because saving would then unlink them.
+ */
+export function buildServiceUpdatePayload(
+  current: RawService,
+  changes: Partial<ServiceWriteInput>,
+): ServiceUpdatePayload | null {
+  if (!Array.isArray(current.categories)) return null;
+  return {
+    name: changes.name ?? current.name,
+    type: current.type,
+    parentServiceId:
+      changes.parentServiceId !== undefined
+        ? changes.parentServiceId
+        : (current.parentServiceId ?? null),
+    categoryIds: current.categories.map((category) => category.id),
+  };
 }
 
 /**
