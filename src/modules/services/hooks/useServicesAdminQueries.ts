@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useToast } from "@shared/components/ui/toastContext";
 import { serviceApi, type ServicesQuery } from "../api/serviceApi";
 import { categoryServicesApi } from "../api/categoryServicesApi";
-import { buildServiceTree, type ServiceWriteInput } from "../lib/serviceAdapter";
+import { buildServiceTree, type ServiceUpdateInput, type ServiceWriteInput } from "../lib/serviceAdapter";
 import type { Service } from "../service.types";
 
 // ── Query keys ───────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ export function useServicesTreeQuery(params?: ServicesQuery) {
  * services. Runs on failure too, since a write with no response may have been
  * applied. The dialogs own the error message, so these hooks do not toast it.
  */
-function invalidateServiceLists(qc: QueryClient) {
+export function invalidateServiceLists(qc: QueryClient) {
   void qc.invalidateQueries({ queryKey: serviceEntityKeys.all });
   void qc.invalidateQueries({ queryKey: categoryServicesKeys.all });
 }
@@ -66,7 +66,7 @@ export function useUpdateServiceMutation() {
   const toast = useToast();
   const { t } = useTranslation();
   return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: Partial<ServiceWriteInput> }) => serviceApi.update(id, input),
+    mutationFn: ({ id, input }: { id: number; input: ServiceUpdateInput }) => serviceApi.update(id, input),
     onSuccess: () => toast.success(t("common.saved")),
     onSettled: () => invalidateServiceLists(qc),
   });

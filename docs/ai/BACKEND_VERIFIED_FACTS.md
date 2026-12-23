@@ -1448,3 +1448,18 @@ record, then (with owner approval, test dealer only) one PUT.
 - Assumed: a row's `id` is the category number.
 
 **Re-verification trigger:** first GET with an admin token.
+
+## 30. Service `type` and who sees a service — 2026-12-23 (GET LIVE-PROBED; writes SWAGGER-CHECKED)
+
+- `ServiceType`: 1 Admin, 2 Dealer, 3 WorkshopOwner, 4 SalvageSpecialist,
+  5 TowTruckDriver, 6 Driver, 7 General. Live GET returns the number; the Swagger
+  example shows the name. The adapter accepts both.
+- A provider sees, and can offer, active services of its own type plus General (backend docs).
+- `CreateServiceDto` requires `name` and `type`. `UpdateServiceDto`: omitted `type` is
+  kept, omitted `categoryIds` / `parentServiceId` are removed. No bulk update, no
+  `isActive` on update.
+- Live catalogue on 2026-12-23: 109 services, all type 7, all active; list order is
+  newest id first.
+- Unknown: effect of changing a service to type 2 on offers other providers already have.
+
+**Re-verification trigger:** first live move from «منتجات التجار».

@@ -15,11 +15,39 @@ import {
 export interface ServiceWriteInput {
   name: string;
   parentServiceId: number | null;
+  /** `ServiceType` code. Omitted: General on create, unchanged on update. */
+  type?: number;
+  categoryIds?: number[];
+}
+
+/**
+ * What an edit changes. Categories are given as additions and removals, applied
+ * to the list stored at save time, so a link someone else made is not dropped.
+ */
+export interface ServiceUpdateInput extends Partial<Omit<ServiceWriteInput, "categoryIds">> {
+  addCategoryIds?: number[];
+  removeCategoryIds?: number[];
 }
 
 export interface ServiceUpdatePayload extends ServiceWriteInput {
-  type?: number;
   categoryIds: number[];
+}
+
+/** `ServiceType` names in wire order (1–7). */
+const SERVICE_TYPE_NAMES = [
+  "Admin",
+  "Dealer",
+  "WorkshopOwner",
+  "SalvageSpecialist",
+  "TowTruckDriver",
+  "Driver",
+  "General",
+];
+
+function serviceTypeCode(type: RawService["type"]): number | undefined {
+  if (typeof type === "number") return type;
+  const index = SERVICE_TYPE_NAMES.indexOf(type ?? "");
+  return index === -1 ? undefined : index + 1;
 }
 
 /**
@@ -32,19 +60,22 @@ export function adaptRawService(raw: RawService): Service {
     id: raw.id,
     name: raw.name ?? "",
     parentServiceId: raw.parentServiceId ?? null,
+    type: serviceTypeCode(raw.type) ?? null,
+    categories: (raw.categories ?? []).map(({ id, name }) => ({ id, name: name ?? "" })),
     isActive: raw.isActive ?? true,
     createdAt: raw.createdAt,
   };
 }
 
-/** Builds the create body. `type` is required by the backend; new services are General. */
+/** Builds the create body. `type` is required by the backend; General unless the caller picks one. */
 export function buildServiceCreatePayload(
   input: ServiceWriteInput,
 ): ServiceWriteInput & { type: number } {
   return {
     name: input.name,
-    type: SERVICE_TYPE_GENERAL,
+    type: input.type ?? SERVICE_TYPE_GENERAL,
     parentServiceId: input.parentServiceId,
+    ...(input.categoryIds?.length ? { categoryIds: input.categoryIds } : {}),
   };
 }
 
@@ -56,17 +87,19 @@ export function buildServiceCreatePayload(
  */
 export function buildServiceUpdatePayload(
   current: RawService,
-  changes: Partial<ServiceWriteInput>,
+  changes: ServiceUpdateInput,
 ): ServiceUpdatePayload | null {
   if (!Array.isArray(current.categories)) return null;
+  const removed = new Set(changes.removeCategoryIds);
+  const kept = current.categories.map(({ id }) => id).filter((id) => !removed.has(id));
   return {
     name: changes.name ?? current.name,
-    type: current.type,
+    type: changes.type ?? serviceTypeCode(current.type),
     parentServiceId:
       changes.parentServiceId !== undefined
         ? changes.parentServiceId
         : (current.parentServiceId ?? null),
-    categoryIds: current.categories.map((category) => category.id),
+    categoryIds: [...new Set([...kept, ...(changes.addCategoryIds ?? [])])],
   };
 }
 
