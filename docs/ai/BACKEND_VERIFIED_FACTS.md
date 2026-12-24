@@ -1477,4 +1477,9 @@ record, then (with owner approval, test dealer only) one PUT.
   corridor explorer (`getAvailableRoads`) fail until the backend restores the routes or
   the frontend moves to the public list.
 
-**Re-verification trigger:** backend announces the cities controller fix.
+**Update, same day 13:00 UTC:** the backend restored `/api/Cities` (GET, POST) and
+`/api/Cities/{id}` (GET, PUT, DELETE), seen in live Swagger and in the owner's admin page.
+`CreateCityDto` requires name, countryCode and googlePlaceId. `/api/Roads/available` is
+still absent.
+
+**Re-verification trigger:** first live city create, update or delete.

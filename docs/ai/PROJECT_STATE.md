@@ -3,6 +3,21 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Google Maps loader race, add-city dialog, 2026-12-24
+
+- Symptom: "search box failed" notice + empty map in add-city, and an empty tow route map.
+  Cause: with `loading=async` the script `load` event fires before `google.maps` is
+  usable, and the loader reported "ready". It now waits for Google's `callback` and
+  reports an error (OpenStreetMap fallback) if the API is incomplete. Loading the script
+  on first opening (PR #150) had exposed the same race in the tow map.
+- The Google search box gets a fixed height (it grew to ~700px) and no longer empties the
+  notice / selected-city card that replaces it.
+- Checked in a browser with the real Google script and the project key: Google still
+  refuses the domain, so add-city shows the authorization notice and the OSM map; the
+  key's allowed referrers are the owner's step. `googlePlaceId` is required by the API,
+  so a city cannot be saved without the Google search. Authorized state: fake script only.
+- `/api/Cities` is back (GET, POST, GET/PUT/DELETE by id in live Swagger, 13:00 UTC).
+
 ## Current work — Google Maps: request only what is shown, 2026-12-24
 
 - Google bills each `new Map`, each Directions request and Places usage. Tow order page:

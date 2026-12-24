@@ -285,9 +285,7 @@ export function CityGooglePlacesAutocomplete({
       element?.removeEventListener("gmp-select", handlePlaceSelect);
       element?.removeEventListener("gmp-placeselect", handlePlaceSelect);
       element?.removeEventListener("input", handleInput);
-      if (container) {
-        container.innerHTML = "";
-      }
+      element?.remove();
       activeElementRef.current = null;
     };
   }, [isReady, countryCode, hasActivePlace]);
@@ -403,9 +401,12 @@ export function CityGooglePlacesAutocomplete({
           <span>{t("superAdmin.cities.form.placesSearchLoading")}</span>
         </div>
       ) : (
+        // The widget sizes itself in percentages, so it needs a fixed height here.
+        // The key keeps React from reusing this node for the notice or the selected-city card.
         <div
+          key="google-search"
           ref={autocompleteContainerRef}
-          className="w-full min-h-[44px] rounded-[var(--radius-md)] [&_gmp-place-autocomplete-element]:w-full"
+          className="min-h-12 w-full [&_gmp-place-autocomplete]:h-12 [&_gmp-place-autocomplete]:w-full [&_gmp-place-autocomplete]:rounded-[var(--radius-md)] [&_gmp-place-autocomplete]:border-[var(--color-divider)] [&_gmp-place-autocomplete]:[color-scheme:light]"
         />
       )}
 
