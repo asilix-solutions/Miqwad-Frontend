@@ -2,11 +2,12 @@
  * @file TowTruckRouteMapDialog.tsx
  * @description «عرض العناوين على الخريطة»: pickup, destination and the driving route.
  * Google Maps (existing VITE_GOOGLE_MAPS_API_KEY loader) draws the real road route
- * with distance/time; if the key is missing or the Directions request fails, a
+ * with distance/time. The script loads on the first opening only, and one map per route
+ * is reused across openings (see lib/routeMapSession.ts). If the key is missing or the Directions request fails, a
  * Leaflet/OpenStreetMap fallback shows both points joined by a dashed line, and the
  * «فتح في خرائط Google» link always works without a key.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink, Flag, MapPin } from "lucide-react";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
@@ -28,6 +29,13 @@ import {
   straightLineKm,
   type MapPoint,
 } from "../lib/orderJourney";
+import {
+  createRouteMapSession,
+  routeKey,
+  type MapsCore,
+  type RouteMapSession,
+  type RouteSummary,
+} from "../lib/routeMapSession";
 
 const ORIGIN_COLOR = "#043168";
 const DESTINATION_COLOR = "#F45E2B";
@@ -36,52 +44,6 @@ interface Props {
   order: TowTruckOrder;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-interface RouteSummary {
-  distance: string;
-  duration: string;
-}
-
-// Minimal structural types for the parts of google.maps used here.
-interface DirectionsLeg {
-  distance?: { text: string };
-  duration?: { text: string };
-}
-interface DirectionsResult {
-  routes: { legs: DirectionsLeg[] }[];
-}
-interface RoutesNamespace {
-  DirectionsService: new () => {
-    route: (request: Record<string, unknown>) => Promise<DirectionsResult>;
-  };
-  DirectionsRenderer: new (options: Record<string, unknown>) => {
-    setDirections: (result: DirectionsResult) => void;
-    setMap: (map: unknown) => void;
-  };
-}
-interface MapsCore {
-  Map: new (
-    element: HTMLElement,
-    options: Record<string, unknown>,
-  ) => {
-    fitBounds: (
-      bounds: { north: number; south: number; east: number; west: number },
-      padding?: number,
-    ) => void;
-  };
-  Marker: new (options: Record<string, unknown>) => { setMap: (map: unknown) => void };
-  Polyline: new (options: Record<string, unknown>) => { setMap: (map: unknown) => void };
-  importLibrary?: (name: string) => Promise<unknown>;
-}
-
-function boundsOf(a: MapPoint, b: MapPoint) {
-  return {
-    north: Math.max(a.lat, b.lat),
-    south: Math.min(a.lat, b.lat),
-    east: Math.max(a.lng, b.lng),
-    west: Math.min(a.lng, b.lng),
-  };
 }
 
 const pinIcon = (color: string) =>
@@ -106,16 +68,21 @@ function LeafletFit({ origin, destination }: { origin: MapPoint; destination: Ma
   return null;
 }
 
+interface RouteOutcome {
+  key: string;
+  summary: RouteSummary | null;
+}
+
 function GoogleRouteMap({
   origin,
   destination,
-  onRoute,
-  onRouteFailed,
+  sessionRef,
+  onOutcome,
 }: {
   origin: MapPoint;
   destination: MapPoint;
-  onRoute: (summary: RouteSummary) => void;
-  onRouteFailed: () => void;
+  sessionRef: RefObject<RouteMapSession | null>;
+  onOutcome: (outcome: RouteOutcome) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -123,102 +90,57 @@ function GoogleRouteMap({
       | MapsCore
       | undefined;
     if (!container.current || !maps?.Map) return;
-    let cancelled = false;
-    const map = new maps.Map(container.current, {
-      center: origin,
-      zoom: 11,
-      streetViewControl: false,
-      mapTypeControl: false,
-      fullscreenControl: true,
-      clickableIcons: false,
-    });
-    map.fitBounds(boundsOf(origin, destination), 56);
-    const overlays: { setMap: (map: unknown) => void }[] = [
-      new maps.Marker({ position: origin, map, label: { text: "A", color: "#fff" } }),
-      new maps.Marker({ position: destination, map, label: { text: "B", color: "#fff" } }),
-    ];
-    const drawStraightLine = () => {
-      overlays.push(
-        new maps.Polyline({
-          path: [origin, destination],
-          map,
-          strokeOpacity: 0,
-          icons: [
-            {
-              icon: { path: "M 0,-1 0,1", strokeOpacity: 0.9, strokeColor: ORIGIN_COLOR, scale: 3 },
-              offset: "0",
-              repeat: "14px",
-            },
-          ],
-        }),
-      );
-    };
-    const loadRoutes = maps.importLibrary
-      ? maps.importLibrary("routes")
-      : Promise.reject(new Error("routes library unavailable"));
-    loadRoutes
-      .then(async (library) => {
-        const routes = library as RoutesNamespace;
-        const result = await new routes.DirectionsService().route({
-          origin,
-          destination,
-          travelMode: "DRIVING",
-        });
-        if (cancelled) return;
-        const renderer = new routes.DirectionsRenderer({
-          map,
-          suppressMarkers: true,
-          preserveViewport: false,
-          polylineOptions: { strokeColor: ORIGIN_COLOR, strokeWeight: 5, strokeOpacity: 0.85 },
-        });
-        renderer.setDirections(result);
-        overlays.push(renderer);
-        const leg = result.routes[0]?.legs[0];
-        if (leg?.distance?.text && leg.duration?.text)
-          onRoute({ distance: leg.distance.text, duration: leg.duration.text });
-      })
-      .catch(() => {
-        if (cancelled) return;
-        drawStraightLine();
-        onRouteFailed();
+    const key = routeKey(origin, destination);
+    if (sessionRef.current?.key !== key) {
+      sessionRef.current?.dispose();
+      sessionRef.current = createRouteMapSession({
+        maps,
+        origin,
+        destination,
+        routeColor: ORIGIN_COLOR,
+        onRoute: (summary) => onOutcome({ key, summary }),
+        onRouteFailed: () => onOutcome({ key, summary: null }),
       });
-    return () => {
-      cancelled = true;
-      overlays.forEach((overlay) => overlay.setMap(null));
-    };
-  }, [origin, destination, onRoute, onRouteFailed]);
+    }
+    const session = sessionRef.current;
+    session.attach(container.current);
+    return () => session.detach();
+  }, [origin, destination, sessionRef, onOutcome]);
   return <div ref={container} className="h-full w-full" />;
 }
 
 export function TowTruckRouteMapDialog({ order, open, onOpenChange }: Props) {
   const { t, i18n } = useTranslation();
-  const google = useGooglePlacesApi();
-  const [route, setRoute] = useState<RouteSummary | null>(null);
-  const [routeFailed, setRouteFailed] = useState(false);
+  const [outcome, setOutcome] = useState<RouteOutcome | null>(null);
+  const [hasOpened, setHasOpened] = useState(open);
+  if (open && !hasOpened) setHasOpened(true);
+  const sessionRef = useRef<RouteMapSession | null>(null);
 
   const origin = useMemo(() => mappablePoint(order.origin), [order.origin]);
   const destination = useMemo(() => mappablePoint(order.destination), [order.destination]);
   const both = origin && destination && !order.sameLocations ? { origin, destination } : null;
+  const google = useGooglePlacesApi({ enabled: hasOpened && both !== null });
   const useGoogle = google.isReady && both;
   const useFallback = both && !google.isReady && !google.isLoading;
 
-  const handleRoute = useMemo(() => (summary: RouteSummary) => setRoute(summary), []);
-  const handleRouteFailed = useMemo(() => () => setRouteFailed(true), []);
+  const current =
+    outcome && both && outcome.key === routeKey(both.origin, both.destination) ? outcome : null;
+  const route = current?.summary ?? null;
+  const routeFailed = current !== null && current.summary === null;
+
+  useEffect(
+    () => () => {
+      sessionRef.current?.dispose();
+      sessionRef.current = null;
+    },
+    [],
+  );
 
   const addressLine = (point: TowTruckOrder["origin"]) =>
     [point.title, point.description].filter(Boolean).join(" · ") || t("towTruck.wsAddressMissing");
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setRoute(null);
-          setRouteFailed(false);
-        }
-        onOpenChange(next);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
         dir={i18n.dir()}
@@ -267,8 +189,8 @@ export function TowTruckRouteMapDialog({ order, open, onOpenChange }: Props) {
             <GoogleRouteMap
               origin={both.origin}
               destination={both.destination}
-              onRoute={handleRoute}
-              onRouteFailed={handleRouteFailed}
+              sessionRef={sessionRef}
+              onOutcome={setOutcome}
             />
           ) : useFallback ? (
             <MapContainer

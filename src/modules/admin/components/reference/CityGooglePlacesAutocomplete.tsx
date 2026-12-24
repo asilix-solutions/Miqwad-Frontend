@@ -83,6 +83,15 @@ export function CityGooglePlacesAutocomplete({
   const activePlace =
     value && selectedPlace && selectedPlace.placeId === value ? selectedPlace : null;
 
+  const hasActivePlace = activePlace !== null;
+
+  // Latest props for the Google element's listeners, so a parent re-render (typing in any
+  // other form field) neither rebuilds the search box nor breaks its billing session.
+  const latestPropsRef = useRef({ value, onChange, onSelectPlace });
+  useEffect(() => {
+    latestPropsRef.current = { value, onChange, onSelectPlace };
+  });
+
   // Track component mounted lifecycle
   useEffect(() => {
     isMountedRef.current = true;
@@ -107,7 +116,7 @@ export function CityGooglePlacesAutocomplete({
 
   // Mount modern PlaceAutocompleteElement when Google Places is ready
   useEffect(() => {
-    if (!isReady || (value && activePlace)) {
+    if (!isReady || hasActivePlace) {
       return;
     }
 
@@ -245,24 +254,24 @@ export function CityGooglePlacesAutocomplete({
         };
 
         setSelectedPlace(selection);
-        onChange(placeId);
-        onSelectPlace?.(selection);
+        latestPropsRef.current.onChange(placeId);
+        latestPropsRef.current.onSelectPlace?.(selection);
       } catch (err) {
         if (fetchId === latestFetchIdRef.current && isMountedRef.current) {
           console.error("Error retrieving place details from Google Places:", err);
           // Clear any partial selection to prevent submitting stale or incomplete data
           setSelectedPlace(null);
-          onChange("");
+          latestPropsRef.current.onChange("");
         }
       }
     };
 
     // If user types in the autocomplete search box, any previous Place ID is invalidated
     const handleInput = () => {
-      if (value) {
+      if (latestPropsRef.current.value) {
         latestFetchIdRef.current++;
         setSelectedPlace(null);
-        onChange("");
+        latestPropsRef.current.onChange("");
       }
     };
 
@@ -281,7 +290,7 @@ export function CityGooglePlacesAutocomplete({
       }
       activeElementRef.current = null;
     };
-  }, [isReady, countryCode, value, activePlace, onChange, onSelectPlace]);
+  }, [isReady, countryCode, hasActivePlace]);
 
   // ── CASE 1: Google Places NOT configured OR loading / initialization error ──
   const hasError =

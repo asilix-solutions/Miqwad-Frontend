@@ -1463,3 +1463,18 @@ record, then (with owner approval, test dealer only) one PUT.
 - Unknown: effect of changing a service to type 2 on offers other providers already have.
 
 **Re-verification trigger:** first live move from «منتجات التجار».
+
+## 31. Cities and roads endpoints — 2026-12-24 (GET LIVE-PROBED without a token)
+
+- `/api/Cities` returns 404 and is absent from the live Swagger. Existing protected
+  routes (`/api/Roads`, `/api/Categories`) return 401 without a token, so 404 means the
+  route does not exist. Backend docs (roads §3) say why: `CitiesController.cs` holds a
+  copy of `CityCommandService` instead of a controller.
+- `/api/Roads/available` returns 404. The documented list for apps is
+  `GET /api/public/roads` (200, no token, paginated, with nested city objects).
+- City rows still exist: public roads return them with ids and Google place ids.
+- Frontend impact: Cities tab, city pickers in add-road and add-user, and the tow
+  corridor explorer (`getAvailableRoads`) fail until the backend restores the routes or
+  the frontend moves to the public list.
+
+**Re-verification trigger:** backend announces the cities controller fix.

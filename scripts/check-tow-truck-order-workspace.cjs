@@ -205,8 +205,8 @@ test("driver picker shows account status only, never invented availability", () 
 
 test("map dialog reuses the existing Google Maps loader and has a fallback", () => {
   const map = read(`${dir}components/TowTruckRouteMapDialog.tsx`);
-  assert.ok(map.includes("useGooglePlacesApi()"));
-  assert.ok(map.includes('importLibrary("routes")'));
+  assert.ok(map.includes("useGooglePlacesApi({ enabled: hasOpened"), "script waits for opening");
+  assert.ok(map.includes("createRouteMapSession("), "one reusable map per route");
   assert.ok(map.includes("<MapContainer"), "Leaflet fallback when Google is unavailable");
   assert.ok(map.includes('rel="noopener noreferrer"'));
   assert.ok(!map.includes("import.meta.env"), "key is read only by the shared config");
