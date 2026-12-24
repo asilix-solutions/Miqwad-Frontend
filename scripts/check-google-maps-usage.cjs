@@ -154,6 +154,19 @@ function fakeMaps() {
     assert.ok(read(`${dir}CityMapPicker.tsx`).includes("}, [isGoogleReady]);"));
   });
 
+  await test("the loader waits for Google's ready callback, not the script load event", () => {
+    const hook = read("src/modules/admin/hooks/useGooglePlacesApi.ts");
+    assert.ok(hook.includes("&loading=async&callback=${READY_CALLBACK}"));
+    assert.ok(!hook.includes('addEventListener("load"'), "load fires before google.maps is usable");
+    assert.ok(hook.includes("!maps?.Map || !maps.places?.PlaceAutocompleteElement"));
+  });
+
+  await test("the search box unmounts itself without wiping what React shows next", () => {
+    const search = read("src/modules/admin/components/reference/CityGooglePlacesAutocomplete.tsx");
+    assert.ok(search.includes('key="google-search"') && search.includes("element?.remove();"));
+    assert.ok(search.includes("[&_gmp-place-autocomplete]:h-12"), "widget needs a fixed height");
+  });
+
   console.log(`\n${passed} checks passed`);
 })().catch((error) => {
   console.error(error);

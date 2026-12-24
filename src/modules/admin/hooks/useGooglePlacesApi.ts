@@ -22,6 +22,52 @@ import type {
 
 const SCRIPT_ID = "google-maps-platform-script";
 
+const READY_CALLBACK = "__maqwadGoogleMapsReady";
+
+// One script load shared by every hook instance; cleared on failure so a later mount can retry.
+let scriptPromise: Promise<void> | null = null;
+
+/**
+ * With `loading=async` the script's own `load` event fires before `google.maps` is usable.
+ * Google signals readiness only through the `callback` parameter.
+ */
+function loadGoogleMapsScript(apiKey: string): Promise<void> {
+  scriptPromise ??= new Promise<void>((resolve, reject) => {
+    const callbacks = window as unknown as Record<string, (() => void) | undefined>;
+    callbacks[READY_CALLBACK] = () => {
+      delete callbacks[READY_CALLBACK];
+      resolve();
+    };
+    const script = document.createElement("script");
+    script.id = SCRIPT_ID;
+    script.async = true;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places,maps,marker&v=weekly&language=ar&loading=async&callback=${READY_CALLBACK}`;
+    script.addEventListener("error", () => {
+      script.remove();
+      delete callbacks[READY_CALLBACK];
+      scriptPromise = null;
+      reject(new Error("Failed to load Google Maps script from Google Cloud Platform"));
+    });
+    document.head.appendChild(script);
+  });
+  return scriptPromise;
+}
+
+async function importGoogleMapsLibraries(): Promise<void> {
+  const maps = (window as unknown as GoogleMapsWindow).google?.maps;
+  if (maps?.importLibrary) {
+    await Promise.all([
+      maps.importLibrary("places"),
+      maps.importLibrary("maps"),
+      maps.importLibrary("marker").catch(() => null),
+    ]);
+  }
+  // Never report "ready" for a half-loaded API: screens would render an empty map.
+  if (!maps?.Map || !maps.places?.PlaceAutocompleteElement) {
+    throw new Error("Google Maps libraries are unavailable after loading");
+  }
+}
+
 // Tracks whether Google Maps authorization failed during this session across component re-mounts.
 let sessionAuthFailure = false;
 
@@ -41,7 +87,7 @@ export function useGooglePlacesApi({
     if (sessionAuthFailure) return "error";
     if (typeof window === "undefined") return "loading";
     const win = window as unknown as GoogleMapsWindow;
-    return win.google?.maps?.places?.PlaceAutocompleteElement || win.google?.maps?.places
+    return win.google?.maps?.Map && win.google.maps.places?.PlaceAutocompleteElement
       ? "ready"
       : "loading";
   });
@@ -101,139 +147,44 @@ export function useGooglePlacesApi({
     };
     win.gm_authFailure = handleAuthFailure;
 
-    // Check if already initialized and ready
-    if (win.google?.maps?.places?.PlaceAutocompleteElement) {
-      Promise.resolve().then(() => {
-        setScriptStatus("ready");
-        setErrorType(null);
-        setErrorMessage(null);
-      });
-      return () => {
-        if (win.gm_authFailure === handleAuthFailure) {
-          win.gm_authFailure = prevGmAuthFailure;
-        }
-      };
-    }
+    let cancelled = false;
 
-    // If Google Maps is loaded and supports importLibrary, import required libraries
-    if (win.google?.maps?.importLibrary) {
-      Promise.all([
-        win.google.maps.importLibrary("places"),
-        win.google.maps.importLibrary("maps"),
-        win.google.maps.importLibrary("marker").catch(() => null),
-      ])
-        .then(() => {
-          setScriptStatus("ready");
-          setErrorType(null);
-          setErrorMessage(null);
-        })
-        .catch((err) => {
-          setScriptStatus("error");
-          setErrorType("library_error");
-          setErrorMessage(
-            err instanceof Error ? err.message : "Failed to import Google Maps libraries",
-          );
-          if (import.meta.env.DEV) {
-            console.warn("[GooglePlaces] Failed to import Google Maps libraries:", err);
-          }
-        });
-      return () => {
-        if (win.gm_authFailure === handleAuthFailure) {
-          win.gm_authFailure = prevGmAuthFailure;
-        }
-      };
-    }
-
-    let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
-
-    const handleLoad = async () => {
-      if (script) {
-        script.dataset.loaded = "true";
-      }
-      const gWin = window as unknown as GoogleMapsWindow;
-      try {
-        if (gWin.google?.maps?.importLibrary) {
-          await Promise.all([
-            gWin.google.maps.importLibrary("places"),
-            gWin.google.maps.importLibrary("maps"),
-            gWin.google.maps.importLibrary("marker").catch(() => null),
-          ]);
-        }
-
-        setScriptStatus("ready");
-        setErrorType(null);
-        setErrorMessage(null);
-      } catch (err) {
-        setScriptStatus("error");
-        setErrorType("library_error");
-        setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : "Google Maps Places library initialization failed",
-        );
-        if (import.meta.env.DEV) {
-          console.warn("[GooglePlaces] Library initialization error:", err);
-        }
-      }
-    };
-
-    const handleError = () => {
-      if (script) {
-        script.dataset.failed = "true";
-      }
+    const fail = (type: GooglePlacesErrorType, err: unknown, fallbackMessage: string) => {
+      if (cancelled || sessionAuthFailure) return;
       setScriptStatus("error");
-      setErrorType("script_load_error");
-      setErrorMessage("Failed to load Google Maps script from Google Cloud Platform");
+      setErrorType(type);
+      setErrorMessage(err instanceof Error ? err.message : fallbackMessage);
       if (import.meta.env.DEV) {
-        console.warn("[GooglePlaces] Failed to load Google Maps script (network or DNS error).");
+        console.warn(`[GooglePlaces] ${fallbackMessage}:`, err);
       }
     };
 
-    if (script) {
-      if (script.dataset.failed === "true") {
-        Promise.resolve().then(handleError);
-        return () => {
-          if (win.gm_authFailure === handleAuthFailure) {
-            win.gm_authFailure = prevGmAuthFailure;
-          }
-        };
+    const load = async () => {
+      try {
+        // google.maps exists half-built while loading, so a started load is always awaited.
+        if (scriptPromise || !win.google?.maps) await loadGoogleMapsScript(apiKey);
+      } catch (err) {
+        fail("script_load_error", err, "Failed to load Google Maps script");
+        return;
       }
-      if (script.dataset.loaded === "true" || win.google?.maps) {
-        Promise.resolve().then(handleLoad);
-        return () => {
-          if (win.gm_authFailure === handleAuthFailure) {
-            win.gm_authFailure = prevGmAuthFailure;
-          }
-        };
+      try {
+        await importGoogleMapsLibraries();
+      } catch (err) {
+        fail("library_error", err, "Google Maps library initialization failed");
+        return;
       }
-      script.addEventListener("load", handleLoad);
-      script.addEventListener("error", handleError);
-      return () => {
-        if (win.gm_authFailure === handleAuthFailure) {
-          win.gm_authFailure = prevGmAuthFailure;
-        }
-        script?.removeEventListener("load", handleLoad);
-        script?.removeEventListener("error", handleError);
-      };
-    }
-
-    script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.type = "text/javascript";
-    script.async = true;
-    script.defer = true;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places,maps,marker&v=weekly&language=ar&loading=async`;
-
-    script.addEventListener("load", handleLoad);
-    script.addEventListener("error", handleError);
-    document.head.appendChild(script);
+      if (cancelled || sessionAuthFailure) return;
+      setScriptStatus("ready");
+      setErrorType(null);
+      setErrorMessage(null);
+    };
+    void load();
 
     return () => {
+      cancelled = true;
       if (win.gm_authFailure === handleAuthFailure) {
         win.gm_authFailure = prevGmAuthFailure;
       }
-      script?.removeEventListener("load", handleLoad);
-      script?.removeEventListener("error", handleError);
     };
   }, [apiKey, enabled]);
 
@@ -251,4 +202,3 @@ export function useGooglePlacesApi({
     errorType: effectiveErrorType,
   };
 }
-
