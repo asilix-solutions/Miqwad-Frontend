@@ -106,6 +106,7 @@ export interface GoogleMapsMapInstance {
 export interface GoogleMapsMarkerInstance {
   setPosition: (latLng: { lat: number; lng: number } | GoogleMapsLatLng) => void;
   setMap: (map: GoogleMapsMapInstance | null) => void;
+  setDraggable?: (draggable: boolean) => void;
   getPosition?: () => GoogleMapsLatLng | { lat: () => number; lng: () => number } | null;
   addListener: (
     eventName: string,

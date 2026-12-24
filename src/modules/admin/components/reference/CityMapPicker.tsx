@@ -107,6 +107,13 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
     longitude >= -180 &&
     longitude <= 180;
 
+  // Read by the Google listeners, so toggling `disabled` while saving updates the
+  // existing map instead of creating (and paying for) a new one.
+  const latestPropsRef = useRef({ disabled, onChange });
+  useEffect(() => {
+    latestPropsRef.current = { disabled, onChange };
+  });
+
   // Initialize and manage Google Map when Google Maps API is ready
   useEffect(() => {
     if (!isGoogleReady || !googleMapContainerRef.current) {
@@ -153,12 +160,12 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       googleAdvancedMarkerRef.current = advancedMarker;
 
       const handleAdvancedDragEnd = () => {
-        if (disabled) return;
+        if (latestPropsRef.current.disabled) return;
         const pos = googleAdvancedMarkerRef.current?.position;
         if (pos) {
           const lat = Number((typeof pos.lat === "function" ? pos.lat() : pos.lat).toFixed(6));
           const lng = Number((typeof pos.lng === "function" ? pos.lng() : pos.lng).toFixed(6));
-          onChange(lat, lng);
+          latestPropsRef.current.onChange(lat, lng);
         }
       };
 
@@ -167,7 +174,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       }
 
       const clickListener = map.addListener("click", (e: GoogleMapsMapMouseEvent) => {
-        if (disabled) return;
+        if (latestPropsRef.current.disabled) return;
         const lat = Number(e.latLng.lat().toFixed(6));
         const lng = Number(e.latLng.lng().toFixed(6));
         if (!googleAdvancedMarkerRef.current) {
@@ -183,7 +190,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
           googleAdvancedMarkerRef.current.map = map;
           googleAdvancedMarkerRef.current.position = { lat, lng };
         }
-        onChange(lat, lng);
+        latestPropsRef.current.onChange(lat, lng);
       });
 
       return () => {
@@ -209,12 +216,12 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       googleMarkerInstanceRef.current = marker;
 
       const dragListener = () => {
-        if (disabled) return;
+        if (latestPropsRef.current.disabled) return;
         const pos = googleMarkerInstanceRef.current?.getPosition?.();
         if (pos) {
           const lat = Number(pos.lat().toFixed(6));
           const lng = Number(pos.lng().toFixed(6));
-          onChange(lat, lng);
+          latestPropsRef.current.onChange(lat, lng);
         }
       };
 
@@ -223,7 +230,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       }
 
       const clickListener = map.addListener("click", (e: GoogleMapsMapMouseEvent) => {
-        if (disabled) return;
+        if (latestPropsRef.current.disabled) return;
         const lat = Number(e.latLng.lat().toFixed(6));
         const lng = Number(e.latLng.lng().toFixed(6));
         if (!googleMarkerInstanceRef.current) {
@@ -238,7 +245,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
           googleMarkerInstanceRef.current.setMap(map);
           googleMarkerInstanceRef.current.setPosition({ lat, lng });
         }
-        onChange(lat, lng);
+        latestPropsRef.current.onChange(lat, lng);
       });
 
       return () => {
@@ -254,7 +261,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
     return () => {
       googleMapInstanceRef.current = null;
     };
-  }, [isGoogleReady, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isGoogleReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Synchronize Google Map and marker when latitude/longitude change externally
   useEffect(() => {
@@ -287,12 +294,12 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
           title: "City Center",
         });
         const handleAdvancedDragEnd = () => {
-          if (disabled) return;
+          if (latestPropsRef.current.disabled) return;
           const pos = advancedMarker.position;
           if (pos) {
             const lat = Number((typeof pos.lat === "function" ? pos.lat() : pos.lat).toFixed(6));
             const lng = Number((typeof pos.lng === "function" ? pos.lng() : pos.lng).toFixed(6));
-            onChange(lat, lng);
+            latestPropsRef.current.onChange(lat, lng);
           }
         };
         advancedMarker.addEventListener("gmp-dragend", handleAdvancedDragEnd);
@@ -300,6 +307,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       } else {
         googleAdvancedMarkerRef.current.map = map;
         googleAdvancedMarkerRef.current.position = newPos;
+        googleAdvancedMarkerRef.current.gmpDraggable = !disabled;
       }
     } else if (gWin.google?.maps?.Marker) {
       if (!googleMarkerInstanceRef.current) {
@@ -309,12 +317,12 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
           draggable: !disabled,
         });
         const handleDragEnd = () => {
-          if (disabled) return;
+          if (latestPropsRef.current.disabled) return;
           const pos = marker.getPosition?.();
           if (pos) {
             const lat = Number(pos.lat().toFixed(6));
             const lng = Number(pos.lng().toFixed(6));
-            onChange(lat, lng);
+            latestPropsRef.current.onChange(lat, lng);
           }
         };
         marker.addListener("dragend", handleDragEnd);
@@ -322,6 +330,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
       } else {
         googleMarkerInstanceRef.current.setMap(map);
         googleMarkerInstanceRef.current.setPosition(newPos);
+        googleMarkerInstanceRef.current.setDraggable?.(!disabled);
       }
     }
 
@@ -339,7 +348,7 @@ export function CityMapPicker({ latitude, longitude, onChange, disabled }: Props
         map.setZoom(11);
       }
     }
-  }, [isGoogleReady, latitude, longitude, hasValidCoordinates, disabled, onChange]);
+  }, [isGoogleReady, latitude, longitude, hasValidCoordinates, disabled]);
 
   // Leaflet fallback center
   const leafletInitialCenter = useMemo<[number, number]>(() => {

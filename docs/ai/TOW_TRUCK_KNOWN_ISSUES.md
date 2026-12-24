@@ -364,6 +364,17 @@ reference, 2026-12-22) + live Swagger. Owner approved via coordinator.
   Screens checked in a local browser with stubbed API responses (ar/en, mobile);
   not verified against the live API.
 
+### T-19 Route map: one Google map per order (2026-12-24)
+
+- Every opening of the map dialog created a new Google map and a new Directions request,
+  both billable. `lib/routeMapSession.ts` keeps one map per origin/destination while the
+  order page is open; a failed route is retried on the next opening, on the same map.
+- The Google script loads on the first opening, not with the order page.
+- `check-tow-truck-order-workspace.cjs`: the two loader assertions now expect the
+  `enabled` flag and the session; behaviour is covered by `check-google-maps-usage.cjs`.
+- Open: the corridor explorer calls `/api/Roads/available`, which the backend no longer
+  has (404). See BACKEND_VERIFIED_FACTS §31.
+
 ## 4. Before you touch the tow module
 
 1. `git fetch` and work from latest `origin/main`; read §3 above.

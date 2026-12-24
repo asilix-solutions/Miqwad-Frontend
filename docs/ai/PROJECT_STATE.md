@@ -3,6 +3,21 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Google Maps: request only what is shown, 2026-12-24
+
+- Google bills each `new Map`, each Directions request and Places usage. Tow order page:
+  the script now loads on the first map opening (was: every order page), and one map +
+  route per order is reused across openings (`tow-truck/lib/routeMapSession.ts`).
+- Add-city dialog: typing in other fields no longer rebuilds the Google search box (it
+  also lost the typed text), and saving no longer creates new maps.
+- Checks: `check-google-maps-usage.cjs` (5); before/after counts in a local browser with
+  a fake Google script (3 openings: 3 maps + 3 routes → 1 + 1). Not run against real Google.
+- Open: Google rejects the current key on `miqwad-frontend.onrender.com`
+  (`RefererNotAllowedMapError`, tested 2026-12-24), so the live site uses the
+  OpenStreetMap fallback. The key is committed in a public repo; owner to replace it.
+- Open (backend): no `/api/Cities` and no `/api/Roads/available`, see
+  BACKEND_VERIFIED_FACTS §31.
+
 ## Current work — Product save: real failure reasons, no false "saved", 2026-12-22
 
 - Dealer product and scrap part forms show the backend's own reason inside the

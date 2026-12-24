@@ -3,6 +3,7 @@
  * @description Hook for dynamically and safely loading modern Google Maps & Places Platform API scripts.
  * Features:
  * - Zero network requests if API key is not configured in VITE_GOOGLE_MAPS_API_KEY.
+ * - Optional `enabled` flag so a screen loads the script only when its map is needed.
  * - Idempotent script injection with deduplication.
  * - Loads 'places', 'maps', and 'marker' libraries under weekly version.
  * - Supports modern dynamic importLibrary (places, maps).
@@ -24,7 +25,14 @@ const SCRIPT_ID = "google-maps-platform-script";
 // Tracks whether Google Maps authorization failed during this session across component re-mounts.
 let sessionAuthFailure = false;
 
-export function useGooglePlacesApi(): UseGooglePlacesApiReturn {
+interface UseGooglePlacesApiOptions {
+  /** Nothing is loaded while false; status stays "loading" until it turns true. */
+  enabled?: boolean;
+}
+
+export function useGooglePlacesApi({
+  enabled = true,
+}: UseGooglePlacesApiOptions = {}): UseGooglePlacesApiReturn {
   const apiKey = getGoogleMapsApiKey();
   const isConfigured = Boolean(apiKey);
 
@@ -50,11 +58,17 @@ export function useGooglePlacesApi(): UseGooglePlacesApiReturn {
   });
 
   useEffect(() => {
-    if (!apiKey) {
+    if (!apiKey || !enabled) {
       return;
     }
 
     if (sessionAuthFailure) {
+      // May have failed elsewhere after this instance mounted disabled.
+      Promise.resolve().then(() => {
+        setScriptStatus("error");
+        setErrorType("auth_error");
+        setErrorMessage("Google Maps Platform authentication failure");
+      });
       return;
     }
 
@@ -221,7 +235,7 @@ export function useGooglePlacesApi(): UseGooglePlacesApiReturn {
       script?.removeEventListener("load", handleLoad);
       script?.removeEventListener("error", handleError);
     };
-  }, [apiKey]);
+  }, [apiKey, enabled]);
 
   const status: PlacesLoaderStatus = !isConfigured ? "unconfigured" : scriptStatus;
   const effectiveErrorType: GooglePlacesErrorType | null = !isConfigured
