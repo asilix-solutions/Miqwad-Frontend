@@ -39,7 +39,7 @@ function fakeMaps() {
     DirectionsService: class {
       async route() {
         calls.directions++;
-        if (control.fail) throw new Error("denied");
+        if (control.fail) throw Object.assign(new Error("denied"), { code: control.fail });
         return {
           routes: [{ legs: [{ distance: { text: "5 km" }, duration: { text: "9 min" } }] }],
         };
@@ -108,7 +108,7 @@ function fakeMaps() {
 
   await test("a failed route is retried on reopening, on the same map", async () => {
     const fake = fakeMaps();
-    fake.control.fail = true;
+    fake.control.fail = "UNKNOWN_ERROR";
     const { session, outcomes } = start(fake);
     session.attach(container);
     await settle();
@@ -119,6 +119,19 @@ function fakeMaps() {
     assert.deepEqual([fake.calls.map, fake.calls.directions, fake.calls.line], [1, 2, 1]);
     assert.equal(fake.calls.removed, 1, "straight line removed once the road route is drawn");
     assert.deepEqual(outcomes, ["failed", "5 km"]);
+  });
+
+  await test("no road between the points is final: reopening does not ask again", async () => {
+    const fake = fakeMaps();
+    fake.control.fail = "ZERO_RESULTS";
+    const { session, outcomes } = start(fake);
+    session.attach(container);
+    await settle();
+    session.detach();
+    session.attach(container);
+    await settle();
+    assert.equal(fake.calls.directions, 1);
+    assert.deepEqual(outcomes, ["failed"]);
   });
 
   await test("a disposed session reports nothing", async () => {

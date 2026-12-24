@@ -10,7 +10,7 @@
   route per order is reused across openings (`tow-truck/lib/routeMapSession.ts`).
 - Add-city dialog: typing in other fields no longer rebuilds the Google search box (it
   also lost the typed text), and saving no longer creates new maps.
-- Checks: `check-google-maps-usage.cjs` (5); before/after counts in a local browser with
+- Checks: `check-google-maps-usage.cjs` (6); before/after counts in a local browser with
   a fake Google script (3 openings: 3 maps + 3 routes → 1 + 1). Not run against real Google.
 - Open: Google rejects the current key on `miqwad-frontend.onrender.com`
   (`RefererNotAllowedMapError`, tested 2026-12-24), so the live site uses the

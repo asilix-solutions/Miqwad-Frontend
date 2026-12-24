@@ -70,6 +70,13 @@ const boundsOf = (a: MapPoint, b: MapPoint) => ({
   west: Math.min(a.lng, b.lng),
 });
 
+// Google's final answer that no road joins the two points; asking again cannot help.
+const hasNoRoute = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  (error.code === "ZERO_RESULTS" || error.code === "NOT_FOUND");
+
 export function createRouteMapSession({
   maps,
   origin,
@@ -85,7 +92,7 @@ export function createRouteMapSession({
   const overlays: { setMap: (map: unknown) => void }[] = [];
   let map: InstanceType<MapsCore["Map"]> | null = null;
   let straightLine: { setMap: (map: unknown) => void } | null = null;
-  let routeState: "idle" | "loading" | "ready" | "failed" = "idle";
+  let routeState: "idle" | "loading" | "ready" | "failed" | "none" = "idle";
   let disposed = false;
 
   const createMap = () => {
@@ -146,9 +153,9 @@ export function createRouteMapSession({
       const leg = result.routes[0]?.legs[0];
       if (leg?.distance?.text && leg.duration?.text)
         onRoute({ distance: leg.distance.text, duration: leg.duration.text });
-    } catch {
+    } catch (error) {
       if (disposed) return;
-      routeState = "failed";
+      routeState = hasNoRoute(error) ? "none" : "failed";
       drawStraightLine();
       onRouteFailed();
     }
@@ -159,7 +166,7 @@ export function createRouteMapSession({
     attach: (container) => {
       container.appendChild(element);
       map ??= createMap();
-      // A failed route is asked for again on the next opening; a drawn or pending one never is.
+      // A failed route is asked for again on the next opening; a drawn, pending or impossible one never is.
       if (routeState === "idle" || routeState === "failed") void requestRoute();
     },
     detach: () => element.remove(),
