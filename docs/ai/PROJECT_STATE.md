@@ -18,6 +18,21 @@
   so a city cannot be saved without the Google search. Authorized state: fake script only.
 - `/api/Cities` is back (GET, POST, GET/PUT/DELETE by id in live Swagger, 13:00 UTC).
 
+## Current work — Admin dashboard wired to the live sections, 2026-12-27
+
+- `/admin/dashboard` had kept its mock-only figures hidden while the sections went live.
+  Now: users / customers / providers (`GET /Dashboard/admin`), this month's net profit and
+  a 6-month trend (`/Incomes`, one request per month: the API has no series), "needs
+  follow-up" counts (waiting parts and tow orders, unpaid dealer sales, stock), latest
+  orders, and quick access to every live section. Every widget links to its section.
+- Quick access and the sidebar share `admin/config/adminNavigation.ts`; "coming soon"
+  sections are left out. `/admin/orders?type=<OrderType>` opens the list filtered.
+- A figure the server did not confirm (ignored filter or period) shows an error, not a number.
+- The mock `/admin/dashboard/stats` handler is removed. No API for: pending approvals,
+  user growth, month-over-month change.
+- Checks: `check-admin-dashboard.cjs` (7); Playwright with mocked responses (ar, en,
+  mobile, failures). Not run on live data: needs an admin login.
+
 ## Current work — Google Maps: request only what is shown, 2026-12-24
 
 - Google bills each `new Map`, each Directions request and Places usage. Tow order page:

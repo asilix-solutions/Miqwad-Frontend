@@ -54,30 +54,13 @@ export interface AdminUserRow {
 
 export type AdminUserDetail = AdminUserRow;
 
-export interface MonthlyPoint { month: string; value: number; }
-export interface StatusCount  { status: string; count: number; }
-
+/** `GET /Dashboard/admin`. "Providers" = dealers, workshops, salvage specialists and tow drivers. */
 export interface DashboardStats {
   totalUsers: number;
-  activeProviders: number;
-  pendingVerifications: number;
-
-  monthlyRevenue: number;
-
-  // Trend deltas vs previous month (percentage, can be negative)
-  trends?: {
-    totalUsers: number;
-    activeProviders: number;
-    pendingVerifications: number;
-
-    monthlyRevenue: number;
-  };
-
-  // Time series — last 12 months, oldest first
-  revenueSeries?: MonthlyPoint[];
-  usersSeries?: MonthlyPoint[];
-
-  // Distributions for pie/bar charts
-  providerStatusBreakdown?: StatusCount[];
-
+  activeUsers: number;
+  inactiveUsers: number;
+  totalCustomers: number;
+  inactiveCustomers: number;
+  totalProviders: number;
+  inactiveProviders: number;
 }

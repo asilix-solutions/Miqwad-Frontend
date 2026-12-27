@@ -1,0 +1,110 @@
+/**
+ * @file check-admin-dashboard.cjs
+ * @description Offline checks for the admin dashboard's data: figures from
+ * `GET /Dashboard/admin`, waiting-order counts, the monthly revenue periods and
+ * the quick-access list. Transpiles the real TS modules, no network.
+ */
+process.env.TZ = "Asia/Riyadh";
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+
+const root = path.resolve(__dirname, "..");
+const cache = new Map();
+
+function load(file) {
+  file = path.resolve(root, file);
+  if (cache.has(file)) return cache.get(file).exports;
+  const module = { exports: {} };
+  cache.set(file, module);
+  const source = fs
+    .readFileSync(file, "utf8")
+    .replaceAll("import.meta.env", "({ DEV: false, PROD: true })");
+  const code = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const local = (name) => {
+    if (name === "@shared/lib/axios") return { apiClient: {} };
+    if (name === "@shared/config/mockMode") return { mockModeEnabled: false };
+    for (const alias of ["modules", "shared"]) {
+      if (name.startsWith(`@${alias}/`))
+        return load(`src/${alias}/${name.slice(alias.length + 2)}.ts`);
+    }
+    if (name.startsWith(".")) return load(`${path.resolve(path.dirname(file), name)}.ts`);
+    return require(name);
+  };
+  new Function("require", "module", "exports", code)(local, module, module.exports);
+  return module.exports;
+}
+
+let passed = 0;
+function test(name, run) {
+  run();
+  passed += 1;
+  console.log(`PASS ${name}`);
+}
+
+const { adaptDashboardStats } = load("src/modules/admin/api/dashboard.adapter.ts");
+const { countMatchingOrders } = load("src/modules/admin/lib/dashboardCounts.ts");
+const view = load("src/modules/revenues/lib/revenuesView.ts");
+const { ADMIN_NAV_ITEMS } = load("src/modules/admin/config/adminNavigation.ts");
+const features = load("src/modules/admin/config/featureCapabilities.ts");
+
+const stats = {
+  totalUsers: 10,
+  activeUsers: 8,
+  inactiveUsers: 2,
+  totalCustomers: 6,
+  inactiveCustomers: 1,
+  totalProviders: 3,
+  inactiveProviders: 1,
+};
+const envelope = (data) => ({ success: true, message: "", data, errors: null });
+
+test("dashboard figures are read from the envelope", () =>
+  assert.deepEqual(adaptDashboardStats(envelope(stats)), stats));
+
+test("a missing figure is an error, not a zero", () => {
+  const { totalProviders: _omitted, ...partial } = stats;
+  assert.throws(() => adaptDashboardStats(envelope(partial)));
+});
+
+const page = (items, total, serverPaginated = true) => ({ items, total, serverPaginated });
+
+test("waiting orders use the server total", () => {
+  assert.equal(countMatchingOrders(page([{ orderType: 3, status: 1 }], 42), 3, 1), 42);
+  assert.equal(countMatchingOrders(page([], 0), 3, 1), 0);
+});
+
+test("an ignored order filter is an error, not a count", () => {
+  assert.throws(() => countMatchingOrders(page([{ orderType: 1, status: 1 }], 42), 3, 1));
+  assert.throws(() => countMatchingOrders(page([{ orderType: 3, status: 4 }], 42), 3, 1));
+  assert.throws(() => countMatchingOrders(page([{ orderType: 3, status: 1 }], 1, false), 3, 1));
+});
+
+test("revenue months are whole, cross the year, and end today", () =>
+  assert.deepEqual(view.recentMonths(3, new Date(2027, 1, 10, 9)), [
+    { month: "2026-12", from: "2026-12-01", to: "2026-12-31" },
+    { month: "2027-01", from: "2027-01-01", to: "2027-01-31" },
+    { month: "2027-02", from: "2027-02-01", to: "2027-02-10" },
+  ]));
+
+test("the 31st does not skip a short month", () =>
+  assert.deepEqual(
+    view.recentMonths(3, new Date(2026, 2, 31)).map((entry) => entry.month),
+    ["2026-01", "2026-02", "2026-03"],
+  ));
+
+test("dashboard figures are live and coming-soon sections stay out of quick access", () => {
+  assert.equal(features.isAdminFeatureAvailable("dashboardMetrics"), true);
+  const open = ADMIN_NAV_ITEMS.filter((item) =>
+    features.isAdminFeatureAvailable(features.getAdminRoute(item.path).feature),
+  ).map((item) => item.key);
+  for (const key of ["users", "orders", "invoices", "transactions", "inventory", "revenues"])
+    assert.ok(open.includes(key), key);
+  for (const key of ["providers", "notifications", "complaints", "settings"])
+    assert.ok(!open.includes(key), key);
+});
+
+console.log(`${passed} admin dashboard checks passed.`);

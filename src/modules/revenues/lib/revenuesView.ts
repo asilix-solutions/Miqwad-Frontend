@@ -88,6 +88,21 @@ export function periodRange(period: Exclude<RevenuePeriod, "custom">, now = new 
   }
 }
 
+/** The last `count` calendar months, oldest first; the current one ends today. */
+export function recentMonths(
+  count: number,
+  now = new Date(),
+): { month: string; from: string; to: string }[] {
+  return Array.from({ length: count }, (_, index) => {
+    const back = count - 1 - index;
+    const from = toApiDate(new Date(now.getFullYear(), now.getMonth() - back, 1));
+    const to = toApiDate(
+      back === 0 ? now : new Date(now.getFullYear(), now.getMonth() - back + 1, 0),
+    );
+    return { month: from.slice(0, 7), from, to };
+  });
+}
+
 /** The period to highlight: the clicked one while it still fits the dates, else the first match. */
 export function activePeriod(
   range: DayRange,

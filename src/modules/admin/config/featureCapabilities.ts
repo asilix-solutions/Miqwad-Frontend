@@ -6,7 +6,7 @@ export type FeatureStatus = "LIVE" | "PARTIAL" | "MOCK_ONLY" | "STATIC" | "UNKNO
 
 export const adminFeatureCapabilities = {
   dashboard: "PARTIAL",
-  dashboardMetrics: "MOCK_ONLY",
+  dashboardMetrics: "LIVE",
   dashboardActivity: "LIVE",
   quickActions: "STATIC",
   providers: "MOCK_ONLY",

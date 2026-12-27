@@ -44,7 +44,7 @@ export const adminKeys = {
 export function useDashboardStatsQuery() {
   return useQuery({
     queryKey: adminKeys.dashboardStats(),
-    queryFn: () => adminApi.getDashboardStats(),
+    queryFn: ({ signal }) => adminApi.getDashboardStats(signal),
   });
 }
 
