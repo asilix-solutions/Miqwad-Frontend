@@ -3,6 +3,14 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Switch thumb outside its track in RTL, 2026-12-27
+
+- Shared `Switch` moved its thumb with a physical `translate-x`, so in Arabic an "on"
+  switch pushed it 13px (9px for `sm`) past the track (seen in the tow cancellation fees
+  dialog). It now uses a logical margin: "on" is the inline end in both directions.
+  Switches with an explicit `dir="ltr"` keep their current look.
+- Measured in a local browser with a mocked API (ar/en, desktop/mobile, both sizes).
+
 ## Current work — Google Maps loader race, add-city dialog, 2026-12-24
 
 - Symptom: "search box failed" notice + empty map in add-city, and an empty tow route map.
