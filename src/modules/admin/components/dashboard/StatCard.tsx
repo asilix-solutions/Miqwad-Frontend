@@ -1,95 +1,80 @@
-import { type LucideIcon, TrendingUp, TrendingDown } from "lucide-react";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTranslation } from "react-i18next";
+import { WidgetError } from "./DashboardWidget";
 
-type StatCardTone = "brand" | "success" | "warning" | "danger" | "neutral";
+type StatCardTone = "brand" | "success" | "info" | "neutral";
 
 export interface StatCardProps {
   title: string;
-  value: string | number;
+  value: ReactNode;
+  /** Short line under the value. */
+  hint?: string;
   icon: LucideIcon;
   tone?: StatCardTone;
   isLoading?: boolean;
-  trend?: number;
-  invertTrendColor?: boolean;
+  isError?: boolean;
+  onRetry: () => void;
+  /** The section this figure comes from. */
+  to: string;
 }
 
-const toneMap: Record<StatCardTone, { bgStyle: string; color: string }> = {
-  brand: { bgStyle: "color-mix(in srgb, var(--color-brand-orange) 12%, transparent)", color: "var(--color-brand-orange)" },
-  success: { bgStyle: "color-mix(in srgb, var(--color-success-500) 12%, transparent)", color: "var(--color-success-500)" },
-  warning: { bgStyle: "color-mix(in srgb, var(--color-warning-500) 12%, transparent)", color: "var(--color-warning-500)" },
-  danger: { bgStyle: "color-mix(in srgb, var(--color-danger-500) 12%, transparent)", color: "var(--color-danger-500)" },
-  neutral: { bgStyle: "var(--color-surface-2)", color: "var(--color-ink-secondary)" },
+const TONE_COLOR: Record<StatCardTone, string> = {
+  brand: "var(--color-brand-orange)",
+  success: "var(--color-success-500)",
+  info: "var(--color-brand-blue)",
+  neutral: "var(--color-ink-secondary)",
 };
 
 export function StatCard({
   title,
   value,
+  hint,
   icon: Icon,
   tone = "neutral",
   isLoading = false,
-  trend,
-  invertTrendColor = false,
+  isError = false,
+  onRetry,
+  to,
 }: StatCardProps) {
-  const { bgStyle, color } = toneMap[tone];
-  const { i18n } = useTranslation();
-  const nf = new Intl.NumberFormat(i18n.language === "ar" ? "ar-SA" : "en-US");
+  const color = TONE_COLOR[tone];
 
   return (
-    <Card className="relative flex flex-row items-start justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-1)] transition-shadow duration-200 hover:shadow-[var(--shadow-2)]">
-      {/* Accent Detail */}
+    <Card className="relative flex flex-row items-start justify-between gap-3 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-1)] transition-shadow duration-200 focus-within:ring-2 focus-within:ring-[var(--color-brand-blue)]/40 hover:shadow-[var(--shadow-2)]">
       <div
+        aria-hidden
         className="absolute inset-y-0 start-0 w-[3px] opacity-60"
         style={{ backgroundColor: color }}
       />
 
-      <div className="flex flex-col text-start">
-        <span className="mb-2 text-[13px] font-medium text-[var(--color-muted)]">
+      <div className="flex min-w-0 flex-col text-start">
+        {/* The link covers the card; retry sits above it. */}
+        <Link
+          to={to}
+          className="mb-2 text-[13px] font-medium text-[var(--color-muted)] outline-none after:absolute after:inset-0"
+        >
           {title}
-        </span>
+        </Link>
         {isLoading ? (
           <Skeleton className="h-[28px] w-[80px]" />
+        ) : isError ? (
+          <WidgetError onRetry={onRetry} />
         ) : (
-          <div className="flex flex-col gap-1">
-            <span className="tabular-nums text-[28px] font-bold leading-[1.1] text-[var(--color-ink-body)]">
+          <>
+            <span className="text-2xl leading-[1.2] font-bold text-[var(--color-ink-body)] tabular-nums">
               {value}
             </span>
-            {trend !== undefined && (
-              <div className="flex items-center gap-1 mt-1">
-                {trend >= 0 ? (
-                  <TrendingUp
-                    className="h-3.5 w-3.5"
-                    style={{ color: invertTrendColor ? "var(--color-danger-500)" : "var(--color-success-500)" }}
-                  />
-                ) : (
-                  <TrendingDown
-                    className="h-3.5 w-3.5"
-                    style={{ color: invertTrendColor ? "var(--color-success-500)" : "var(--color-danger-500)" }}
-                  />
-                )}
-                <span
-                  className="text-xs font-medium"
-                  style={{
-                    color: trend === 0 
-                      ? "var(--color-muted)" 
-                      : (trend > 0 ? (invertTrendColor ? "var(--color-danger-500)" : "var(--color-success-500)") : (invertTrendColor ? "var(--color-success-500)" : "var(--color-danger-500)"))
-                  }}
-                >
-                  {nf.format(Math.abs(trend))}%
-                </span>
-              </div>
-            )}
-          </div>
+            {hint && <span className="mt-1 text-xs text-[var(--color-muted)]">{hint}</span>}
+          </>
         )}
       </div>
 
       <div
+        aria-hidden
         className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full"
-        style={{
-          backgroundColor: isLoading ? "var(--color-surface-2)" : bgStyle,
-          color: color,
-        }}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
       >
         <Icon className="h-[22px] w-[22px]" />
       </div>

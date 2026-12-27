@@ -28,6 +28,7 @@ import {
   type DealerDetailsInput,
 } from "@modules/auth/register/dealer/dealerPayload";
 import { isAdminRole } from "../config/roleRegistry";
+import { adaptDashboardStats } from "./dashboard.adapter";
 import { adaptAuditLogsResponse, type RawAuditLogPage } from "./audit.adapter";
 
 /**
@@ -147,9 +148,10 @@ export interface AdminCreateResponseData {
  * `VITE_USE_MOCKS=false`.
  */
 export const adminApi = {
-  getDashboardStats: async (): Promise<DashboardStats> => {
-    const { data } = await apiClient.get<DashboardStats>("/admin/dashboard/stats");
-    return data;
+  /** Real backend: user, customer and provider counts for the admin dashboard. */
+  getDashboardStats: async (signal?: AbortSignal): Promise<DashboardStats> => {
+    const { data } = await apiClient.get<unknown>("/Dashboard/admin", { signal });
+    return adaptDashboardStats(data);
   },
 
   // Bare `/Users` (no `admin/` prefix) bypasses the always-mocked bridge and

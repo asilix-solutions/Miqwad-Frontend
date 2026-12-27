@@ -1,110 +1,67 @@
 /**
  * @file QuickActions.tsx
- * @description Quick actions row for the admin dashboard.
+ * @description Quick access to every live admin section. Built from the sidebar
+ * list, so a section appears here once it is available and permitted.
  */
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { Store, Bell, Megaphone, Settings, ArrowLeft } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Truck } from "lucide-react";
 import { usePermissions } from "@shared/auth/usePermissions";
+import { ADMIN_NAV_ITEMS, type AdminNavItem } from "../../config/adminNavigation";
 import { getAdminRoute, isAdminFeatureAvailable } from "../../config/featureCapabilities";
-import type { PermissionCode } from "@shared/auth/permissions";
 
-interface QuickAction {
-  key: string;
-  labelKey: string;
-  icon: LucideIcon;
-  to: string;
-  permission: PermissionCode;
-  color: string;
-}
+/** Has its own workspace, so it is not in the general sidebar. */
+const TOW_TRUCK: AdminNavItem = {
+  key: "tow-truck",
+  labelPath: "admin.workspaces.tow",
+  path: "/admin/tow-truck",
+  icon: Truck,
+};
 
-const ACTIONS: QuickAction[] = [
-  {
-    key: "providers",
-    labelKey: "superAdmin.dashboard.quickActions.providers",
-    icon: Store,
-    to: "/admin/providers",
-    permission: "providers.view",
-    color: "var(--color-brand-blue)",
-  },
-  {
-    key: "notifications",
-    labelKey: "superAdmin.dashboard.quickActions.notifications",
-    icon: Bell,
-    to: "/admin/notifications?tab=send",
-    permission: "notifications.send",
-    color: "var(--color-info-500)",
-  },
-  {
-    key: "ads",
-    labelKey: "superAdmin.dashboard.quickActions.ads",
-    icon: Megaphone,
-    to: "/admin/ads",
-    permission: "ads.create",
-    color: "var(--color-brand-orange)",
-  },
-
-  {
-    key: "settings",
-    labelKey: "superAdmin.dashboard.quickActions.settings",
-    icon: Settings,
-    to: "/admin/settings",
-    permission: "settings.view",
-    color: "var(--color-ink-secondary)",
-  },
-];
+const SECTIONS = ADMIN_NAV_ITEMS.flatMap((item) => {
+  if (item.key === "dashboard") return [];
+  return item.key === "orders" ? [item, TOW_TRUCK] : [item];
+});
 
 export function QuickActions() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-
   const { can } = usePermissions();
-  const actions = ACTIONS.filter((action) => {
-    const route = getAdminRoute(action.to);
+  // Stricter than the sidebar: "coming soon" sections are left out.
+  const sections = SECTIONS.filter((section) => {
+    const route = getAdminRoute(section.path);
     return (
       route &&
       isAdminFeatureAvailable(route.feature) &&
-      can(action.permission) &&
       (!route.permission || can(route.permission))
     );
   });
-  if (actions.length === 0) return null;
+  if (sections.length === 0) return null;
+
   return (
-    <section className="flex flex-col gap-3">
+    <nav aria-label={t("superAdmin.dashboard.quickActions.title")} className="flex flex-col gap-3">
       <h2 className="text-base font-[var(--font-main)] font-semibold text-[var(--color-ink-body)]">
         {t("superAdmin.dashboard.quickActions.title")}
       </h2>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4">
-        {actions.map((action) => (
-          <button
-            key={action.key}
-            onClick={() => navigate(action.to)}
-            className="group relative flex cursor-pointer items-center gap-4 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-4 text-start shadow-[var(--shadow-1)] transition-all duration-200 hover:shadow-[var(--shadow-2)]"
-          >
-            <span
-              className="absolute inset-y-0 start-0 w-[3px] opacity-70 transition-opacity group-hover:opacity-100"
-              style={{ backgroundColor: action.color }}
-            />
-            <span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-transform duration-200 group-hover:scale-105"
-              style={{
-                backgroundColor: `color-mix(in srgb, ${action.color} 12%, transparent)`,
-                color: action.color,
-              }}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {sections.map((section) => (
+          <li key={section.key}>
+            <Link
+              to={section.path}
+              className="group flex h-full min-h-14 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-1)] transition-shadow duration-200 outline-none hover:shadow-[var(--shadow-2)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-blue)]/40"
             >
-              <action.icon size={22} />
-            </span>
-            <span className="flex-1 text-sm font-semibold text-[var(--color-ink-body)]">
-              {t(action.labelKey)}
-            </span>
-            <ArrowLeft
-              size={18}
-              className="ms-auto shrink-0 -translate-x-1 text-[var(--color-muted)] opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 rtl:rotate-0"
-            />
-          </button>
+              <span
+                aria-hidden
+                className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[color-mix(in_srgb,var(--color-brand-blue)_8%,transparent)] text-[var(--color-brand-blue)] transition-colors group-hover:bg-[var(--color-brand-orange)] group-hover:text-white"
+              >
+                <section.icon size={18} />
+              </span>
+              <span className="min-w-0 text-sm font-semibold text-[var(--color-ink-body)]">
+                {t(section.labelPath)}
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </nav>
   );
 }

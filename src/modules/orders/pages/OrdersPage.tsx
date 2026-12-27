@@ -32,7 +32,7 @@ import { DataTable, type DataTableColumn } from "@shared/components/DataTable";
 import { Can } from "@shared/auth/Can";
 import { useOrdersList } from "../hooks/useOrdersQueries";
 import type { Order, OrderStatus, OrderType } from "../types";
-import { paymentMethodToI18nKey, ORDER_TYPE_MAP } from "../lib/orderEnums";
+import { paymentMethodToI18nKey, ORDER_TYPE_MAP, ORDER_TYPE_OPTIONS } from "../lib/orderEnums";
 import { formatRelativeDate } from "../lib/formatRelativeDate";
 import { OrderDetailDialog } from "../components/OrderDetailDialog";
 import { OrderUpdateDialog } from "../components/OrderUpdateDialog";
@@ -48,11 +48,16 @@ export function OrdersPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [pageNumber, setPageNumber] = useState(1);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
-  const [type, setType] = useState<OrderType | "all">("all");
+  const [type, setType] = useState<OrderType | "all">(() => {
+    // `?type=SpareParts` (admin dashboard) opens the list already filtered.
+    const linkedType = searchParams.get("type");
+    return ORDER_TYPE_OPTIONS.find((option) => option === linkedType) ?? "all";
+  });
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [sortBy, setSortBy] = useState<OrderSortBy>("createdAt");
@@ -106,7 +111,6 @@ export function OrdersPage() {
 
   // `?order=<id>` (e.g. a spare-parts "new order" notification) opens that
   // order's detail once; closing the dialog drops the parameter.
-  const [searchParams, setSearchParams] = useSearchParams();
   const linkedOrderId = searchParams.get("order");
   const [openedLink, setOpenedLink] = useState<string | null>(null);
   if (linkedOrderId && linkedOrderId !== openedLink) {

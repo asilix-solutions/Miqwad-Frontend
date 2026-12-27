@@ -1483,3 +1483,10 @@ record, then (with owner approval, test dealer only) one PUT.
 still absent.
 
 **Re-verification trigger:** first live city create, update or delete.
+
+## 32. Admin dashboard counts (`/api/Dashboard/admin`) — SWAGGER-CHECKED 2026-12-27, NOT LIVE-PROBED
+
+- Admin only. `data`: `totalUsers`, `activeUsers`, `inactiveUsers`, `totalCustomers`,
+  `inactiveCustomers`, `totalProviders`, `inactiveProviders` (integers).
+- "Providers" are dealers, workshops, salvage specialists and tow drivers (backend docs).
+- No time series, no comparison with an earlier period, no approval-queue count.

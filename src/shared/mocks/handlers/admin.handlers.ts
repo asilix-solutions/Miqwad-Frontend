@@ -12,7 +12,6 @@
  * | Method | Path                       | Description                              |
  * |--------|----------------------------|------------------------------------------|
  * | GET    | `/admin/me/permissions`    | Current mock user's permission codes     |
- * | GET    | `/admin/dashboard/stats`   | Stub KPI numbers for the dashboard       |
  * | GET    | `/admin/users`             | Paginated list of mock users             |
  * | POST   | `/admin/users`             | Create a client or provider account      |
  *
@@ -20,7 +19,6 @@
  *
  * These endpoints map 1-to-1 with the planned .NET Admin API:
  *   - `GET /admin/me/permissions`  → .NET `GET /api/admin/me/permissions`
- *   - `GET /admin/dashboard/stats` → .NET `GET /api/admin/dashboard/stats`
  *   - `GET /admin/users`           → .NET `GET /api/admin/users?page=&pageSize=`
  *
  * To swap: disable `VITE_USE_MOCKS` (or remove `tryAdminMock` from
@@ -35,9 +33,7 @@
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { AxiosHeaders } from "axios";
 import type { PaginatedResponse } from "@shared/types/api";
-import type { DashboardStats } from "@modules/admin/types";
 import type { PricedService } from "@modules/services/types";
-import type { ProviderProfile } from "@modules/providers/types";
 
 // =============================================================================
 // Local types — shape of the current user stored in localStorage
@@ -96,41 +92,6 @@ const SEED_USERS: AdminUserRecord[] = [
   { id: "usr_g3h4i5j6", name: "عمر الغامدي",     phone: "512345009", role: "driver",      status: "active" },
   { id: "usr_k7l8m9n0", name: "لمى الزهراني",    phone: "512345010", role: "customer",    status: "suspended" },
 ];
-
-/** Stub KPI data for the admin dashboard. */
-const generateLast12Months = () => {
-  const months: string[] = [];
-  const now = new Date();
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
-  }
-  return months;
-};
-
-const last12Months = generateLast12Months();
-
-const MOCK_STATS: DashboardStats = {
-  totalUsers: 1_247,
-  activeProviders: 83,
-  pendingVerifications: 12,
-  monthlyRevenue: 284_500,
-  trends: {
-    totalUsers: +8.2,
-    activeProviders: +3.1,
-    pendingVerifications: -5.0,
-    monthlyRevenue: +15.4,
-  },
-  usersSeries: last12Months.map((month, i) => ({
-    month,
-    value: 800 + (i * 40) + (i % 3 === 0 ? 15 : 0),
-  })),
-  providerStatusBreakdown: [
-    { status: "approved", count: 83 },
-    { status: "pending", count: 12 },
-    { status: "rejected", count: 7 },
-  ],
-};
 
 let SEED_SERVICES: PricedService[] = [
   { id: 1, nameAr: "غسيل خارجي",       nameEn: "Exterior Wash",          categoryId: 126, basePrice: 50,  isActive: true },
@@ -191,20 +152,6 @@ function fail(
 // Helpers
 // =============================================================================
 
-/** Dealer commissions of the mock providers; feeds the mock dashboard stats only. */
-function computeMonthlyRevenue(): number {
-  try {
-    const rawProviders = localStorage.getItem("maqwad.mockProvidersDb");
-    if (!rawProviders) return 0;
-    const db = JSON.parse(rawProviders) as { providers: Record<number, ProviderProfile> };
-    return Object.values(db.providers || {})
-      .filter((p) => p.type === "dealer" && p.commissionRate != null && p.monthlySales != null)
-      .reduce((sum, p) => sum + (p.monthlySales ?? 0) * ((p.commissionRate ?? 0) / 100), 0);
-  } catch {
-    return 0;
-  }
-}
-
 function readCurrentUser(): CurrentUser | null {
   try {
     const raw = localStorage.getItem("maqwad.user");
@@ -253,26 +200,6 @@ export async function tryAdminMock(
   if (url === "admin/me/permissions" && method === "get") {
     const me = requireAdmin(config);
     return ok(config, { permissions: me.permissions ?? [] });
-  }
-
-  // -- GET /admin/dashboard/stats ---------------------------------------------
-  // Returns stub KPI numbers for the dashboard overview cards.
-  // .NET equivalent: GET /api/admin/dashboard/stats
-  if (url === "admin/dashboard/stats" && method === "get") {
-    requireAdmin(config);
-    const total = computeMonthlyRevenue();
-    
-    // TODO: backend historical.
-    const revenueSeries = last12Months.map((month, i) => ({
-      month,
-      value: Math.round(total * (0.55 + 0.45 * (i / 11)))
-    }));
-
-    return ok(config, {
-      ...MOCK_STATS,
-      monthlyRevenue: total,
-      revenueSeries,
-    });
   }
 
   // -- GET /admin/users -------------------------------------------------------
