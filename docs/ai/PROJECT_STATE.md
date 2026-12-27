@@ -3,6 +3,18 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer product delete refused by the backend (409), 2026-12-27
+
+- Backend v2.0.0: `DELETE /api/provider-services/{id}` returns 409 with a message when an
+  order, invoice or discount uses the product. `DeleteProductDialog` now switches to a
+  "can't delete" state that shows that message, explains the two cases (order/invoice:
+  never; discount: remove it from the discount first) and links to Discounts, instead of
+  a generic failure toast. The confirm step also states the rule up front.
+- Checked in a local browser with a mocked 409 (ar/en, desktop/mobile). The real 409 was
+  not triggered live (needs a product used by an order or discount). Scrap's
+  `DeletePartDialog` uses the same endpoint and is not changed yet.
+- Removing a single product image is still unsupported by the backend (fact §33).
+
 ## Current work — Switch thumb outside its track in RTL, 2026-12-27
 
 - Shared `Switch` moved its thumb with a physical `translate-x`, so in Arabic an "on"

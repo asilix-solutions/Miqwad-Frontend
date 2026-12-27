@@ -2761,6 +2761,14 @@ const ar = {
       viewProfile: "عرض الملف الشخصي",
       deleteConfirmTitle: "حذف المنتج",
       deleteConfirmBody: "هل أنت متأكد من حذف المنتج {{name}}؟ لا يمكن التراجع.",
+      deleteRuleHint: "لا يمكن حذف منتج مستخدم في طلب أو فاتورة أو خصم.",
+      deleteBlockedTitle: "لا يمكن حذف هذا المنتج",
+      deleteBlockedFallback: "هذا المنتج مستخدم في طلب أو فاتورة أو خصم، لذلك لم يُحذف.",
+      deleteBlockedOrderInvoice:
+        "إذا كان المنتج في طلب أو فاتورة، فلا يمكن حذفه لأنه جزء من سجل المبيعات.",
+      deleteBlockedDiscount:
+        "إذا كان المنتج ضمن خصم (حتى لو انتهى)، أزِله من الخصم أو احذف الخصم، ثم حاول مرة أخرى.",
+      goToDiscounts: "الذهاب إلى الخصومات",
       fitmentMissing: "لم تُحدَّد السيارات المتوافقة",
       fitmentMissingHint:
         "لم تُحدَّد السيارات المتوافقة — عدّل المنتج وأضف الماركة والموديل والسنة ليجده العملاء في التطبيق.",
@@ -6439,6 +6447,15 @@ const en: typeof ar = {
       deleteConfirmTitle: "Delete Product",
       deleteConfirmBody:
         "Are you sure you want to delete the product {{name}}? This cannot be undone.",
+      deleteRuleHint: "A product used in an order, invoice or discount can't be deleted.",
+      deleteBlockedTitle: "This product can't be deleted",
+      deleteBlockedFallback:
+        "This product is used in an order, invoice or discount, so it wasn't deleted.",
+      deleteBlockedOrderInvoice:
+        "If it's in an order or invoice, it can't be deleted because it's part of your sales history.",
+      deleteBlockedDiscount:
+        "If it's in a discount (even an expired one), remove it from the discount or delete the discount, then try again.",
+      goToDiscounts: "Go to discounts",
       fitmentMissing: "Compatible vehicles not set",
       fitmentMissingHint:
         "Compatible vehicles aren't set — edit the product and add brand, model and year so customers can find it in the app.",

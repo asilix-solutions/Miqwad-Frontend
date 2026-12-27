@@ -1490,3 +1490,19 @@ still absent.
   `inactiveCustomers`, `totalProviders`, `inactiveProviders` (integers).
 - "Providers" are dealers, workshops, salvage specialists and tow drivers (backend docs).
 - No time series, no comparison with an earlier period, no approval-queue count.
+
+## 33. Provider-service delete and image removal — 2026-12-27 (backend docs v2.0.0; images LIVE-PROBED)
+
+- `DELETE /api/provider-services/{id}` returns **409** with a user-facing `message`
+  when an order (any status, even deleted), an invoice or a discount (even expired)
+  uses the offering; nothing changes. Orders/invoices block permanently, a discount
+  until the offering is removed from it. Baskets and favorites do not block.
+  Source: backend docs v2.0.0 changelog (Breaking). The 409 itself is NOT live-probed
+  (needs an offering used by an order or discount); message wording unknown.
+- Removing one image from an offering is NOT supported (live-probed three times on
+  2026-12-27 with a dealer token, test offerings created and deleted):
+  `GET/PUT/DELETE /api/attachments/{id}` on the offering's own image → 401 "this
+  attachment does not belong to this user" (the frontend treats 401 as session end);
+  `/api/Users/{id}/attachments/{attachmentId}` → 403; PUT `Files` appends (docs: "New
+  files are added to the existing ones"); unknown keys like `RemovedAttachmentIds`
+  are ignored. Backend request: project file `product-image-delete/BACKEND_REQUEST.md`.
