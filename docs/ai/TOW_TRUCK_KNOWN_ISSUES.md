@@ -364,6 +364,11 @@ reference, 2026-12-22) + live Swagger. Owner approved via coordinator.
   Screens checked in a local browser with stubbed API responses (ar/en, mobile);
   not verified against the live API.
 
+- 2026-12-27: the active switch thumb sat 13px outside its track in Arabic. Cause was
+  the shared `src/components/ui/switch.tsx` (physical `translate-x` in RTL), so the fix
+  is there and covers every switch in the dashboards. Measured in a local browser,
+  ar/en, both sizes.
+
 ### T-19 Route map: one Google map per order (2026-12-24)
 
 - Every opening of the map dialog created a new Google map and a new Directions request,
