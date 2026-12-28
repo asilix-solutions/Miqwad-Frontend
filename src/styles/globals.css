@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -201,8 +200,10 @@
   --dur-fast:  150ms;
   --dur-base:  220ms;
   --dur-slow:  320ms;
-  /* Skeleton shimmer sweep: a calm, standard loading pace (1.5–2s). */
-  --dur-shimmer: 1.6s;
+  /* The one loading pace for every skeleton in the app: one sweep, or one
+     pulse, every 2s. Change it here only. */
+  --dur-shimmer: 2s;
+  --animate-pulse: pulse var(--dur-shimmer) cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 /* ---- Base resets / global rules ---- */
@@ -352,9 +353,10 @@
   to   { opacity: 1; transform: none; }
 }
 
+/* The gradient is 200% wide, so this range is exactly one sweep per cycle. */
 @keyframes provider-shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
+  0%   { background-position: -100% 0; }
+  100% { background-position:  100% 0; }
 }
 
 @keyframes provider-scale-in {
@@ -385,12 +387,28 @@
   .provider-scale-in {
     animation: provider-scale-in var(--dur-base) var(--ease-provider) both;
   }
+
+  .provider-skeleton {
+    animation: provider-shimmer var(--dur-shimmer) ease-in-out infinite;
+  }
+
+  /* Route loader: a page that arrives quickly never flashes a spinner. */
+  .page-loader-enter {
+    animation: page-loader-enter var(--dur-fast) ease-out 150ms both;
+  }
+}
+
+@keyframes page-loader-enter {
+  from { opacity: 0; }
 }
 
 /* Reduced-motion guard — users who prefer no motion see no provider animations */
 @media (prefers-reduced-motion: reduce) {
   .provider-fade-up,
-  .provider-scale-in {
+  .provider-scale-in,
+  .provider-skeleton,
+  .page-loader-enter,
+  .animate-pulse {
     animation: none !important;
   }
 }

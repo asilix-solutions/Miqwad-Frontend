@@ -71,7 +71,7 @@ function SkeletonTimeline() {
               borderRadius: "50%",
               backgroundColor: "var(--color-divider)",
               flexShrink: 0,
-              animation: "reviewSkeletonPulse 1.5s ease-in-out infinite",
+              animation: "reviewSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
               animationDelay: `${i * 0.15}s`,
             }}
           />
@@ -82,7 +82,7 @@ function SkeletonTimeline() {
                 height: 14,
                 borderRadius: "var(--radius-xs)",
                 backgroundColor: "var(--color-divider)",
-                animation: "reviewSkeletonPulse 1.5s ease-in-out infinite",
+                animation: "reviewSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
                 animationDelay: `${i * 0.15}s`,
               }}
             />
@@ -92,7 +92,7 @@ function SkeletonTimeline() {
                 height: 10,
                 borderRadius: "var(--radius-xs)",
                 backgroundColor: "var(--color-divider)",
-                animation: "reviewSkeletonPulse 1.5s ease-in-out infinite",
+                animation: "reviewSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
                 animationDelay: `${i * 0.15 + 0.1}s`,
               }}
             />

@@ -102,7 +102,7 @@ function SkeletonRow() {
               height: 14,
               borderRadius: "var(--radius-xs)",
               backgroundColor: "var(--color-divider)",
-              animation: "docSkeletonPulse 1.5s ease-in-out infinite",
+              animation: "docSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
             }}
           />
           <div
@@ -111,7 +111,7 @@ function SkeletonRow() {
               height: 10,
               borderRadius: "var(--radius-xs)",
               backgroundColor: "var(--color-divider)",
-              animation: "docSkeletonPulse 1.5s ease-in-out infinite",
+              animation: "docSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
               animationDelay: "0.15s",
             }}
           />
@@ -122,7 +122,7 @@ function SkeletonRow() {
             height: 44,
             borderRadius: "var(--radius-xs)",
             backgroundColor: "var(--color-divider)",
-            animation: "docSkeletonPulse 1.5s ease-in-out infinite",
+            animation: "docSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
             animationDelay: "0.3s",
           }}
         />
@@ -133,7 +133,7 @@ function SkeletonRow() {
           height: 6,
           borderRadius: "var(--radius-pill)",
           backgroundColor: "var(--color-divider)",
-          animation: "docSkeletonPulse 1.5s ease-in-out infinite",
+          animation: "docSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
           animationDelay: "0.2s",
         }}
       />

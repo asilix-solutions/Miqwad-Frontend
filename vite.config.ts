@@ -1,10 +1,54 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+/** Opens the API connection while the bundle downloads, so the first request does not wait for it. */
+function preconnectApi(): Plugin {
+  let apiOrigin: string | null = null;
+  return {
+    name: "miqwad:preconnect-api",
+    configResolved({ mode, envDir, root }) {
+      const url = loadEnv(mode, envDir || root).VITE_API_BASE_URL ?? "";
+      // Relative (dev proxy) means same origin: nothing to open.
+      apiOrigin = /^https?:/.test(url) ? new URL(url).origin : null;
+    },
+    transformIndexHtml: () =>
+      apiOrigin
+        ? [
+            {
+              tag: "link",
+              attrs: { rel: "preconnect", href: apiOrigin, crossorigin: true },
+              injectTo: "head-prepend",
+            },
+          ]
+        : [],
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preconnectApi()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Split from the app code so a release does not make users download them again.
+          groups: [
+            {
+              name: "vendor",
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@tanstack|@reduxjs|redux|react-redux|reselect|immer|axios|i18next|react-i18next|tailwind-merge)[\\/]/,
+              priority: 2,
+            },
+            {
+              name: "translations",
+              test: /src[\\/](app|modules[\\/][^\\/]+)[\\/](i18n|dealerI18n|adminI18n)\.ts$/,
+              priority: 1,
+            },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -79,7 +79,7 @@ function SkeletonSection() {
             height: 16,
             borderRadius: 3,
             backgroundColor: "var(--color-divider)",
-            animation: "svcSkeletonPulse 1.5s ease-in-out infinite",
+            animation: "svcSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
             flexShrink: 0,
           }}
         />
@@ -89,7 +89,7 @@ function SkeletonSection() {
             height: 14,
             borderRadius: "var(--radius-xs)",
             backgroundColor: "var(--color-divider)",
-            animation: "svcSkeletonPulse 1.5s ease-in-out infinite",
+            animation: "svcSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
           }}
         />
       </div>
@@ -110,7 +110,7 @@ function SkeletonSection() {
               height: 12,
               borderRadius: "var(--radius-xs)",
               backgroundColor: "var(--color-divider)",
-              animation: "svcSkeletonPulse 1.5s ease-in-out infinite",
+              animation: "svcSkeletonPulse var(--dur-shimmer) ease-in-out infinite",
               animationDelay: `${i * 0.12}s`,
               marginInlineStart: 28,
             }}
