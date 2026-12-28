@@ -7,6 +7,7 @@
 
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@shared/lib/formatDate";
 import { Plus, Eye, Search, RefreshCw, AlertCircle, MapPin, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,7 @@ import { CityDetailDialog } from "./CityDetailDialog";
 import { Can } from "@shared/auth/Can";
 
 export function CitiesPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
@@ -66,19 +67,6 @@ export function CitiesPanel() {
 
   const totalCount = paginatedData?.total ?? filteredItems.length;
   const totalPages = paginatedData?.totalPages ?? Math.max(1, Math.ceil(totalCount / pageSize));
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "—";
-    try {
-      return new Date(dateString).toLocaleDateString("ar-SA", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-    } catch {
-      return dateString;
-    }
-  };
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -295,7 +283,7 @@ export function CitiesPanel() {
                     </td>
 
                     <td className="py-3.5 px-4 text-[var(--color-muted)]">
-                      {formatDate(city.createdAt)}
+                      {formatDate(city.createdAt, i18n.language)}
                     </td>
 
                     <td className="py-3.5 px-4 text-center">

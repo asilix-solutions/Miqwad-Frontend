@@ -4,6 +4,7 @@
  */
 
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@shared/lib/formatDate";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,7 @@ const detailPinIcon = L.divIcon({
 });
 
 export function CityDetailDialog({ cityId, open, onOpenChange }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const {
@@ -64,21 +65,6 @@ export function CityDetailDialog({ cityId, open, onOpenChange }: Props) {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "—";
-    try {
-      return new Date(dateString).toLocaleDateString("ar-SA", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateString;
-    }
   };
 
   return (
@@ -158,7 +144,7 @@ export function CityDetailDialog({ cityId, open, onOpenChange }: Props) {
                   {t("superAdmin.cities.details.createdAt")}
                 </span>
                 <p className="font-medium text-[var(--color-ink-body)]">
-                  {formatDate(city.createdAt)}
+                  {formatDate(city.createdAt, i18n.language, { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </div>
             </div>

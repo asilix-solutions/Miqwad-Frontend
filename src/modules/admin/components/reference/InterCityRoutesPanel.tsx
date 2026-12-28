@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatDate } from "@shared/lib/formatDate";
 import { Plus, Pencil, RefreshCw, ArrowRight, Route, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Can } from "@shared/auth/Can";
@@ -19,7 +20,7 @@ import { CreateRoadDialog } from "./CreateRoadDialog";
 import { UpdateRoadDialog } from "./UpdateRoadDialog";
 
 export function InterCityRoutesPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [originFilter, setOriginFilter] = useState<string>("");
   const [destinationFilter, setDestinationFilter] = useState<string>("");
@@ -300,7 +301,7 @@ export function InterCityRoutesPanel() {
 
                     {/* Created Date */}
                     <td className="py-3 px-4 hidden sm:table-cell text-ink-500 text-[11px]">
-                      {road.createdAt ? new Date(road.createdAt).toLocaleDateString() : "—"}
+                      {formatDate(road.createdAt, i18n.language)}
                     </td>
 
                     {/* Actions */}

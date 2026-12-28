@@ -1,3 +1,5 @@
+import { asUtcTimestamp } from "./utcTimestamp";
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 export function formatDate(
@@ -8,7 +10,7 @@ export function formatDate(
   if (!isoString) return "—";
 
   try {
-    const date = new Date(isoString);
+    const date = new Date(asUtcTimestamp(isoString));
     if (isNaN(date.getTime())) {
       return isoString;
     }

@@ -6,6 +6,8 @@
  * now (notification rows, activity feeds) than as an absolute date.
  */
 
+import { asUtcTimestamp } from "./utcTimestamp";
+
 const formatters = new Map<string, Intl.RelativeTimeFormat>();
 
 const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
@@ -20,7 +22,7 @@ const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
 export function formatRelativeTime(isoString: string | null | undefined, locale: string): string {
   if (!isoString) return "—";
 
-  const date = new Date(isoString);
+  const date = new Date(asUtcTimestamp(isoString));
   if (isNaN(date.getTime())) return isoString;
 
   if (!formatters.has(locale)) {

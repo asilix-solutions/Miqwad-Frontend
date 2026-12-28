@@ -2,6 +2,8 @@
  * Display helpers for dealer finance. Money is SAR, pre-VAT, always two
  * decimals; dates arrive in UTC and are shown in the viewer's local time.
  */
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
+
 function numberLocale(language: string): string {
   return language.startsWith("ar") ? "ar-SA" : "en-US";
 }
@@ -45,7 +47,7 @@ export function formatFinancePercent(value: number, language: string): string {
 /** UTC ISO → local calendar date. */
 export function formatFinanceDate(iso: string | null, language: string): string {
   if (!iso) return "—";
-  const date = new Date(iso);
+  const date = new Date(asUtcTimestamp(iso));
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(numberLocale(language), {
     year: "numeric",
@@ -57,7 +59,7 @@ export function formatFinanceDate(iso: string | null, language: string): string 
 /** UTC ISO → local date and time. */
 export function formatFinanceDateTime(iso: string | null, language: string): string {
   if (!iso) return "—";
-  const date = new Date(iso);
+  const date = new Date(asUtcTimestamp(iso));
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat(numberLocale(language), {
     year: "numeric",

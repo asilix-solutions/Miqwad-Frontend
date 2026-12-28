@@ -81,7 +81,9 @@ Do not assume all endpoints have identical pagination limits.
 
 ### 1.4 Date/time behavior
 
-Multiple backend endpoints return timestamps **without an explicit timezone suffix**.
+All backend dates are **UTC**, and most come **without an explicit timezone suffix**
+(backend docs v2.0.2, `api-conventions.md` §4). Read them with `asUtcTimestamp`
+(`src/shared/lib/utcTimestamp.ts`); the shared date formatters already do.
 
 Do not blindly treat Swagger examples containing `Z` as proof that live responses are UTC-qualified.
 
