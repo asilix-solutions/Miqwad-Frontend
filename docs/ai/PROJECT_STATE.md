@@ -3,6 +3,21 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Subscription page re-check against backend docs v2.0.0, 2026-12-28
+
+- Owner asked whether workshop/scrap «الاشتراك» (PR #120) is wired correctly.
+  Checked against Swagger 2026-12-27 and docs v2.0.0 «Subscriptions»: same
+  endpoints and DTOs; providers may read `/active`, `/user/{id}`, plans
+  (confirmed live by owner screenshots); "check endDate, not status" already
+  how the page works; checkout returns 400 for workshops/scrap (known backend
+  gap) → no buy button is still correct.
+- Gap fixed: salvage specialists need a PAID subscription (has `invoiceId`) to be
+  listed, quote and chat; an admin-granted one is active but unlocks none of it.
+  Scrap page now shows a warning note on an active subscription without invoice.
+  `ProviderSubscriptionView` takes `providerKind`.
+- Plan names containing "(…)" broke the "last subscription ended" sentence →
+  name now quoted with «».
+
 ## Current work — Product save with images on slow connections, 2026-12-22 (applied 2026-12-28)
 
 - Owner report: adding a product with an image never finished; the browser
