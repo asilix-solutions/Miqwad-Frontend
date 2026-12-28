@@ -49,6 +49,7 @@ export function CouponForm({
     if (pending) return;
     onPendingChange(true);
     const input: UpdateCouponRequest = {
+      code: coupon?.code ?? values.code,
       discountPercentage: values.discountPercentage,
       minimumOrderAmount: values.minimumOrderAmount,
       usageLimit: values.usageLimit,
@@ -57,7 +58,7 @@ export function CouponForm({
     };
     try {
       if (coupon) await update.mutateAsync({ id: coupon.id, input });
-      else await create.mutateAsync({ code: values.code, ...input });
+      else await create.mutateAsync(input);
       toast.success(t(coupon ? "coupons.success.updated" : "coupons.success.created"));
       onClose();
     } catch (err) {

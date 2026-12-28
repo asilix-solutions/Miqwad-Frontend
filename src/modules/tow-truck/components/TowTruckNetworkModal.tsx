@@ -192,7 +192,7 @@ export function TowTruckNetworkModal({
                           <span className="text-xs font-bold text-[var(--color-brand-blue)]">
                             {road.cost.toLocaleString()}{" "}
                             <span className="text-ink-500 text-[10px] font-medium">
-                              {t("common.currency.sar") || (isAr ? "ر.س" : "SAR")}
+                              {t("common.sar")}
                             </span>
                           </span>
                         </div>

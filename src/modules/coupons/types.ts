@@ -27,14 +27,13 @@ export interface CouponsListParams {
   sortDescending: boolean;
 }
 
-/** PUT deliberately excludes code, activation and server-managed fields. */
+/** PUT excludes activation and server-managed fields. `code` is required and resent unchanged. */
 export interface UpdateCouponRequest {
+  code: string;
   discountPercentage: number;
   minimumOrderAmount: number | null;
   usageLimit: number | null;
   startDate: string;
   endDate: string | null;
 }
-export interface CreateCouponRequest extends UpdateCouponRequest {
-  code: string;
-}
+export type CreateCouponRequest = UpdateCouponRequest;

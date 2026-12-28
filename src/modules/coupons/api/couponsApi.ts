@@ -74,8 +74,9 @@ async function fetchPage(params: CouponsListParams): Promise<PaginatedResponse<C
 const path = (id: number) => `/Coupons/${encodeURIComponent(id)}`;
 
 // Construct write DTOs explicitly, even when callers hold a richer entity.
-function updateBody(input: UpdateCouponRequest): UpdateCouponRequest {
+function writeBody(input: UpdateCouponRequest): UpdateCouponRequest {
   return {
+    code: input.code,
     discountPercentage: input.discountPercentage,
     minimumOrderAmount: input.minimumOrderAmount,
     usageLimit: input.usageLimit,
@@ -98,14 +99,11 @@ export const couponsApi = {
     return coupon.data;
   },
   async create(input: CreateCouponRequest): Promise<void> {
-    const { data } = await apiClient.post<unknown>("/Coupons", {
-      code: input.code,
-      ...updateBody(input),
-    });
+    const { data } = await apiClient.post<unknown>("/Coupons", writeBody(input));
     unwrap(data);
   },
   async update(id: number, input: UpdateCouponRequest): Promise<void> {
-    const { data } = await apiClient.put<unknown>(path(id), updateBody(input));
+    const { data } = await apiClient.put<unknown>(path(id), writeBody(input));
     unwrap(data);
   },
   async toggle(id: number): Promise<void> {
