@@ -991,6 +991,22 @@ export const router = createBrowserRouter([
                   },
 
                   {
+                    // Product and service names (catalogue services) as a tree per provider type
+                    path: "names",
+                    element: <PermissionGuard permission="services.view" />,
+                    children: [
+                      {
+                        index: true,
+                        lazy: async () => {
+                          const { ServiceNamesPage } =
+                            await import("@modules/service-names/pages/ServiceNamesPage");
+                          return { Component: ServiceNamesPage };
+                        },
+                      },
+                    ],
+                  },
+
+                  {
                     // Product names (catalogue services) split into general / dealers only
                     path: "dealer-products",
                     element: <PermissionGuard permission="services.view" />,

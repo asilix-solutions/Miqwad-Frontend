@@ -24,6 +24,7 @@ import {
   Wallet,
   Package,
   Store,
+  ListTree,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { AdminRoute } from "./featureCapabilities";
@@ -55,6 +56,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { key: "invoices", labelPath: "adminNav.invoices", path: "/admin/invoices", icon: ReceiptText },
   { key: "reference", labelPath: "adminNav.reference", path: "/admin/reference", icon: FolderTree },
   { key: "taxonomy", labelPath: "adminNav.taxonomy", path: "/admin/taxonomy", icon: Layers },
+  { key: "names", labelPath: "serviceNames.title", path: "/admin/names", icon: ListTree },
   {
     key: "dealer-products",
     labelPath: "dealerProducts.title",

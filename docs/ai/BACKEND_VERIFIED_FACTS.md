@@ -463,10 +463,13 @@ Do not merge these concepts just because both were historically named “Service
 
 Write contract (backend docs + Swagger, 2026-12-23; not probed with a live write):
 
-- `POST /api/Services` requires `type` (1–7; 7 = General, 2 = Dealer).
+- `POST /api/Services` requires `type` (1–7; 7 = General, 2 = Dealer) and, since backend
+  v2.0.x (docs v2.0.2 + live Swagger 2026-12-28), **`serviceNames[]` instead of `name`**;
+  unknown fields are not allowed. All or nothing; `data` is the **list** of created
+  services in the order sent. PUT still takes `name`. More in fact §30.1.
 - `PUT /api/Services/{id}` **replaces** `categoryIds` and `parentServiceId`:
   omitting them removes the stored values. Omitting `type` keeps it.
-- `name` is unique, max 150. `409` = name used, or deleting a service that has
+- `name` is unique **within its `type`** (case ignored), max 150. `409` = name used, or deleting a service that has
   active sub-services or providers offering it.
 - Live GET: `type` is a number and `categories[]` comes with every list item.
   `GET /api/Services/{id}` needs an admin token (401 without one).
@@ -1461,7 +1464,7 @@ record, then (with owner approval, test dealer only) one PUT.
   5 TowTruckDriver, 6 Driver, 7 General. Live GET returns the number; the Swagger
   example shows the name. The adapter accepts both.
 - A provider sees, and can offer, active services of its own type plus General (backend docs).
-- `CreateServiceDto` requires `name` and `type`. `UpdateServiceDto`: omitted `type` is
+- `CreateServiceDto` requires `serviceNames` (was `name` until v2.0.x) and `type`. `UpdateServiceDto`: omitted `type` is
   kept, omitted `categoryIds` / `parentServiceId` are removed. No bulk update, no
   `isActive` on update.
 - Live catalogue on 2026-12-23: 109 services, all type 7, all active; list order is
@@ -1469,6 +1472,22 @@ record, then (with owner approval, test dealer only) one PUT.
 - Unknown: effect of changing a service to type 2 on offers other providers already have.
 
 **Re-verification trigger:** first live move from «منتجات التجار».
+
+### 30.1 Service in use, details and users — 2026-12-28 (backend docs v2.0.2 + live Swagger; list GET LIVE-PROBED; details and writes NOT live-probed)
+
+- List, details, create and update responses carry `isInUse`: a provider offers the
+  service or it has sub-services (inactive ones count, deleted ones do not). While true,
+  DELETE → 409 and changing `type` → 400; every other field can change.
+- `GET /api/Services/{id}` (admin) adds `canDelete`, `canChangeType` and
+  `usage { providerServicesCount, childServicesCount, users[] }`. A user has `userName`,
+  first saved `address` (or null) and `providerServicesCount`, but **no id**. The list has
+  no user count, only `isInUse`.
+- Changing name, parent or categories sends `ServiceUpdated` to every active provider
+  offering the service.
+- Live list 2026-12-28: 111 services (107 type 7, 4 type 2), 89 with `isInUse: true`. No
+  parent and child of different types; the docs do not say whether that is refused.
+
+**Re-verification trigger:** first add, move and delete from «إدارة المسميات».
 
 ## 31. Cities and roads endpoints — 2026-12-24 (GET LIVE-PROBED without a token)
 

@@ -13,13 +13,20 @@
  */
 import { apiClient } from "@shared/lib/axios";
 import { sleep } from "@shared/lib/utils";
-import type { RawService, Service } from "@modules/services/service.types";
+import type {
+  RawService,
+  RawServiceDetails,
+  Service,
+  ServiceDetails,
+} from "@modules/services/service.types";
 import { AppError, type PaginatedResponse } from "@shared/types/api";
 import {
   adaptRawService,
+  adaptRawServiceDetails,
   buildServiceCreatePayload,
   buildServiceUpdatePayload,
   type ServiceUpdateInput,
+  type ServicesCreateInput,
   type ServiceWriteInput,
 } from "../lib/serviceAdapter";
 import type { ApiEnvelope, RawCategoriesPage as RawServicesPage } from "../lib/categoryAdapter";
@@ -103,6 +110,12 @@ async function mockCreate(input: ServiceWriteInput): Promise<Service> {
   return adaptRawService(raw);
 }
 
+async function mockGetDetails(id: number): Promise<ServiceDetails> {
+  const service = await mockGet(id);
+  const childrenCount = mockServices.filter((s) => s.parentServiceId === id).length;
+  return { ...service, canDelete: childrenCount === 0, childrenCount, offersCount: 0, users: [] };
+}
+
 async function mockUpdate(id: number, input: ServiceUpdateInput & { isActive?: boolean }): Promise<void> {
   await sleep(250);
   const raw = mockServices.find((s) => s.id === id);
@@ -163,9 +176,22 @@ async function realGet(id: number): Promise<Service> {
   return adaptRawService(unwrap(data));
 }
 
-async function realCreate(input: ServiceWriteInput): Promise<Service> {
-  const { data } = await apiClient.post<ApiEnvelope<RawService>>("/Services", buildServiceCreatePayload(input));
-  return adaptRawService(unwrap(data));
+async function realGetDetails(id: number): Promise<ServiceDetails> {
+  const { data } = await apiClient.get<ApiEnvelope<RawServiceDetails>>(`/Services/${id}`);
+  return adaptRawServiceDetails(unwrap(data));
+}
+
+/** All or nothing: one rejected name means none are created. Answers in the order sent. */
+async function realCreateMany(input: ServicesCreateInput): Promise<Service[]> {
+  const { data } = await apiClient.post<ApiEnvelope<RawService[]>>(
+    "/Services",
+    buildServiceCreatePayload(input),
+  );
+  return unwrap(data).map(adaptRawService);
+}
+
+async function realCreate({ name, ...rest }: ServiceWriteInput): Promise<Service> {
+  return (await realCreateMany({ ...rest, names: [name] }))[0];
 }
 
 /** Reads the stored service first, so the PUT can resend what the form does not edit. */
@@ -210,6 +236,15 @@ export const serviceApi = {
     SERVICES_SOURCE === "mock" ? mockList(params) : realListAll(params),
 
   get: (id: number): Promise<Service> => (SERVICES_SOURCE === "mock" ? mockGet(id) : realGet(id)),
+
+  /** With who offers it and whether it can be deleted (admin only). */
+  getDetails: (id: number): Promise<ServiceDetails> =>
+    SERVICES_SOURCE === "mock" ? mockGetDetails(id) : realGetDetails(id),
+
+  createMany: (input: ServicesCreateInput): Promise<Service[]> =>
+    SERVICES_SOURCE === "mock"
+      ? Promise.all(input.names.map((name) => mockCreate({ ...input, name })))
+      : realCreateMany(input),
 
   create: (input: ServiceWriteInput): Promise<Service> =>
     SERVICES_SOURCE === "mock" ? mockCreate(input) : realCreate(input),
