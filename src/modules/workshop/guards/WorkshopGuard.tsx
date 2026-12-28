@@ -15,7 +15,11 @@ import { useAppSelector } from "@app/store";
 
 export function WorkshopGuard() {
   const user = useAppSelector((s) => s.auth.user);
-  const { data: myProfile, isLoading } = useMyProviderProfileQuery();
+  // Login already stores the provider type. Only older sessions without it need
+  // this lookup, which the live backend answers with 404.
+  const { data: myProfile, isLoading } = useMyProviderProfileQuery({
+    enabled: user?.role === "provider" && !user.providerType,
+  });
 
   if (isLoading) {
     return (

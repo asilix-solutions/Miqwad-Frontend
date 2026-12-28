@@ -10,10 +10,11 @@ export const providersKeys = {
   myProfile: () => [...providersKeys.all, "profile", "me"] as const,
 };
 
-export function useMyProviderProfileQuery() {
+export function useMyProviderProfileQuery({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: providersKeys.myProfile(),
     queryFn: () => providersApi.myProfile(),
+    enabled,
     retry: false, // Don't loop if unauthenticated or not a provider
   });
 }
