@@ -9,10 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetClose } from "@/components/ui/sheet";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
+import { cn } from "@shared/lib/utils";
+import { useSidebarPreferences } from "../../hooks/useSidebarPreferences";
 
 export function AdminLayout() {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
+  const { isCompact } = useSidebarPreferences();
   // Live tow-truck order events for the whole admin area (bell, toasts and
   // query refresh); torn down only on logout.
   useNotificationsHub("admin");
@@ -29,7 +32,12 @@ export function AdminLayout() {
     <div className="flex min-h-screen bg-[var(--color-app-bg,#F5F6FA)]">
       <NotificationToastHost />
       <AdminSidebar />
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:ms-[260px]">
+      <div
+        className={cn(
+          "flex min-h-screen min-w-0 flex-1 flex-col",
+          isCompact ? "lg:ms-[88px]" : "lg:ms-[260px]",
+        )}
+      >
         <div className="sticky top-0 z-30">
           <AdminTopbar>
             <Sheet open={open} onOpenChange={setOpen}>

@@ -41,6 +41,14 @@ function load(relative) {
           },
         }),
       };
+    // Server state and the live hub: no network here, only fixed counts.
+    if (name.endsWith("/useWaitingOrdersCount"))
+      return { useWaitingOrdersCount: () => ({ data: 33 }) };
+    if (name.endsWith("/useSuppliersQueries"))
+      return { useSuppliersSummaryQuery: () => ({ data: { unpaidSales: 5 } }) };
+    if (name.endsWith("/useNotificationsHub")) return { useNotificationsHub: () => undefined };
+    if (name === "@shared/provider-ui")
+      return { NotificationToastHost: () => null, NotificationBell: () => null };
     if (name.startsWith("@modules/")) return load("src/modules/" + name.slice(9));
     if (name.startsWith("@shared/")) return load("src/shared/" + name.slice(8));
     if (name.startsWith("@/")) return load("src/" + name.slice(2));
@@ -53,21 +61,32 @@ function load(relative) {
 const text = fs.readFileSync(path.join(root, "src/app/i18n.ts"), "utf8");
 const ast = ts.createSourceFile("i18n.ts", text, ts.ScriptTarget.Latest, true);
 const dictionaries = {};
-const { towTruckAr, towTruckEn } = load("src/modules/tow-truck/i18n.ts");
-// Module dictionaries spread into src/app/i18n.ts must be bound here too.
-const { dealerFinanceAr, dealerFinanceEn } = load("src/modules/dealer-finance/i18n.ts");
+// Module dictionaries spread into src/app/i18n.ts, bound by their import names.
+const imported = {};
+for (const statement of ast.statements) {
+  const names = ts.isImportDeclaration(statement) && statement.importClause?.namedBindings;
+  if (!names || !ts.isNamedImports(names)) continue;
+  const from = statement.moduleSpecifier.text;
+  if (!/^(@modules|@shared|@|\.)\//.test(from)) continue;
+  const file = from.startsWith("@modules/")
+    ? "src/modules/" + from.slice(9)
+    : from.startsWith("@shared/")
+      ? "src/shared/" + from.slice(8)
+      : from.startsWith("@/")
+        ? "src/" + from.slice(2)
+        : path.join("src/app", from);
+  for (const { name, propertyName } of names.elements)
+    if (/(Ar|En)$/.test(name.text)) imported[name.text] = load(file)[(propertyName ?? name).text];
+}
 for (const statement of ast.statements)
   if (ts.isVariableStatement(statement)) {
     for (const declaration of statement.declarationList.declarations) {
       const name = declaration.name.getText(ast);
       if (name === "ar" || name === "en")
         dictionaries[name] = new Function(
-          "towTruckAr",
-          "towTruckEn",
-          "dealerFinanceAr",
-          "dealerFinanceEn",
+          ...Object.keys(imported),
           "return (" + declaration.initializer.getText(ast) + ")",
-        )(towTruckAr, towTruckEn, dealerFinanceAr, dealerFinanceEn);
+        )(...Object.values(imported));
     }
   }
 const { WorkspaceSwitcher } = load("src/modules/admin/components/layout/WorkspaceSwitcher.tsx");
@@ -199,6 +218,81 @@ function test(label, fn) {
     );
     assert.equal(links(render(AdminSidebar, "/admin/tow-truck")).length, 0);
     assert.ok(links(render(AdminSidebar, "/admin/users")).some((a) => a.href === "/admin/users"));
+  });
+  const { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS } = load("src/modules/admin/config/adminNavigation.ts");
+  const { isGroupOpen, parseSidebarPreferences } = load(
+    "src/modules/admin/lib/sidebarPreferences.ts",
+  );
+  const { setGroupOpen, toggleSidebarWidth } = load(
+    "src/modules/admin/hooks/useSidebarPreferences.ts",
+  );
+  /** Each group's button and its list, as rendered: open lists carry no `inert`. */
+  const openGroups = (html) =>
+    [...html.matchAll(/<button[^>]*aria-expanded="(true|false)"[^>]*aria-controls/g)].map(
+      (m) => m[1] === "true",
+    );
+  test("every section belongs to exactly one group and both languages name the groups", () => {
+    const keys = ADMIN_NAV_ITEMS.map((item) => item.key);
+    assert.equal(new Set(keys).size, keys.length);
+    for (const { id } of ADMIN_NAV_GROUPS)
+      for (const lang of ["ar", "en"]) assert.ok(dictionaries[lang].admin.sidebar.groups[id], id);
+  });
+  test("stored sidebar preferences survive bad data", () => {
+    const empty = { isCompact: false, groups: {} };
+    for (const bad of [null, "x", 4, [], { isCompact: "yes", groups: "no" }])
+      assert.deepEqual(parseSidebarPreferences(bad), empty);
+    assert.deepEqual(
+      parseSidebarPreferences({ isCompact: true, groups: { finance: true, system: 1 } }),
+      { isCompact: true, groups: { finance: true } },
+    );
+  });
+  test("defaults open daily work and the current group; a choice wins", () => {
+    assert.equal(isGroupOpen({}, "operations", undefined), true);
+    assert.equal(isGroupOpen({}, "finance", undefined), false);
+    assert.equal(isGroupOpen({}, "finance", "finance"), true);
+    assert.equal(isGroupOpen({ finance: false }, "finance", "finance"), false);
+  });
+  test("a group without permitted sections is not shown", () => {
+    user = { role: "admin", permissions: ["orders.view"], fullName: "Orders only" };
+    const html = render(AdminSidebar, "/admin/dashboard");
+    assert.ok(!html.includes(dictionaries.en.admin.sidebar.groups.marketing));
+    assert.ok(html.includes(dictionaries.en.admin.sidebar.groups.operations));
+  });
+  user = { role: "admin", permissions: ["*"], fullName: "Full" };
+  test("full administrator reaches every visible section once", () => {
+    const anchors = links(render(AdminSidebar, "/admin/dashboard"));
+    assert.deepEqual(
+      anchors.map((a) => a.href),
+      ADMIN_NAV_ITEMS.map((item) => item.path),
+    );
+  });
+  test("closing a group shows its waiting count and marks the current section", () => {
+    const { currentSection } = dictionaries.en.admin.sidebar;
+    const before = render(AdminSidebar, "/admin/orders");
+    assert.equal(openGroups(before)[0], true);
+    assert.ok(!before.includes(currentSection));
+    setGroupOpen("operations", false);
+    const after = render(AdminSidebar, "/admin/orders");
+    assert.equal(openGroups(after)[0], false);
+    assert.ok(after.includes(currentSection));
+    const button = after.split("aria-controls")[1].split("</button>")[0];
+    assert.ok(button.includes("33"));
+    setGroupOpen("operations", true);
+  });
+  test("collapsed menu keeps the dashboard and one entry per group; the sheet stays full", () => {
+    toggleSidebarWidth();
+    const html = render(AdminSidebar, "/admin/orders");
+    assert.deepEqual(
+      links(html).map((a) => a.href),
+      ["/admin/dashboard"],
+    );
+    assert.equal(html.match(/aria-haspopup="menu"/g).length, ADMIN_NAV_GROUPS.length);
+    assert.ok(html.includes(dictionaries.en.admin.sidebar.expand));
+    assert.equal(
+      links(render(AdminSidebar, "/admin/orders", { mobile: true })).length,
+      ADMIN_NAV_ITEMS.length,
+    );
+    toggleSidebarWidth();
   });
   for (const role of ["provider", "customer", "driver"]) {
     user = { role, permissions: ["*"] };

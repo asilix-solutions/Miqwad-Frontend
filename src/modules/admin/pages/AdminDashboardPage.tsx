@@ -16,6 +16,7 @@ import { OverviewStats } from "../components/dashboard/OverviewStats";
 import { QuickActions } from "../components/dashboard/QuickActions";
 import { RevenueTrend } from "../components/dashboard/RevenueTrend";
 import { isAdminFeatureAvailable } from "../config/featureCapabilities";
+import { auditEntityLabel } from "../lib/auditEntityLabel";
 import { useAdminProvidersQuery, useAuditLogsQuery } from "../hooks/useAdminQueries";
 
 /**
@@ -86,7 +87,13 @@ function RecentActivity() {
               <div className="flex items-center gap-2 overflow-hidden">
                 <StatusBadge status={log.action} kind="audit" />
                 <span className="truncate text-sm text-[var(--color-ink-body)]">
-                  {(i18n.language.startsWith("ar") ? log.summaryAr : log.summaryEn) || log.action}
+                  {auditEntityLabel(log.entityType, t)}
+                  {log.entityId && (
+                    <>
+                      {" "}
+                      <bdi>#{log.entityId}</bdi>
+                    </>
+                  )}
                 </span>
               </div>
               <span className="shrink-0 text-xs text-[var(--color-muted)]">
