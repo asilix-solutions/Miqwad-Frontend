@@ -12,6 +12,7 @@ export const StorageKeys = {
   language: `${PREFIX}language`,
   user: `${PREFIX}user`,
   notificationsMuted: `${PREFIX}notificationsMuted`,
+  adminSidebar: `${PREFIX}adminSidebar`,
 } as const;
 
 export type StorageKey = (typeof StorageKeys)[keyof typeof StorageKeys];

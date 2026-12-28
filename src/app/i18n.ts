@@ -748,6 +748,19 @@ const ar = {
       label: "مساحات العمل",
       account: "قائمة حساب {{name}}",
     },
+    sidebar: {
+      collapse: "تقليص القائمة",
+      expand: "توسيع القائمة",
+      currentSection: "القسم الحالي",
+      groups: {
+        operations: "التشغيل",
+        accounts: "الحسابات",
+        catalog: "الكتالوج",
+        finance: "المالية",
+        marketing: "التسويق",
+        system: "النظام",
+      },
+    },
     featureUnavailable: {
       badge: "قريبًا",
       title: "هذه الميزة غير متاحة حاليًا",
@@ -4436,6 +4449,19 @@ const en: typeof ar = {
       towCompact: "Tow trucks",
       label: "Workspaces",
       account: "Account menu for {{name}}",
+    },
+    sidebar: {
+      collapse: "Collapse menu",
+      expand: "Expand menu",
+      currentSection: "Current section",
+      groups: {
+        operations: "Operations",
+        accounts: "Accounts",
+        catalog: "Catalog",
+        finance: "Finance",
+        marketing: "Marketing",
+        system: "System",
+      },
     },
     featureUnavailable: {
       badge: "Coming soon",
