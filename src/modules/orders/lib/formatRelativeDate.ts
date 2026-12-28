@@ -5,6 +5,8 @@
  * Feature-scoped (orders only) — mirrors src/modules/addresses/lib/formatRelativeDate.ts.
  */
 
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
+
 const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
   { amount: 60, unit: "seconds" },
   { amount: 60, unit: "minutes" },
@@ -16,7 +18,7 @@ const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
 ];
 
 export function formatRelativeDate(isoString: string, locale: string): string {
-  const date = new Date(isoString);
+  const date = new Date(asUtcTimestamp(isoString));
   if (isNaN(date.getTime())) return isoString;
 
   const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });

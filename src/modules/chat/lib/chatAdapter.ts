@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
 import { AppError } from "@shared/types/api";
 import type {
   BlockedUser,
@@ -71,7 +72,7 @@ export function mapMessage(value: unknown, conversationId?: number): ChatMessage
     senderId: raw.senderId,
     receiverId: raw.receiverId,
     content: raw.message ?? "",
-    sentAt: raw.date,
+    sentAt: asUtcTimestamp(raw.date),
     isRead: raw.isRead,
     conversationId,
     attachments: raw.attachments ?? [],
@@ -117,7 +118,7 @@ export function mapConversationPage(value: unknown): ConversationPage {
     items: rows.map((r) => ({
       ...mapConversation(r),
       lastMessage: r.lastMessage ?? undefined,
-      lastAt: r.date ?? undefined,
+      lastAt: r.date ? asUtcTimestamp(r.date) : undefined,
       unreadCount: r.unreadCount,
     })),
     page: Array.isArray(raw) ? 1 : raw.pageNumber,
@@ -158,7 +159,7 @@ export function mapHubMessage(value: unknown): ChatMessage | null {
     receiverId: r.receiverId,
     senderName: r.senderName ?? undefined,
     content: r.content ?? "",
-    sentAt: r.sentAt,
+    sentAt: asUtcTimestamp(r.sentAt),
     attachments: r.attachments ?? [],
   };
 }

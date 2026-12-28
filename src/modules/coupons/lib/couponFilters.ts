@@ -1,3 +1,4 @@
+import { couponUtcDate } from "./couponPresentation";
 import type { CouponsListParams, CouponSort } from "../types";
 
 export interface CouponFiltersValue {
@@ -30,8 +31,8 @@ export function couponFiltersParams(
             },
           }
         : {}),
-    fromDate: value.fromDate ? `${value.fromDate}:00` : undefined,
-    toDate: value.toDate ? `${value.toDate}:00` : undefined,
+    fromDate: value.fromDate ? couponUtcDate(value.fromDate) : undefined,
+    toDate: value.toDate ? couponUtcDate(value.toDate) : undefined,
     sortBy: value.sortBy,
     sortDescending: value.sortDescending,
   };

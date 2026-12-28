@@ -1,10 +1,11 @@
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
 import { AppError } from "@shared/types/api";
 import type { Coupon } from "../types";
 
 export function couponLifecycle(coupon: Coupon, now = Date.now()) {
   if (!coupon.isActive) return "disabled";
-  const start = new Date(coupon.startDate).getTime();
-  const end = coupon.endDate === null ? null : new Date(coupon.endDate).getTime();
+  const start = new Date(asUtcTimestamp(coupon.startDate)).getTime();
+  const end = coupon.endDate === null ? null : new Date(asUtcTimestamp(coupon.endDate)).getTime();
   if (!Number.isFinite(start) || (end !== null && !Number.isFinite(end))) return "unknown";
   if (end !== null && end < now) return "expired";
   if (start > now) return "scheduled";
@@ -33,10 +34,23 @@ export function couponErrorKey(error: unknown) {
   }
   return "coupons.errors.request";
 }
-/** Preserve the backend's bare-local calendar values, including unchanged precision. */
+/** UTC wire value → the admin's local `YYYY-MM-DDTHH:mm` for a datetime-local input. */
 export function couponDateInput(value: string | null) {
-  return value?.slice(0, 16) ?? "";
+  if (!value) return "";
+  const date = new Date(asUtcTimestamp(value));
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return (
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
 }
+/** Local input → UTC instant. An untouched value goes back exactly as it came. */
 export function couponWriteDate(value: string, original?: string | null) {
-  return original && couponDateInput(original) === value ? original : `${value}:00`;
+  if (original && couponDateInput(original) === value) return asUtcTimestamp(original);
+  return couponUtcDate(value);
+}
+/** `datetime-local` value → UTC ISO, as the coupon endpoints expect. */
+export function couponUtcDate(value: string) {
+  return new Date(value).toISOString();
 }

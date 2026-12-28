@@ -33,6 +33,7 @@ export function RevenueTrend({ className }: { className?: string }) {
   const month = (value: string, year = false) =>
     formatDate(`${value}-01T00:00:00`, i18n.language, {
       month: "short",
+      timeZone: "UTC",
       ...(year && { year: "numeric" }),
     });
 
