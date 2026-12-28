@@ -1,32 +1,43 @@
 /**
  * @file OrderStatsStrip.tsx
  * @description Light, understated stats row above the orders table — total
- * count + a count per status, derived client-side from the currently loaded
- * page (no extra endpoint, per the Phase 2 spec). Clicking a status stat
- * sets the status filter.
+ * count + a count per status over ALL orders matching the other filters, not
+ * just the loaded page. Clicking a status sets the (server-side) status filter.
  */
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "@/components/ui/skeleton";
+import { orderKeys } from "../hooks/useOrdersQueries";
 import { ORDER_STATUS_OPTIONS, orderStatusToI18nKey } from "../lib/orderEnums";
-import type { Order, OrderStatus } from "../types";
+import { fetchOrderStatusCounts, type OrderCountFilters } from "../lib/orderStatusCounts";
+import type { OrderStatus } from "../types";
 
 interface Props {
-  items: Order[];
+  /** The active filters except status, so every chip keeps its own count. */
+  filters: OrderCountFilters;
   activeStatus: OrderStatus | "all";
   onStatusClick: (status: OrderStatus | "all") => void;
 }
 
-export function OrderStatsStrip({ items, activeStatus, onStatusClick }: Props) {
+export function OrderStatsStrip({ filters, activeStatus, onStatusClick }: Props) {
   const { t } = useTranslation();
+  // Under `orderKeys.all`, so editing or deleting an order refreshes the counts.
+  const { data: counts, isPending } = useQuery({
+    queryKey: [...orderKeys.all, "statusCounts", filters],
+    queryFn: ({ signal }) => fetchOrderStatusCounts(filters, signal),
+    placeholderData: keepPreviousData,
+  });
 
-  const total = items.length;
-  const countByStatus = (status: OrderStatus) => items.filter((o) => o.status === status).length;
-
-  const stats: { key: OrderStatus | "all"; label: string; count: number }[] = [
-    { key: "all", label: t("orders.stats.total"), count: total },
+  const stats: { key: OrderStatus | "all"; label: string; count: number | undefined }[] = [
+    {
+      key: "all",
+      label: t("orders.stats.total"),
+      count: counts && ORDER_STATUS_OPTIONS.reduce((sum, status) => sum + counts[status], 0),
+    },
     ...ORDER_STATUS_OPTIONS.map((status) => ({
       key: status,
       label: t(orderStatusToI18nKey(status)),
-      count: countByStatus(status),
+      count: counts?.[status],
     })),
   ];
 
@@ -36,6 +47,7 @@ export function OrderStatsStrip({ items, activeStatus, onStatusClick }: Props) {
         <button
           type="button"
           key={stat.key}
+          aria-pressed={activeStatus === stat.key}
           onClick={() => onStatusClick(stat.key)}
           className={`flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-start transition-colors duration-150 ${
             activeStatus === stat.key
@@ -43,7 +55,16 @@ export function OrderStatsStrip({ items, activeStatus, onStatusClick }: Props) {
               : "border-[var(--color-divider)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)]"
           }`}
         >
-          <span className="text-sm font-semibold text-[var(--color-ink-body)]">{stat.count}</span>
+          {/* Counts are a hint: if they fail to load, the filters still work without them. */}
+          {isPending ? (
+            <Skeleton className="h-4 w-6 rounded" />
+          ) : (
+            stat.count !== undefined && (
+              <span className="text-sm font-semibold text-[var(--color-ink-body)] tabular-nums">
+                {stat.count}
+              </span>
+            )
+          )}
           <span className="text-xs text-[var(--color-muted)]">{stat.label}</span>
         </button>
       ))}

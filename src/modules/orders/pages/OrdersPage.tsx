@@ -15,10 +15,10 @@
  * Type filtering is now SERVER-SIDE via the `OrderType` numeric-enum param
  * (live-verified: 200 + filtered totalCount). The dropdown value maps to a
  * number through ORDER_TYPE_MAP; "all" omits the param. Status filtering
- * stays client-side on the fetched page (via the stats strip), unchanged.
+ * (via the stats strip) is server-side too, through `Statuses`.
  */
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, Pencil, PackageOpen, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,17 @@ import {
 } from "@/components/ui/pagination";
 import { DataTable, type DataTableColumn } from "@shared/components/DataTable";
 import { Can } from "@shared/auth/Can";
+import { dayBoundary } from "@shared/lib/dayBoundary";
+import { cn } from "@shared/lib/utils";
 import { useOrdersList } from "../hooks/useOrdersQueries";
 import type { Order, OrderStatus, OrderType } from "../types";
-import { paymentMethodToI18nKey, ORDER_TYPE_MAP, ORDER_TYPE_OPTIONS } from "../lib/orderEnums";
+import {
+  orderStatusToNumber,
+  paymentMethodToI18nKey,
+  ORDER_TYPE_MAP,
+  ORDER_TYPE_OPTIONS,
+} from "../lib/orderEnums";
+import type { OrderCountFilters } from "../lib/orderStatusCounts";
 import { formatRelativeDate } from "../lib/formatRelativeDate";
 import { OrderDetailDialog } from "../components/OrderDetailDialog";
 import { OrderUpdateDialog } from "../components/OrderUpdateDialog";
@@ -43,6 +51,7 @@ import { OrderStatsStrip } from "../components/OrderStatsStrip";
 import { OrderFilters, type OrderSortBy } from "../components/OrderFilters";
 
 const PAGE_SIZE = 20;
+const SEARCH_DEBOUNCE_MS = 400;
 
 export function OrdersPage() {
   const { t, i18n } = useTranslation();
@@ -52,6 +61,8 @@ export function OrdersPage() {
   const [pageNumber, setPageNumber] = useState(1);
 
   const [search, setSearch] = useState("");
+  // What the server is asked for: the typed text once typing pauses.
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [type, setType] = useState<OrderType | "all">(() => {
     // `?type=SpareParts` (admin dashboard) opens the list already filtered.
@@ -65,37 +76,40 @@ export function OrdersPage() {
 
   useEffect(() => {
     setPageNumber(1);
-  }, [search, status, type, fromDate, toDate, sortBy, sortDescending]);
+  }, [appliedSearch, status, type, fromDate, toDate, sortBy, sortDescending]);
 
-  // Only "trackNumber" is a valid FilterBy value server-side; status is
-  // filtered client-side below (see file header). Type is server-side.
-  const trimmedSearch = search.trim();
-  const filterBy = trimmedSearch ? "trackNumber" : undefined;
-  const filterValue = trimmedSearch || undefined;
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedSearch(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
+  // Everything but status, shared by the list and the per-status counts.
   // "all" → omit the param; otherwise the numeric enum via the shared map.
-  const orderType = type === "all" ? undefined : ORDER_TYPE_MAP[type].number;
+  const filters = useMemo<OrderCountFilters>(
+    () => ({
+      filterBy: appliedSearch ? "trackNumber" : undefined,
+      filterValue: appliedSearch || undefined,
+      dateFilterBy: fromDate || toDate ? "createdAt" : undefined,
+      fromDate: fromDate ? dayBoundary(fromDate, "start") : undefined,
+      toDate: toDate ? dayBoundary(toDate, "end") : undefined,
+      orderType: type === "all" ? undefined : ORDER_TYPE_MAP[type].number,
+    }),
+    [appliedSearch, fromDate, toDate, type],
+  );
 
   const q = useOrdersList({
     pageNumber,
     pageSize: PAGE_SIZE,
     sortBy,
     sortDescending,
-    filterBy,
-    filterValue,
-    dateFilterBy: fromDate || toDate ? "createdAt" : undefined,
-    fromDate: fromDate || undefined,
-    toDate: toDate || undefined,
-    orderType,
+    ...filters,
+    status: status === "all" ? undefined : orderStatusToNumber(status),
   });
-  const fetchedItems = q.data?.items ?? [];
+  const items = q.data?.items ?? [];
   const totalPages = q.data?.totalPages ?? 1;
 
-  // Server already applied the type filter; status stays client-side.
-  const items = status === "all" ? fetchedItems : fetchedItems.filter((o) => o.status === status);
-
   const hasActiveFilters = Boolean(
-    trimmedSearch || status !== "all" || type !== "all" || fromDate || toDate,
+    search.trim() || status !== "all" || type !== "all" || fromDate || toDate,
   );
 
   const clearFilters = () => {
@@ -243,7 +257,7 @@ export function OrdersPage() {
       </div>
 
       <OrderStatsStrip
-        items={fetchedItems}
+        filters={filters}
         activeStatus={status}
         onStatusClick={(s) => setStatus(s)}
       />
@@ -271,11 +285,12 @@ export function OrdersPage() {
         isLoading={q.isLoading}
         isError={q.isError}
         errorText={t("orders.error")}
-        emptyText={t("orders.emptyDescription")}
+        emptyText={t(hasActiveFilters ? "orders.noResults" : "orders.emptyDescription")}
+        containerClassName={cn("transition-opacity", q.isPlaceholderData && "opacity-60")}
         getRowKey={(row) => row.id}
       />
 
-      {!q.isLoading && !q.isError && items.length === 0 && (
+      {!q.isLoading && !q.isError && items.length === 0 && !hasActiveFilters && (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
           <PackageOpen className="size-8 text-[var(--color-muted)]" />
           <p className="text-sm font-medium text-[var(--color-ink-body)]">

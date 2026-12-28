@@ -1359,6 +1359,7 @@ const ar = {
     edit: "تعديل الطلب",
     emptyTitle: "لا توجد طلبات بعد",
     emptyDescription: "لم يتم استلام أي طلبات بعد",
+    noResults: "لا توجد طلبات مطابقة للفلاتر",
     error: "تعذر تحميل الطلبات",
     columns: {
       trackNumber: "رقم التتبع",
@@ -3072,6 +3073,7 @@ const ar = {
       viewDetail: "عرض التفاصيل",
       emptyTitle: "لا توجد طلبات بعد",
       emptyDescription: "ستظهر طلبات عملائك هنا فور ورودها",
+      noResults: "لا توجد طلبات بهذه الحالة",
       toasts: {
         startPreparingSuccess: "تم بدء تجهيز الطلب",
         shipSuccess: "تم شحن الطلب بنجاح",
@@ -5046,6 +5048,7 @@ const en: typeof ar = {
     edit: "Edit Order",
     emptyTitle: "No orders yet",
     emptyDescription: "No orders have been received yet",
+    noResults: "No orders match the filters",
     error: "Failed to load orders",
     columns: {
       trackNumber: "Track Number",
@@ -6780,6 +6783,7 @@ const en: typeof ar = {
       viewDetail: "View Details",
       emptyTitle: "No orders yet",
       emptyDescription: "Customer orders will appear here once they arrive",
+      noResults: "No orders with this status",
       toasts: {
         startPreparingSuccess: "Order is now being prepared",
         shipSuccess: "Order shipped successfully",

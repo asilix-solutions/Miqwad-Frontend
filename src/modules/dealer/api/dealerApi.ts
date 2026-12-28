@@ -104,6 +104,7 @@ export const dealerApi = {
         PageSize: params.pageSize ?? DEFAULT_PAGE_SIZE,
         // axios drops `undefined` params, so an "all" selection omits the key.
         OrderType: params.orderType,
+        Statuses: params.status,
       },
     });
     return fromRawPage(unwrap(data));

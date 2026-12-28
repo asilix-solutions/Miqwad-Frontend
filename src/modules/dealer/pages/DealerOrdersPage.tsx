@@ -6,19 +6,17 @@
  * - No order-TYPE filter: a dealer is a single provider type and `/api/Orders`
  *   is already provider-scoped by the JWT, so every result is the same
  *   OrderType — a client-side type filter would be a misleading no-op.
- * - STATUS tabs are client-side over the fetched page.
+ * - STATUS tabs are server-side (`Statuses`), so they cover every page.
  * - Results are provider-scoped by the JWT — no client-side dealer filter.
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShoppingCart } from "lucide-react";
-import {
-  ProviderPageHeader,
-  ProviderTabs,
-  ProviderEmptyState,
-} from "@shared/provider-ui";
+import { ProviderPageHeader, ProviderTabs, ProviderEmptyState } from "@shared/provider-ui";
+import { cn } from "@shared/lib/utils";
 import { useDealerOrdersQuery } from "../hooks/useDealerQueries";
+import { dealerStatusToNumber } from "../lib/orderAdapter";
 import type { OrderStatus } from "../types";
 import { OrderList } from "../components/OrderList";
 
@@ -32,17 +30,18 @@ export function DealerOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [pageNumber, setPageNumber] = useState(1);
 
-  const q = useDealerOrdersQuery({ pageNumber, pageSize: PAGE_SIZE });
+  const q = useDealerOrdersQuery({
+    pageNumber,
+    pageSize: PAGE_SIZE,
+    status: statusFilter === "all" ? undefined : dealerStatusToNumber(statusFilter as OrderStatus),
+  });
 
   const totalPages = q.data?.totalPages ?? 1;
 
-  // Status stays client-side over the fetched page.
-  const visibleOrders = useMemo(() => {
-    const rows = q.data?.items ?? [];
-    return statusFilter === "all"
-      ? rows
-      : rows.filter((o) => o.status === (statusFilter as OrderStatus));
-  }, [q.data?.items, statusFilter]);
+  const changeStatus = (value: string) => {
+    setStatusFilter(value);
+    setPageNumber(1);
+  };
 
   const statusTabs = STATUS_TAB_VALUES.map((value) => ({
     value,
@@ -52,8 +51,8 @@ export function DealerOrdersPage() {
   const emptyState = (
     <ProviderEmptyState
       icon={<ShoppingCart className="h-8 w-8" aria-hidden />}
-      title={t("dealer.orders.emptyTitle")}
-      description={t("dealer.orders.emptyDescription")}
+      title={t(statusFilter === "all" ? "dealer.orders.emptyTitle" : "dealer.orders.noResults")}
+      description={statusFilter === "all" ? t("dealer.orders.emptyDescription") : undefined}
     />
   );
 
@@ -69,18 +68,22 @@ export function DealerOrdersPage() {
 
       {/* Status filter */}
       <div className="provider-fade-up" style={{ animationDelay: "40ms" }}>
-        <ProviderTabs tabs={statusTabs} value={statusFilter} onChange={setStatusFilter} />
+        <ProviderTabs tabs={statusTabs} value={statusFilter} onChange={changeStatus} />
       </div>
 
       {/* Order card list */}
       <div className="provider-fade-up" style={{ animationDelay: "80ms" }}>
-        <OrderList
-          orders={visibleOrders}
-          isLoading={q.isLoading}
-          isError={q.isError}
-          onRetry={() => { void q.refetch(); }}
-          emptyState={emptyState}
-        />
+        <div className={cn("transition-opacity", q.isPlaceholderData && "opacity-60")}>
+          <OrderList
+            orders={q.data?.items ?? []}
+            isLoading={q.isLoading}
+            isError={q.isError}
+            onRetry={() => {
+              void q.refetch();
+            }}
+            emptyState={emptyState}
+          />
+        </div>
       </div>
 
       {/* Pagination */}
