@@ -26,13 +26,17 @@ export interface AuditLogEntry {
   createdAt: string;          // ISO
 }
 
+/** The one field filter the server accepts per request (text matches when it contains the value). */
+export interface AuditLogFilter {
+  by: "EntityName" | "Action" | "EntityId";
+  /** For `Action`, an `AuditAction`. */
+  value: string;
+}
+
 export interface AuditLogQuery {
   page: number;
   pageSize: number;
-  module?: string;
-  action?: AuditAction;
-  actorId?: string;
-  dateFrom?: string;          // ISO date
-  dateTo?: string;            // ISO date
-  search?: string;
+  filter?: AuditLogFilter;
+  dateFrom?: string;          // yyyy-mm-dd, the user's calendar day
+  dateTo?: string;            // yyyy-mm-dd, whole day included
 }

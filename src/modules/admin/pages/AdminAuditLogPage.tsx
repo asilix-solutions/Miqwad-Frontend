@@ -3,7 +3,7 @@
  * @description Admin page for viewing and exporting the system audit log.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuditLogsQuery } from "../hooks/useAdminQueries";
 import { DataTable } from "../components/shared/DataTable";
@@ -14,19 +14,22 @@ import { StatusBadge } from "../components/shared/StatusBadge";
 import { formatDate } from "@shared/lib/formatDate";
 import { Download, ChevronRight, ChevronLeft } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { AuditLogEntry, AuditAction } from "@modules/audit/types";
+import type { AuditLogEntry, AuditAction, AuditLogFilter } from "@modules/audit/types";
 import { AuditDetailDrawer } from "../components/audit/AuditDetailDrawer";
 import { toast } from "sonner";
 
 // Real backend action vocabulary is limited to create/update/delete (see
 // audit.adapter.ts) — no approve/reject/suspend/etc., which were mock-only.
 const AUDIT_ACTIONS: AuditAction[] = ["create", "update", "delete"];
+const SEARCH_DEBOUNCE_MS = 400;
+/** The latest records, only to list the module names that exist in the log. */
+const MODULE_SAMPLE = { page: 1, pageSize: 100 };
 
 export function AdminAuditLogPage() {
   const { t, i18n } = useTranslation();
 
-  const [moduleFilter, setModuleFilter] = useState<string>("all");
-  const [actionFilter, setActionFilter] = useState<string>("all");
+  // The server takes one field filter at a time, so choosing one replaces the other.
+  const [filter, setFilter] = useState<AuditLogFilter | undefined>(undefined);
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   const [search, setSearch] = useState<string>("");
@@ -38,12 +41,33 @@ export function AdminAuditLogPage() {
   const { data, isLoading, error } = useAuditLogsQuery({
     page,
     pageSize,
-    module: moduleFilter === "all" ? undefined : moduleFilter,
-    action: actionFilter === "all" ? undefined : (actionFilter as AuditAction),
+    filter,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
-    search: search || undefined,
   });
+  const sample = useAuditLogsQuery(MODULE_SAMPLE);
+
+  const moduleFilter = filter?.by === "EntityName" ? filter.value : "all";
+  const actionFilter = filter?.by === "Action" ? filter.value : "all";
+
+  const applyFilter = (next: AuditLogFilter | undefined) => {
+    setFilter(next);
+    setSearch("");
+    setPage(1);
+  };
+
+  // The record number is applied once typing pauses.
+  useEffect(() => {
+    const value = search.trim();
+    const applied = filter?.by === "EntityId" ? filter.value : "";
+    if (value === applied) return;
+    if (!value && filter?.by !== "EntityId") return;
+    const timer = window.setTimeout(() => {
+      setFilter(value ? { by: "EntityId", value } : undefined);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [search, filter]);
 
   // No export endpoint exists on the real backend — build the CSV
   // client-side from the currently-loaded (already filtered) page.
@@ -69,12 +93,15 @@ export function AdminAuditLogPage() {
     toast.success(t("superAdmin.audit.exported"));
   };
 
-  // Backend has no fixed module taxonomy — offer whatever entity names
-  // have actually appeared on the current page instead of a guessed list.
-  const moduleOptions = useMemo(
-    () => Array.from(new Set((data?.items ?? []).map((i) => i.module))).sort(),
-    [data],
-  );
+  // Backend has no fixed module taxonomy — offer the entity names that have
+  // actually appeared in the latest records instead of a guessed list.
+  const moduleOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const entry of [...(sample.data?.items ?? []), ...(data?.items ?? [])])
+      if (entry.entityType) names.add(entry.entityType);
+    if (moduleFilter !== "all") names.add(moduleFilter);
+    return Array.from(names).sort();
+  }, [sample.data, data, moduleFilter]);
 
   const columns = [
     {
@@ -137,7 +164,7 @@ export function AdminAuditLogPage() {
 
       {/* Filters Bar */}
       <div className="flex flex-wrap gap-3 items-center mb-4">
-        <Select value={moduleFilter} onValueChange={(val) => { setModuleFilter(val); setPage(1); }} dir="rtl">
+        <Select value={moduleFilter} onValueChange={(val) => applyFilter(val === "all" ? undefined : { by: "EntityName", value: val })} dir="rtl">
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder={t("superAdmin.audit.filters.allModules")} />
           </SelectTrigger>
@@ -145,13 +172,13 @@ export function AdminAuditLogPage() {
             <SelectItem value="all">{t("superAdmin.audit.filters.allModules")}</SelectItem>
             {moduleOptions.map((m) => (
               <SelectItem key={m} value={m}>
-                {m}
+                {m.toLowerCase()}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        <Select value={actionFilter} onValueChange={(val) => { setActionFilter(val); setPage(1); }} dir="rtl">
+        <Select value={actionFilter} onValueChange={(val) => applyFilter(val === "all" ? undefined : { by: "Action", value: val })} dir="rtl">
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder={t("superAdmin.audit.filters.allActions")} />
           </SelectTrigger>
@@ -168,6 +195,7 @@ export function AdminAuditLogPage() {
         <input
           type="date"
           dir="ltr"
+          aria-label={t("superAdmin.audit.filters.dateFrom")}
           value={dateFrom}
           onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
           className="h-[var(--size-input-h)] rounded-[var(--radius-md)] border border-input px-3 bg-white text-sm"
@@ -176,6 +204,7 @@ export function AdminAuditLogPage() {
         <input
           type="date"
           dir="ltr"
+          aria-label={t("superAdmin.audit.filters.dateTo")}
           value={dateTo}
           onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
           className="h-[var(--size-input-h)] rounded-[var(--radius-md)] border border-input px-3 bg-white text-sm"
@@ -184,7 +213,8 @@ export function AdminAuditLogPage() {
         <Input
           placeholder={t("superAdmin.audit.searchPlaceholder")}
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label={t("superAdmin.audit.searchPlaceholder")}
           className="w-full sm:w-[250px]"
         />
 
@@ -201,6 +231,8 @@ export function AdminAuditLogPage() {
           </Can>
         </div>
       </div>
+
+      <p className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.filters.oneAtATime")}</p>
 
       {/* Table */}
       <div className="rounded-md border border-[var(--color-divider)] bg-white shadow-sm">
