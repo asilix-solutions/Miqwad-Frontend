@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { foldText } from "@modules/dealer-products/lib/productBoard";
+import { foldText } from "@shared/lib/foldText";
 import type { ServiceUser } from "@modules/services/service.types";
 import type { NameType } from "../lib/nameTypes";
 

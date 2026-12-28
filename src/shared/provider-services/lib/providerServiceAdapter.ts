@@ -94,6 +94,7 @@ export function adaptServiceCatalogItem(raw: RawServiceCatalogItem): ServiceCata
     id: String(raw?.id ?? ""),
     name: raw?.name ?? "",
     parentServiceId: raw?.parentServiceId != null ? String(raw.parentServiceId) : null,
+    isGeneral: raw?.type === 7 || raw?.type === "General",
     categories: Array.isArray(raw?.categories)
       ? raw.categories.map((c) => ({ id: String(c.id), name: c.name ?? "" }))
       : [],

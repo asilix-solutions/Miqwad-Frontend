@@ -64,6 +64,8 @@ export interface ServiceCatalogItem {
   id: string;
   name: string;
   parentServiceId: string | null;
+  /** Open to every provider type, not only the caller's own. */
+  isGeneral: boolean;
   categories: ServiceCategoryRef[];
   isActive: boolean;
 }
