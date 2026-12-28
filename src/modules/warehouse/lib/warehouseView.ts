@@ -11,16 +11,15 @@ import {
 } from "../api/warehouseApi";
 import {
   STOCK_STATUS,
+  type StockCounts,
+  type StockCountsParams,
   type StockStatusCode,
   type StockStatusKey,
-  type WarehouseDealersParams,
   type WarehouseStockParams,
-  type WarehouseSummaryParams,
   type WarehouseViewState,
 } from "../types";
 
 export const WAREHOUSE_URL = {
-  tab: "tab",
   threshold: "low",
   dealer: "dealer",
   search: "q",
@@ -28,9 +27,6 @@ export const WAREHOUSE_URL = {
   active: "active",
   page: "page",
   pageSize: "size",
-  dealerSearch: "dq",
-  dealerPage: "dpage",
-  dealerPageSize: "dsize",
 } as const;
 
 export const DEFAULT_WAREHOUSE_PAGE_SIZE = 10;
@@ -85,7 +81,6 @@ export function readWarehouseState(params: URLSearchParams): WarehouseViewState 
   const status = params.get(WAREHOUSE_URL.status);
   const active = params.get(WAREHOUSE_URL.active);
   return {
-    tab: params.get(WAREHOUSE_URL.tab) === "dealers" ? "dealers" : "stock",
     threshold: readThreshold(params.get(WAREHOUSE_URL.threshold)),
     dealerId: positiveInt(params.get(WAREHOUSE_URL.dealer)),
     search: readSearch(params.get(WAREHOUSE_URL.search)),
@@ -93,16 +88,13 @@ export function readWarehouseState(params: URLSearchParams): WarehouseViewState 
     active: active === "active" || active === "inactive" ? active : null,
     page: positiveInt(params.get(WAREHOUSE_URL.page)) ?? 1,
     pageSize: pageSize(params.get(WAREHOUSE_URL.pageSize)),
-    dealerSearch: readSearch(params.get(WAREHOUSE_URL.dealerSearch)),
-    dealerPage: positiveInt(params.get(WAREHOUSE_URL.dealerPage)) ?? 1,
-    dealerPageSize: pageSize(params.get(WAREHOUSE_URL.dealerPageSize)),
   };
 }
 
 /**
  * Applies a change to the URL. Defaults are removed so a clean view has a clean
  * URL. A stock filter change (or a threshold change) goes back to page 1 of the
- * stock list; a dealer search change goes back to page 1 of the dealers list.
+ * list.
  */
 export function writeWarehouseState(
   current: URLSearchParams,
@@ -115,7 +107,6 @@ export function writeWarehouseState(
   };
   const has = (key: keyof WarehouseViewState) => key in change;
 
-  if (has("tab")) set(WAREHOUSE_URL.tab, change.tab === "dealers" ? "dealers" : null);
   if (has("threshold")) {
     const value = clampThreshold(change.threshold ?? DEFAULT_LOW_STOCK_THRESHOLD);
     set(WAREHOUSE_URL.threshold, value === DEFAULT_LOW_STOCK_THRESHOLD ? null : String(value));
@@ -132,16 +123,6 @@ export function writeWarehouseState(
         : null,
     );
   }
-  if (has("dealerSearch")) set(WAREHOUSE_URL.dealerSearch, change.dealerSearch?.trim() || null);
-  if (has("dealerPageSize")) {
-    set(
-      WAREHOUSE_URL.dealerPageSize,
-      change.dealerPageSize && change.dealerPageSize !== DEFAULT_WAREHOUSE_PAGE_SIZE
-        ? String(change.dealerPageSize)
-        : null,
-    );
-  }
-
   const stockReset =
     has("threshold") ||
     has("dealerId") ||
@@ -152,15 +133,6 @@ export function writeWarehouseState(
   if (stockReset) next.delete(WAREHOUSE_URL.page);
   else if (has("page"))
     set(WAREHOUSE_URL.page, change.page && change.page > 1 ? String(change.page) : null);
-
-  const dealersReset = has("threshold") || has("dealerSearch") || has("dealerPageSize");
-  if (dealersReset) next.delete(WAREHOUSE_URL.dealerPage);
-  else if (has("dealerPage")) {
-    set(
-      WAREHOUSE_URL.dealerPage,
-      change.dealerPage && change.dealerPage > 1 ? String(change.dealerPage) : null,
-    );
-  }
   return next;
 }
 
@@ -169,7 +141,7 @@ export function hasStockFilters(state: WarehouseViewState): boolean {
   return Boolean(state.search) || state.status !== null || state.active !== null;
 }
 
-export function toSummaryParams(state: WarehouseViewState): WarehouseSummaryParams {
+export function toCountsParams(state: WarehouseViewState): StockCountsParams {
   return { dealerId: state.dealerId ?? undefined, lowStockThreshold: state.threshold };
 }
 
@@ -185,19 +157,8 @@ export function toStockParams(state: WarehouseViewState): WarehouseStockParams {
   };
 }
 
-export function toDealersParams(state: WarehouseViewState): WarehouseDealersParams {
-  return {
-    search: state.dealerSearch || undefined,
-    lowStockThreshold: state.threshold,
-    pageNumber: state.dealerPage,
-    pageSize: state.dealerPageSize,
-  };
-}
-
 /** Share of each status in the item count (0..1); all zero when there are no items. */
-export function stockShares(
-  counts: Record<StockStatusKey, number>,
-): Record<StockStatusKey, number> {
+export function stockShares(counts: StockCounts): StockCounts {
   const total = STOCK_STATUS_KEYS.reduce((sum, key) => sum + Math.max(0, counts[key]), 0);
   const share = (key: StockStatusKey) => (total > 0 ? Math.max(0, counts[key]) / total : 0);
   return {
