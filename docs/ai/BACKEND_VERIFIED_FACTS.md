@@ -1503,15 +1503,14 @@ record, then (with owner approval, test dealer only) one PUT.
 
 **Re-verification trigger:** first add, move and delete from «إدارة المسميات».
 
-### 30.2 One offering per service — 2026-12-28 (backend docs v2.0.2; the 409 is NOT live-probed)
+### 30.2 Several offerings per service — 2026-12-28 (owner + GET LIVE-PROBED)
 
-- A provider can offer each service once: a second `POST /api/provider-services` with the
-  same `serviceId` → 409 "You already offer this service". After deleting the offering the
-  service can be added again. Same rule for dealers and salvage specialists.
-- Consistent with the live public storefront on 2026-12-28: 77 offerings of 9 providers, no
-  provider with the same service twice.
-- So the add form marks such names and does not let them be picked. If the backend lifts the
-  rule, drop `disabled={isUsed}` and the hint in `ServiceNamePicker`.
+- The backend team lifted the "one offering per service" rule on 2026-12-28. Live proof: the public
+  storefront lists offerings 10197 and 10208 of provider 33, both for service 110, with different
+  prices and vehicles. A few hours earlier no provider had the same service twice.
+- Backend docs v2.0.2 still state the old rule and its 409; treat that line as outdated.
+- Unknown: whether two offerings with the same service AND the same vehicles are refused, and a
+  second offering from a salvage account. A 409 shows the backend's own message in the form.
 - The names come from the same `GET /api/Services` that «إدارة المسميات» manages; for a provider
   token the backend returns its own type plus General (docs).
 

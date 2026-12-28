@@ -2,13 +2,12 @@
  * Picks the name of a new offering from the names managed in admin «إدارة
  * المسميات», shown as the same tree. Any level can be picked. Search lists the
  * matches flat, each with its place in the tree.
- *
- * A name the provider already offers can't be picked: the backend accepts one
- * offering per name and answers a second one with 409.
+ * A name the provider already offers is marked but can be picked again: the
+ * same part may differ in price, condition or vehicles.
  */
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, ChevronRight, Folder, Info, Package, Search, Tag } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Folder, Package, Search, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { ProviderDialog, ProviderEmptyState, ProviderSkeleton } from "@shared/provider-ui";
@@ -63,7 +62,6 @@ export function ServiceNamePicker({
         .filter((section) => section.roots.length > 0)
     : sections;
   const allExpanded = branchIds.every((id) => expanded.has(id));
-  const hasUsedName = (names ?? []).some((item) => existingServiceIds.has(item.id));
 
   const toggle = (id: string) =>
     setExpanded((current) => {
@@ -101,12 +99,8 @@ export function ServiceNamePicker({
             ))}
           <button
             type="button"
-            disabled={isUsed}
             onClick={() => onSelect(item)}
-            className={cn(
-              "flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-start text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]",
-              isUsed ? "cursor-not-allowed" : "cursor-pointer hover:bg-[var(--color-surface-2)]",
-            )}
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-start text-sm transition-colors outline-none hover:bg-[var(--color-surface-2)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]"
           >
             <Icon
               aria-hidden
@@ -118,9 +112,8 @@ export function ServiceNamePicker({
             <span className="min-w-0 flex-1">
               <span
                 className={cn(
-                  "block break-words",
+                  "block break-words text-[var(--color-ink-body)]",
                   isBranch && "font-semibold",
-                  isUsed ? "text-[var(--color-muted)]" : "text-[var(--color-ink-body)]",
                 )}
               >
                 <bdi>{item.name}</bdi>
@@ -172,13 +165,6 @@ export function ServiceNamePicker({
             className="h-[var(--size-input-h)] w-full rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface)] ps-10 pe-3 text-sm text-[var(--color-ink-body)] transition-colors duration-[var(--dur-fast)] outline-none placeholder:text-[var(--color-muted)] focus-visible:border-[var(--color-brand-orange)] focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)]/20"
           />
         </div>
-
-        {hasUsedName && (
-          <p className="flex items-start gap-2 text-xs text-[var(--color-ink-secondary)]">
-            <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-            {t("providerService.namePicker.usedHint")}
-          </p>
-        )}
 
         {!searching && branchIds.length > 0 && (
           <Button

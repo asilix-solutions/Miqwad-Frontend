@@ -125,7 +125,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
     }
   }, [open, mode, part, reset]);
 
-  // Services already offered — excludes the row being edited so its own service isn't self-disabled.
+  // Names already offered, marked in the picker.
   const existingServiceIds = new Set(
     (partsQuery.data?.items ?? [])
       .filter((p) => !(mode === "edit" && part && p.id === part.id))
