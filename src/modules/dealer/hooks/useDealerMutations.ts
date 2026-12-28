@@ -14,7 +14,6 @@ import {
   adaptToUpdatePayload,
   type UploadProgressHandler,
 } from "@shared/provider-services";
-import { AppError } from "@shared/types/api";
 import { dealerKeys } from "./useDealerQueries";
 import type { ProductFormValues } from "../schemas/productSchema";
 
@@ -71,15 +70,7 @@ export function useDeleteProductImagesMutation() {
       productId: string;
       attachmentIds: string[];
     }) => {
-      const failedIds: string[] = [];
-      for (const attachmentId of attachmentIds) {
-        try {
-          await providerServicesApi.removeImage(Number(productId), Number(attachmentId));
-        } catch (error) {
-          if (error instanceof AppError && error.status === 404) continue;
-          failedIds.push(attachmentId);
-        }
-      }
+      const failedIds = await providerServicesApi.removeImages(Number(productId), attachmentIds);
       if (failedIds.length > 0) {
         throw new Error(`Failed to delete product images: ${failedIds.join(", ")}`);
       }

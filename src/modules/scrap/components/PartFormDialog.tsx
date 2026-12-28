@@ -51,6 +51,7 @@ import {
   useScrapPartsQuery,
   useCreateScrapPartMutation,
   useUpdateScrapPartMutation,
+  useDeleteScrapPartImagesMutation,
 } from "../hooks/useScrapPartsQueries";
 import { useToast } from "@shared/components/ui/toastContext";
 import { PartServicePicker } from "./PartServicePicker";
@@ -71,11 +72,15 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
   const uploadProgress = useUploadProgress();
   const createMutation = useCreateScrapPartMutation(uploadProgress.setPercent);
   const updateMutation = useUpdateScrapPartMutation(uploadProgress.setPercent);
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const deleteImagesMutation = useDeleteScrapPartImagesMutation();
+  const isPending =
+    createMutation.isPending || updateMutation.isPending || deleteImagesMutation.isPending;
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedServiceName, setSelectedServiceName] = useState("");
   const [saveError, setSaveError] = useState<ProviderServiceSaveError | null>(null);
+  // Existing images marked for removal — applied only on save.
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
 
   const {
     register,
@@ -103,6 +108,7 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
   useEffect(() => {
     if (!open) return;
     setSaveError(null);
+    setRemovedImageIds([]);
     if (mode === "edit" && part) {
       reset({
         serviceId: part.serviceId,
@@ -141,6 +147,20 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
         await createMutation.mutateAsync(data);
         toast.success(t("common.saved"));
       } else if (mode === "edit" && part) {
+        // Removals go first: the backend caps a part at 10 images, so replacing
+        // images must free slots before the PUT appends new ones.
+        if (removedImageIds.length > 0) {
+          try {
+            await deleteImagesMutation.mutateAsync({
+              partId: part.id,
+              attachmentIds: removedImageIds,
+            });
+          } catch {
+            toast.error(t("providerService.imagesPicker.imagesDeleteFailed"));
+            onOpenChange(false);
+            return;
+          }
+        }
         await updateMutation.mutateAsync({ id: part.id, values: data });
         toast.success(t("common.saved"));
       }
@@ -403,7 +423,9 @@ export function PartFormDialog({ mode, part, open, onOpenChange }: Props) {
           {/* ── Section 4: Visual Verification & Images ───────────────────── */}
           <div className="space-y-2 border-t border-[var(--color-divider)] pt-4">
             <ProviderServiceImagesPicker
-              existingImages={mode === "edit" && part ? part.images : []}
+              existingImageRefs={mode === "edit" && part ? part.imageRefs : []}
+              removedImageIds={removedImageIds}
+              onRemovedImageIdsChange={setRemovedImageIds}
               files={files}
               onFilesChange={(next) => setValue("files", next, { shouldValidate: true })}
               disabled={isPending}
