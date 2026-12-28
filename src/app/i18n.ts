@@ -3176,7 +3176,10 @@ const ar = {
     invoice: "رقم الفاتورة",
     noActiveTitle: "لا يوجد اشتراك نشط",
     noActiveDescription: "حسابك غير مشترك في أي باقة حالياً.",
-    lastEnded: "آخر اشتراك لك ({{plan}}) انتهى في {{date}}.",
+    lastEnded: "آخر اشتراك لك «{{plan}}» انتهى في {{date}}.",
+    unpaidScrapTitle: "هذا الاشتراك ممنوح من إدارة مقود وليس مدفوعاً",
+    unpaidScrapBody:
+      "ظهورك في قوائم العملاء وإرسال عروض الأسعار والرسائل يحتاج اشتراكاً مدفوعاً.",
     kpiNone: "لا يوجد اشتراك",
     history: {
       title: "سجل الاشتراكات",
@@ -6885,7 +6888,10 @@ const en: typeof ar = {
     invoice: "Invoice number",
     noActiveTitle: "No active subscription",
     noActiveDescription: "Your account is not subscribed to any plan right now.",
-    lastEnded: "Your last subscription ({{plan}}) ended on {{date}}.",
+    lastEnded: "Your last subscription “{{plan}}” ended on {{date}}.",
+    unpaidScrapTitle: "This subscription was granted by Maqwad, not paid",
+    unpaidScrapBody:
+      "Appearing in customer lists and sending quotations and messages need a paid subscription.",
     kpiNone: "No subscription",
     history: {
       title: "Subscription history",

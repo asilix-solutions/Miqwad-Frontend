@@ -9,5 +9,5 @@
 import { ProviderSubscriptionView } from "@modules/subscriptions/components/ProviderSubscriptionView";
 
 export function ScrapSubscriptionPage() {
-  return <ProviderSubscriptionView />;
+  return <ProviderSubscriptionView providerKind="scrap" />;
 }

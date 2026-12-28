@@ -1515,3 +1515,8 @@ still absent.
   attachment does not belong to this user" (a refusal with a message, §2.4);
   `/api/Users/{id}/attachments/{attachmentId}` → 403. PUT `Files` appends (docs: "New
   files are added to the existing ones"); max 10 images per offering.
+- Docs v2.0.0 (2026-12-28): "paid" = bought via checkout (has invoice). Scrap
+  needs paid for public lists, quotations and chat; workshop needs any active
+  one for lists + quotations. An expired subscription keeps status Active —
+  use `endDate`. Checkout needs company name + VAT that only dealers can set →
+  400 for workshop/scrap until the backend fixes it.

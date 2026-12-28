@@ -9,5 +9,5 @@
 import { ProviderSubscriptionView } from "@modules/subscriptions/components/ProviderSubscriptionView";
 
 export function WorkshopSubscriptionPage() {
-  return <ProviderSubscriptionView />;
+  return <ProviderSubscriptionView providerKind="workshop" />;
 }

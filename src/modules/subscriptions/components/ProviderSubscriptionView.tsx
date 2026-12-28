@@ -12,6 +12,11 @@
  *      when refused). Also tells an unsubscribed provider when the last
  *      subscription ended.
  *
+ * Salvage specialists need a PAID subscription (one bought through checkout,
+ * so it has an invoice) to be listed publicly, send quotations and send chat
+ * messages; an admin-granted one is active but unlocks none of that (backend
+ * docs v2.0.0 «Subscriptions» §1). Workshops need any active subscription.
+ *
  * There is no renew/subscribe action: the backend's only provider write is
  * `POST /ProviderSubscriptions/checkout`, which needs a payment-gateway
  * charge the dashboard cannot create.
@@ -19,7 +24,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CreditCard, History } from "lucide-react";
+import { CreditCard, History, Info } from "lucide-react";
 import {
   ProviderCard,
   ProviderDataView,
@@ -101,7 +106,15 @@ function CurrentSubscriptionSkeleton() {
   );
 }
 
-function CurrentSubscriptionCard({ sub }: { sub: ProviderSubscription }) {
+/** Whose dashboard renders the page — the entitlement rules differ. */
+export type SubscriptionProviderKind = "workshop" | "scrap";
+
+interface CurrentSubscriptionCardProps {
+  sub: ProviderSubscription;
+  providerKind: SubscriptionProviderKind;
+}
+
+function CurrentSubscriptionCard({ sub, providerKind }: CurrentSubscriptionCardProps) {
   const { t } = useTranslation();
   const formatDay = useFormatDay();
   const planQuery = useSubscriptionPlanDetails(sub.subscriptionPlanId);
@@ -119,6 +132,8 @@ function CurrentSubscriptionCard({ sub }: { sub: ProviderSubscription }) {
         : tone === "info"
           ? "var(--color-info-500)"
           : "var(--color-danger-500)";
+  // No invoice = granted by an admin, not bought (backend docs §1).
+  const isUnpaidScrap = providerKind === "scrap" && phase !== "expired" && sub.invoiceId == null;
 
   const planName = sub.subscriptionPlanName ?? plan?.name ?? t("providerSubscription.unnamedPlan");
   const remainingText =
@@ -183,6 +198,21 @@ function CurrentSubscriptionCard({ sub }: { sub: ProviderSubscription }) {
           </div>
         )}
       </div>
+
+      {isUnpaidScrap && (
+        <div
+          role="note"
+          className="mb-6 flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning-500)] bg-[color-mix(in_srgb,var(--color-warning-500)_10%,transparent)] p-3"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-warning-500)]" aria-hidden />
+          <div className="space-y-1 text-sm">
+            <p className="font-semibold text-[var(--color-ink-body)]">
+              {t("providerSubscription.unpaidScrapTitle")}
+            </p>
+            <p className="text-[var(--color-muted)]">{t("providerSubscription.unpaidScrapBody")}</p>
+          </div>
+        </div>
+      )}
 
       {/* Facts */}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[var(--color-divider)] pt-5 sm:grid-cols-3 lg:grid-cols-5">
@@ -294,7 +324,11 @@ function SubscriptionHistory({ items }: { items: ProviderSubscription[] }) {
 
 // ── Page body ────────────────────────────────────────────────────────────────
 
-export function ProviderSubscriptionView() {
+export function ProviderSubscriptionView({
+  providerKind,
+}: {
+  providerKind: SubscriptionProviderKind;
+}) {
   const { t } = useTranslation();
   const userId = useCurrentUserId();
   const activeQuery = useMyActiveSubscription();
@@ -335,7 +369,7 @@ export function ProviderSubscriptionView() {
       {activeQuery.isSuccess && (
         <div className="provider-fade-up" style={{ animationDelay: "40ms" }}>
           {active ? (
-            <CurrentSubscriptionCard sub={active} />
+            <CurrentSubscriptionCard sub={active} providerKind={providerKind} />
           ) : (
             <NoActiveSubscription lastEnded={lastEnded} />
           )}
