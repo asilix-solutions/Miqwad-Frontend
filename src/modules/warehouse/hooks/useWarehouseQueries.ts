@@ -6,11 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { retryTransient } from "@modules/dealer-finance/hooks/useSuppliersQueries";
 import { warehouseApi } from "../api/warehouseApi";
-import type {
-  WarehouseDealersParams,
-  WarehouseStockParams,
-  WarehouseSummaryParams,
-} from "../types";
+import type { StockCountsParams, WarehouseStockParams } from "../types";
 
 export const warehouseKeys = {
   all: (userId: string | number | undefined) => ["warehouse", userId ?? "anonymous"] as const,
@@ -21,11 +17,11 @@ function useWarehouseKey() {
   return warehouseKeys.all(userId);
 }
 
-export function useWarehouseSummaryQuery(params: WarehouseSummaryParams) {
+export function useStockCountsQuery(params: StockCountsParams) {
   const key = useWarehouseKey();
   return useQuery({
-    queryKey: [...key, "summary", params],
-    queryFn: ({ signal }) => warehouseApi.summary(params, signal),
+    queryKey: [...key, "counts", params],
+    queryFn: ({ signal }) => warehouseApi.counts(params, signal),
     placeholderData: keepPreviousData,
     retry: retryTransient,
   });
@@ -36,17 +32,6 @@ export function useWarehouseStockQuery(params: WarehouseStockParams, enabled = t
   return useQuery({
     queryKey: [...key, "stock", params],
     queryFn: ({ signal }) => warehouseApi.stock(params, signal),
-    placeholderData: keepPreviousData,
-    retry: retryTransient,
-    enabled,
-  });
-}
-
-export function useWarehouseDealersQuery(params: WarehouseDealersParams, enabled = true) {
-  const key = useWarehouseKey();
-  return useQuery({
-    queryKey: [...key, "dealers", params],
-    queryFn: ({ signal }) => warehouseApi.dealers(params, signal),
     placeholderData: keepPreviousData,
     retry: retryTransient,
     enabled,

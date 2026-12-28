@@ -17,17 +17,8 @@ export interface WarehousePage<T> {
   totalPages: number;
 }
 
-export interface WarehouseSummary {
-  dealers: number;
-  items: number;
-  totalQuantity: number;
-  stockValue: number;
-  inStockItems: number;
-  lowStockItems: number;
-  outOfStockItems: number;
-  lowStockThreshold: number;
-  currency: string;
-}
+/** Products per stock status. */
+export type StockCounts = Record<StockStatusKey, number>;
 
 export interface WarehouseStockItem {
   providerServiceId: number;
@@ -45,20 +36,7 @@ export interface WarehouseStockItem {
   currency: string;
 }
 
-export interface WarehouseDealerStock {
-  dealerId: number;
-  dealerName: string | null;
-  phoneNumber: string | null;
-  isActive: boolean;
-  items: number;
-  totalQuantity: number;
-  stockValue: number;
-  lowStockItems: number;
-  outOfStockItems: number;
-  currency: string;
-}
-
-export interface WarehouseSummaryParams {
+export interface StockCountsParams {
   dealerId?: number;
   lowStockThreshold?: number;
 }
@@ -74,19 +52,10 @@ export interface WarehouseStockParams {
   pageSize: number;
 }
 
-export interface WarehouseDealersParams {
-  search?: string;
-  lowStockThreshold?: number;
-  pageNumber: number;
-  pageSize: number;
-}
-
-export type WarehouseTab = "stock" | "dealers";
 export type WarehouseActiveFilter = "active" | "inactive";
 
 /** Everything the page keeps in the URL. */
 export interface WarehouseViewState {
-  tab: WarehouseTab;
   threshold: number;
   dealerId: number | null;
   search: string;
@@ -94,7 +63,4 @@ export interface WarehouseViewState {
   active: WarehouseActiveFilter | null;
   page: number;
   pageSize: number;
-  dealerSearch: string;
-  dealerPage: number;
-  dealerPageSize: number;
 }

@@ -45,7 +45,7 @@ function DealerButton({
   onDealer: (row: WarehouseStockItem) => void;
 }) {
   const { t } = useTranslation();
-  const name = row.dealerName ?? t("warehouse.dealers.unnamed");
+  const name = row.dealerName ?? t("warehouse.stock.dealerUnnamed");
   if (disabled) return <bdi className="break-words">{name}</bdi>;
   return (
     <button

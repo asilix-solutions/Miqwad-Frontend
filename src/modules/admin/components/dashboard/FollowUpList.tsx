@@ -7,7 +7,7 @@ import { cn } from "@shared/lib/utils";
 import { useSuppliersSummaryQuery } from "@modules/dealer-finance/hooks/useSuppliersQueries";
 import { formatFinanceCount } from "@modules/dealer-finance/lib/financeFormat";
 import { DEFAULT_LOW_STOCK_THRESHOLD } from "@modules/warehouse/api/warehouseApi";
-import { useWarehouseSummaryQuery } from "@modules/warehouse/hooks/useWarehouseQueries";
+import { useStockCountsQuery } from "@modules/warehouse/hooks/useWarehouseQueries";
 import { useWaitingOrdersCount } from "../../hooks/useWaitingOrdersCount";
 import { DashboardWidget } from "./DashboardWidget";
 
@@ -64,7 +64,7 @@ function SupplierRow() {
 }
 
 function StockRows() {
-  const query = useWarehouseSummaryQuery({ lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD });
+  const query = useStockCountsQuery({ lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD });
   return (
     <>
       <FollowUpRow
@@ -72,14 +72,14 @@ function StockRows() {
         icon={PackageX}
         to="/admin/inventory?stock=out"
         query={query}
-        count={query.data?.outOfStockItems}
+        count={query.data?.outOfStock}
       />
       <FollowUpRow
         name="lowStock"
         icon={PackageMinus}
         to="/admin/inventory?stock=low"
         query={query}
-        count={query.data?.lowStockItems}
+        count={query.data?.lowStock}
       />
     </>
   );

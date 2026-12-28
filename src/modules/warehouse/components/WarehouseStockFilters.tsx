@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, X } from "lucide-react";
 import { ProviderCard, ProviderSearchBar, ProviderSelect } from "@shared/provider-ui";
+import { useSuppliersListQuery } from "@modules/dealer-finance/hooks/useSuppliersQueries";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import {
@@ -16,7 +17,6 @@ import {
 import type { StockStatusKey, WarehouseActiveFilter, WarehouseViewState } from "../types";
 import { STOCK_STATUS_KEYS } from "../lib/warehouseView";
 import { useDebouncedSearch } from "../hooks/useDebouncedSearch";
-import { useWarehouseDealersQuery } from "../hooks/useWarehouseQueries";
 
 const ALL = "all";
 const DEALER_OPTIONS = 20;
@@ -47,22 +47,23 @@ export function WarehouseStockFilters({
   const commitSearch = useCallback((search: string) => onChange({ search }), [onChange]);
   const [searchInput, setSearchInput] = useDebouncedSearch(state.search, commitSearch);
 
-  // The dealer picker searches `/warehouse/dealers` (name or phone) as the admin types.
+  // The dealer picker searches `/suppliers` (name, company or phone) as the admin
+  // types. The stock list only covers dealers with a commercial rate.
   const [dealerSearch, setDealerSearch] = useState("");
-  const dealersQuery = useWarehouseDealersQuery({
+  const dealersQuery = useSuppliersListQuery({
     search: dealerSearch.trim() || undefined,
-    lowStockThreshold: state.threshold,
+    hasCommercialRate: true,
     pageNumber: 1,
     pageSize: DEALER_OPTIONS,
   });
   const dealerOptions = useMemo<ComboboxOption[]>(() => {
     const rows = dealersQuery.data?.items ?? [];
     const options: ComboboxOption[] = rows.map((row) => ({
-      value: String(row.dealerId),
-      label: row.dealerName ?? t("warehouse.dealers.unnamed"),
+      value: String(row.id),
+      label: row.name ?? t("warehouse.stock.dealerUnnamed"),
       description: row.phoneNumber ?? undefined,
     }));
-    if (state.dealerId && !rows.some((row) => row.dealerId === state.dealerId)) {
+    if (state.dealerId && !rows.some((row) => row.id === state.dealerId)) {
       options.unshift({
         value: String(state.dealerId),
         label: dealerName ?? t("warehouse.dealerChip.unknown"),

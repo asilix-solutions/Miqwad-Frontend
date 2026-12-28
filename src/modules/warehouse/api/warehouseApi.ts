@@ -7,14 +7,14 @@
 import { z } from "zod";
 import { apiClient } from "@shared/lib/axios";
 import { parse } from "@modules/dealer-finance/api/dealerFinanceApi";
-import type {
-  WarehouseDealerStock,
-  WarehouseDealersParams,
-  WarehousePage,
-  WarehouseStockItem,
-  WarehouseStockParams,
-  WarehouseSummary,
-  WarehouseSummaryParams,
+import {
+  STOCK_STATUS,
+  type StockCounts,
+  type StockCountsParams,
+  type StockStatusCode,
+  type WarehousePage,
+  type WarehouseStockItem,
+  type WarehouseStockParams,
 } from "../types";
 
 export const WAREHOUSE_SEARCH_MAX = 100;
@@ -38,18 +38,6 @@ const currency = z
   .optional()
   .transform((value) => value?.trim() || "SAR");
 
-const summarySchema = z.object({
-  dealers: count,
-  items: count,
-  totalQuantity: quantity,
-  stockValue: money,
-  inStockItems: count,
-  lowStockItems: count,
-  outOfStockItems: count,
-  lowStockThreshold: count,
-  currency,
-});
-
 const stockItemSchema = z.object({
   providerServiceId: id,
   serviceId: id,
@@ -70,19 +58,6 @@ const stockItemSchema = z.object({
   currency,
 });
 
-const dealerStockSchema = z.object({
-  dealerId: id,
-  dealerName: text,
-  phoneNumber: text,
-  isActive: z.boolean(),
-  items: count,
-  totalQuantity: quantity,
-  stockValue: money,
-  lowStockItems: count,
-  outOfStockItems: count,
-  currency,
-});
-
 function pageSchema<T extends z.ZodType>(item: T) {
   return z.object({
     items: z
@@ -97,7 +72,6 @@ function pageSchema<T extends z.ZodType>(item: T) {
 }
 
 const stockPageSchema = pageSchema(stockItemSchema);
-const dealersPageSchema = pageSchema(dealerStockSchema);
 
 function cleanSearch(value: string | undefined): string | undefined {
   return value?.trim().slice(0, WAREHOUSE_SEARCH_MAX) || undefined;
@@ -117,22 +91,21 @@ export function warehouseStockParams(params: WarehouseStockParams): Record<strin
   };
 }
 
-export function warehouseDealersParams(params: WarehouseDealersParams): Record<string, unknown> {
-  return {
-    search: cleanSearch(params.search),
-    lowStockThreshold: params.lowStockThreshold,
-    pageNumber: params.pageNumber,
-    pageSize: params.pageSize,
-  };
-}
-
 export const warehouseApi = {
-  async summary(params: WarehouseSummaryParams, signal?: AbortSignal): Promise<WarehouseSummary> {
-    const { data } = await apiClient.get<unknown>("/warehouse/summary", {
-      params: { dealerId: params.dealerId, lowStockThreshold: params.lowStockThreshold },
-      signal,
-    });
-    return parse(summarySchema, data);
+  /**
+   * Products per stock status. The backend no longer has a summary endpoint, so
+   * each count is the `totalCount` of the stock list filtered by that status.
+   */
+  async counts(params: StockCountsParams, signal?: AbortSignal): Promise<StockCounts> {
+    const countOf = async (stockStatus: StockStatusCode) =>
+      (await warehouseApi.stock({ ...params, stockStatus, pageNumber: 1, pageSize: 1 }, signal))
+        .totalCount;
+    const [inStock, lowStock, outOfStock] = await Promise.all([
+      countOf(STOCK_STATUS.inStock),
+      countOf(STOCK_STATUS.lowStock),
+      countOf(STOCK_STATUS.outOfStock),
+    ]);
+    return { inStock, lowStock, outOfStock };
   },
 
   async stock(
@@ -144,16 +117,5 @@ export const warehouseApi = {
       signal,
     });
     return parse(stockPageSchema, data);
-  },
-
-  async dealers(
-    params: WarehouseDealersParams,
-    signal?: AbortSignal,
-  ): Promise<WarehousePage<WarehouseDealerStock>> {
-    const { data } = await apiClient.get<unknown>("/warehouse/dealers", {
-      params: warehouseDealersParams(params),
-      signal,
-    });
-    return parse(dealersPageSchema, data);
   },
 };

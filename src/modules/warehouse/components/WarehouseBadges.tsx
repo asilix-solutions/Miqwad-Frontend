@@ -1,6 +1,6 @@
 /**
- * Small presentational pieces shared by the stock and dealer views: the stock
- * status badge, the listing/account badge and the quantity figure.
+ * Small presentational pieces of the stock list: the stock status
+ * badge, the listing badge and the quantity figure.
  */
 import { useTranslation } from "react-i18next";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -62,18 +62,5 @@ export function StockQuantity({
     <bdi className={cn("font-bold tabular-nums", QUANTITY_TEXT[status], className)}>
       {formatFinanceCount(value, i18n.language)}
     </bdi>
-  );
-}
-
-/** A count that only draws attention when it is above zero (dealer low / out columns). */
-export function AttentionCount({ value, tone }: { value: number; tone: "warning" | "danger" }) {
-  const { i18n } = useTranslation();
-  if (value <= 0) {
-    return <bdi className="text-[var(--color-muted)] tabular-nums">0</bdi>;
-  }
-  return (
-    <Badge tone={tone} className="tabular-nums">
-      {formatFinanceCount(value, i18n.language)}
-    </Badge>
   );
 }

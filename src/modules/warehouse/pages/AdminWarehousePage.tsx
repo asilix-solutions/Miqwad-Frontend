@@ -1,8 +1,8 @@
 /**
  * Admin "المخزون" (Inventory, route `/admin/inventory`). Read-only view of dealers' stock from
- * `/api/warehouse`: summary, a Stock tab (one row per provider-service, lowest
- * quantity first) and a By-dealer tab. The low-stock threshold, tab, filters and
- * pages all live in the URL, so a view can be shared and survives a reload.
+ * `GET /api/warehouse/stock`, the only warehouse endpoint: products per stock
+ * status, then one row per provider-service, lowest quantity first. The low-stock
+ * threshold, filters and page live in the URL, so a view can be shared.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,32 +10,23 @@ import { useSearchParams } from "react-router-dom";
 import { Package, PackageSearch, SearchX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@shared/components/feedback/EmptyState";
-import { ProviderCard, ProviderSearchBar, ProviderTabs } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
 import { SuppliersPagination } from "@modules/dealer-finance/components/SuppliersPagination";
-import type { StockStatusKey, WarehouseTab, WarehouseViewState } from "../types";
+import type { StockStatusKey, WarehouseViewState } from "../types";
 import {
   hasStockFilters,
   readWarehouseState,
-  toDealersParams,
+  toCountsParams,
   toStockParams,
-  toSummaryParams,
   writeWarehouseState,
 } from "../lib/warehouseView";
-import {
-  useWarehouseDealersQuery,
-  useWarehouseStockQuery,
-  useWarehouseSummaryQuery,
-} from "../hooks/useWarehouseQueries";
-import { useDebouncedSearch } from "../hooks/useDebouncedSearch";
+import { useStockCountsQuery, useWarehouseStockQuery } from "../hooks/useWarehouseQueries";
 import { WarehouseSummary } from "../components/WarehouseSummary";
 import { WarehouseThresholdInput } from "../components/WarehouseThresholdInput";
 import { WarehouseStockFilters } from "../components/WarehouseStockFilters";
 import { WarehouseStockList } from "../components/WarehouseStockList";
-import { WarehouseDealersList } from "../components/WarehouseDealersList";
 import { WarehouseErrorPanel } from "../components/WarehouseErrorPanel";
 
-const TABS: readonly WarehouseTab[] = ["stock", "dealers"];
 const NO_STOCK_FILTERS = { search: "", status: null, active: null } as const;
 
 export function AdminWarehousePage() {
@@ -51,9 +42,8 @@ export function AdminWarehousePage() {
     [setSearchParams],
   );
 
-  const summary = useWarehouseSummaryQuery(toSummaryParams(state));
-  const stock = useWarehouseStockQuery(toStockParams(state), state.tab === "stock");
-  const dealers = useWarehouseDealersQuery(toDealersParams(state), state.tab === "dealers");
+  const counts = useStockCountsQuery(toCountsParams(state));
+  const stock = useWarehouseStockQuery(toStockParams(state));
 
   // Name for the dealer chip: picked from a row this session, else read from the filtered rows.
   const [pickedDealer, setPickedDealer] = useState<{ id: number; name: string | null } | null>(
@@ -70,12 +60,12 @@ export function AdminWarehousePage() {
 
   const pickDealer = (id: number, name: string | null) => {
     setPickedDealer({ id, name });
-    // A new history entry, so Back returns to the dealers list.
-    update({ tab: "stock", dealerId: id, ...NO_STOCK_FILTERS });
+    // A new history entry, so Back returns to the full list.
+    update({ dealerId: id, ...NO_STOCK_FILTERS });
     scrollToList();
   };
   const pickStatus = (status: StockStatusKey | null) => {
-    update({ tab: "stock", status });
+    update({ status });
   };
   const onThreshold = useCallback(
     (threshold: number) => update({ threshold }, { replace: true }),
@@ -87,24 +77,11 @@ export function AdminWarehousePage() {
     [update],
   );
   const clearStockFilters = () => update({ ...NO_STOCK_FILTERS, dealerId: null });
-  const commitDealerSearch = useCallback(
-    (dealerSearch: string) => update({ dealerSearch }, { replace: true }),
-    [update],
-  );
-  const [dealerSearchInput, setDealerSearchInput] = useDebouncedSearch(
-    state.dealerSearch,
-    commitDealerSearch,
-  );
-
   // A shared link past the last page lands on the last page.
   useEffect(() => {
     const last = Math.max(1, stock.data?.totalPages ?? 1);
     if (stock.data && state.page > last) update({ page: last }, { replace: true });
   }, [stock.data, state.page, update]);
-  useEffect(() => {
-    const last = Math.max(1, dealers.data?.totalPages ?? 1);
-    if (dealers.data && state.dealerPage > last) update({ dealerPage: last }, { replace: true });
-  }, [dealers.data, state.dealerPage, update]);
 
   const stockRows = stock.data?.items ?? [];
   const stockEmpty =
@@ -113,13 +90,6 @@ export function AdminWarehousePage() {
     stockRows.length === 0 &&
     (stock.data?.totalCount ?? 0) === 0;
   const stockFiltered = hasStockFilters(state) || state.dealerId !== null;
-
-  const dealerRows = dealers.data?.items ?? [];
-  const dealersEmpty =
-    !dealers.isPending &&
-    !dealers.isError &&
-    dealerRows.length === 0 &&
-    (dealers.data?.totalCount ?? 0) === 0;
 
   return (
     <div dir={i18n.dir()} className="min-w-0 space-y-5">
@@ -157,164 +127,75 @@ export function AdminWarehousePage() {
       )}
 
       <WarehouseSummary
-        summary={summary.data}
-        loading={summary.isPending}
-        refreshing={summary.isPlaceholderData}
-        error={summary.error}
-        onRetry={() => void summary.refetch()}
+        counts={counts.data}
+        loading={counts.isPending}
+        refreshing={counts.isPlaceholderData}
+        error={counts.error}
+        onRetry={() => void counts.refetch()}
         activeStatus={state.status}
         onStatus={pickStatus}
       />
 
-      <div ref={listTop} className="scroll-mt-20">
-        <nav aria-label={t("warehouse.tabs.label")}>
-          <ProviderTabs
-            tabs={TABS.map((value) => ({ value, label: t(`warehouse.tabs.${value}`) }))}
-            value={state.tab}
-            onChange={(next) => update({ tab: next as WarehouseTab }, { replace: true })}
-          />
-        </nav>
-      </div>
-
-      {state.tab === "stock" ? (
-        <div className="space-y-4">
-          <WarehouseStockFilters
-            state={state}
-            dealerName={dealerName}
-            onChange={onStockFilter}
-            onClear={clearStockFilters}
-          />
-          {stock.isError && !stock.data ? (
-            <WarehouseErrorPanel error={stock.error} onRetry={() => void stock.refetch()} />
-          ) : stockEmpty ? (
-            stockFiltered ? (
-              <EmptyState
-                icon={<SearchX className="text-ink-500 h-6 w-6" aria-hidden />}
-                title={t("warehouse.empty.filteredTitle")}
-                description={t("warehouse.empty.filteredHint")}
-                action={
-                  <Button type="button" variant="outline" onClick={clearStockFilters}>
-                    {t("warehouse.filters.clear")}
-                  </Button>
-                }
-              />
-            ) : (
-              <EmptyState
-                icon={<PackageSearch className="text-ink-500 h-6 w-6" aria-hidden />}
-                title={t("warehouse.empty.title")}
-                description={t("warehouse.empty.hint")}
-              />
-            )
-          ) : (
-            <section
-              aria-label={t("warehouse.stock.caption")}
-              aria-busy={stock.isFetching}
-              className={cn(
-                "space-y-4 transition-opacity",
-                stock.isPlaceholderData && "opacity-60",
-              )}
-            >
-              <WarehouseStockList
-                rows={stockRows}
-                loading={stock.isPending}
-                skeletonRows={Math.min(state.pageSize, 8)}
-                dealerFiltered={state.dealerId !== null}
-                onDealer={(row) => pickDealer(row.dealerId, row.dealerName)}
-              />
-              {stock.data && (
-                <SuppliersPagination
-                  page={stock.data.pageNumber}
-                  pageSize={state.pageSize}
-                  totalPages={stock.data.totalPages}
-                  totalCount={stock.data.totalCount}
-                  itemsOnPage={stockRows.length}
-                  busy={stock.isFetching}
-                  onPage={(page) => {
-                    update({ page });
-                    scrollToList();
-                  }}
-                  onPageSize={(pageSize) => update({ pageSize })}
-                />
-              )}
-              <p className="text-xs text-[var(--color-muted)]">{t("warehouse.stock.sortNote")}</p>
-            </section>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <ProviderCard
-            role="search"
-            aria-label={t("warehouse.dealers.searchLabel")}
-            className="p-4"
-          >
-            <label className="flex max-w-xl flex-col gap-1.5">
-              <span className="text-sm font-medium text-[var(--color-ink-body)] max-md:sr-only">
-                {t("warehouse.dealers.searchLabel")}
-              </span>
-              <ProviderSearchBar
-                value={dealerSearchInput}
-                onChange={setDealerSearchInput}
-                placeholder={t("warehouse.dealers.searchPlaceholder")}
-              />
-            </label>
-          </ProviderCard>
-          {dealers.isError && !dealers.data ? (
-            <WarehouseErrorPanel error={dealers.error} onRetry={() => void dealers.refetch()} />
-          ) : dealersEmpty ? (
+      <div ref={listTop} className="scroll-mt-20 space-y-4">
+        <WarehouseStockFilters
+          state={state}
+          dealerName={dealerName}
+          onChange={onStockFilter}
+          onClear={clearStockFilters}
+        />
+        {stock.isError && !stock.data ? (
+          <WarehouseErrorPanel error={stock.error} onRetry={() => void stock.refetch()} />
+        ) : stockEmpty ? (
+          stockFiltered ? (
             <EmptyState
-              icon={
-                state.dealerSearch ? (
-                  <SearchX className="text-ink-500 h-6 w-6" aria-hidden />
-                ) : (
-                  <PackageSearch className="text-ink-500 h-6 w-6" aria-hidden />
-                )
-              }
-              title={
-                state.dealerSearch
-                  ? t("warehouse.empty.filteredTitle")
-                  : t("warehouse.empty.dealersTitle")
-              }
-              description={
-                state.dealerSearch
-                  ? t("warehouse.empty.dealersFilteredHint")
-                  : t("warehouse.empty.dealersHint")
+              icon={<SearchX className="text-ink-500 h-6 w-6" aria-hidden />}
+              title={t("warehouse.empty.filteredTitle")}
+              description={t("warehouse.empty.filteredHint")}
+              action={
+                <Button type="button" variant="outline" onClick={clearStockFilters}>
+                  {t("warehouse.filters.clear")}
+                </Button>
               }
             />
           ) : (
-            <section
-              aria-label={t("warehouse.dealers.caption")}
-              aria-busy={dealers.isFetching}
-              className={cn(
-                "space-y-4 transition-opacity",
-                dealers.isPlaceholderData && "opacity-60",
-              )}
-            >
-              <WarehouseDealersList
-                rows={dealerRows}
-                loading={dealers.isPending}
-                skeletonRows={Math.min(state.dealerPageSize, 8)}
-                onPick={(row) => pickDealer(row.dealerId, row.dealerName)}
+            <EmptyState
+              icon={<PackageSearch className="text-ink-500 h-6 w-6" aria-hidden />}
+              title={t("warehouse.empty.title")}
+              description={t("warehouse.empty.hint")}
+            />
+          )
+        ) : (
+          <section
+            aria-label={t("warehouse.stock.caption")}
+            aria-busy={stock.isFetching}
+            className={cn("space-y-4 transition-opacity", stock.isPlaceholderData && "opacity-60")}
+          >
+            <WarehouseStockList
+              rows={stockRows}
+              loading={stock.isPending}
+              skeletonRows={Math.min(state.pageSize, 8)}
+              dealerFiltered={state.dealerId !== null}
+              onDealer={(row) => pickDealer(row.dealerId, row.dealerName)}
+            />
+            {stock.data && (
+              <SuppliersPagination
+                page={stock.data.pageNumber}
+                pageSize={state.pageSize}
+                totalPages={stock.data.totalPages}
+                totalCount={stock.data.totalCount}
+                itemsOnPage={stockRows.length}
+                busy={stock.isFetching}
+                onPage={(page) => {
+                  update({ page });
+                  scrollToList();
+                }}
+                onPageSize={(pageSize) => update({ pageSize })}
               />
-              {dealers.data && (
-                <SuppliersPagination
-                  page={dealers.data.pageNumber}
-                  pageSize={state.dealerPageSize}
-                  totalPages={dealers.data.totalPages}
-                  totalCount={dealers.data.totalCount}
-                  itemsOnPage={dealerRows.length}
-                  busy={dealers.isFetching}
-                  onPage={(dealerPage) => {
-                    update({ dealerPage });
-                    scrollToList();
-                  }}
-                  onPageSize={(dealerPageSize) => update({ dealerPageSize })}
-                />
-              )}
-              <p className="text-xs text-[var(--color-muted)]">{t("warehouse.dealers.rowHint")}</p>
-            </section>
-          )}
-        </div>
-      )}
+            )}
+            <p className="text-xs text-[var(--color-muted)]">{t("warehouse.stock.sortNote")}</p>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

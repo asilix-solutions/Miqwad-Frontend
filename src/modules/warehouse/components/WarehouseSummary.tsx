@@ -1,22 +1,12 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Boxes, Coins, Layers, Store } from "lucide-react";
-import { ProviderCard, ProviderStatCard } from "@shared/provider-ui";
+import { ProviderCard } from "@shared/provider-ui";
 import { cn } from "@shared/lib/utils";
-import { FinanceMoney } from "@modules/dealer-finance/components/FinanceMoney";
 import { formatFinanceCount } from "@modules/dealer-finance/lib/financeFormat";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { StockStatusKey, WarehouseSummary as Summary } from "../types";
+import type { StockCounts, StockStatusKey } from "../types";
 import { STOCK_STATUS_KEYS, stockShares } from "../lib/warehouseView";
 import { STATUS_DOT } from "../lib/stockStatusStyle";
 import { WarehouseErrorPanel } from "./WarehouseErrorPanel";
-
-/** Card values shrink on narrow 2-column grids so long amounts never overflow. */
-function CardValue({ children }: { children: ReactNode }) {
-  return (
-    <span className="block text-xl leading-tight sm:text-2xl xl:text-[1.75rem]">{children}</span>
-  );
-}
 
 const STATUS_RING: Record<StockStatusKey, string> = {
   inStock: "ring-[var(--color-success-500)] bg-[var(--color-success-50)]",
@@ -24,31 +14,26 @@ const STATUS_RING: Record<StockStatusKey, string> = {
   outOfStock: "ring-[var(--color-danger-500)] bg-[var(--color-danger-50)]",
 };
 
-const STATUS_COUNT: Record<StockStatusKey, keyof Summary> = {
-  inStock: "inStockItems",
-  lowStock: "lowStockItems",
-  outOfStock: "outOfStockItems",
-};
+const NO_COUNTS: StockCounts = { inStock: 0, lowStock: 0, outOfStock: 0 };
 
 interface WarehouseSummaryProps {
-  summary: Summary | undefined;
+  counts: StockCounts | undefined;
   loading: boolean;
   refreshing: boolean;
   error: unknown;
   onRetry: () => void;
-  /** The stock status filter currently applied to the Stock tab. */
+  /** The stock status filter currently applied to the list. */
   activeStatus: StockStatusKey | null;
-  /** Applies (or, when already applied, clears) a status filter on the Stock tab. */
+  /** Applies (or, when already applied, clears) a status filter on the list. */
   onStatus: (status: StockStatusKey | null) => void;
 }
 
 /**
- * Headline figures from `GET /warehouse/summary`: four totals, then a stock
- * health panel. The health panel shows the in / low / out split as one bar,
- * and each part is a button that filters the Stock tab.
+ * Stock health: the in / low / out split of the products as one bar, and each
+ * part is a button that filters the list below.
  */
 export function WarehouseSummary({
-  summary,
+  counts,
   loading,
   refreshing,
   error,
@@ -63,70 +48,31 @@ export function WarehouseSummary({
     maximumFractionDigits: 0,
   });
 
-  if (error && !summary) return <WarehouseErrorPanel error={error} onRetry={onRetry} />;
+  if (error && !counts) return <WarehouseErrorPanel error={error} onRetry={onRetry} />;
 
-  const counts: Record<StockStatusKey, number> = {
-    inStock: summary?.inStockItems ?? 0,
-    lowStock: summary?.lowStockItems ?? 0,
-    outOfStock: summary?.outOfStockItems ?? 0,
-  };
-  const shares = stockShares(counts);
-  const hasItems = (summary?.items ?? 0) > 0;
+  const values = counts ?? NO_COUNTS;
+  const shares = stockShares(values);
+  const total = values.inStock + values.lowStock + values.outOfStock;
+  const hasItems = total > 0;
 
   return (
     <section
       aria-label={t("warehouse.summary.label")}
       aria-busy={loading || refreshing}
-      className={cn("space-y-3 transition-opacity sm:space-y-4", refreshing && "opacity-70")}
+      className={cn("transition-opacity", refreshing && "opacity-70")}
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <ProviderStatCard
-          label={t("warehouse.summary.items")}
-          value={summary ? <CardValue>{count(summary.items)}</CardValue> : ""}
-          icon={<Layers className="h-5 w-5" aria-hidden />}
-          tone="info"
-          loading={loading}
-          trend={t("warehouse.summary.itemsHint")}
-        />
-        <ProviderStatCard
-          label={t("warehouse.summary.quantity")}
-          value={summary ? <CardValue>{count(summary.totalQuantity)}</CardValue> : ""}
-          icon={<Boxes className="h-5 w-5" aria-hidden />}
-          tone="neutral"
-          loading={loading}
-          trend={t("warehouse.summary.quantityHint")}
-        />
-        <ProviderStatCard
-          label={t("warehouse.summary.value")}
-          value={
-            summary ? (
-              <CardValue>
-                <FinanceMoney value={summary.stockValue} currency={summary.currency} />
-              </CardValue>
-            ) : (
-              ""
-            )
-          }
-          icon={<Coins className="h-5 w-5" aria-hidden />}
-          tone="brand"
-          loading={loading}
-          trend={t("warehouse.summary.valueHint")}
-        />
-        <ProviderStatCard
-          label={t("warehouse.summary.dealers")}
-          value={summary ? <CardValue>{count(summary.dealers)}</CardValue> : ""}
-          icon={<Store className="h-5 w-5" aria-hidden />}
-          tone="neutral"
-          loading={loading}
-          trend={t("warehouse.summary.dealersHint")}
-        />
-      </div>
-
       <ProviderCard className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-bold text-[var(--color-ink-body)]">
-            {t("warehouse.summary.health")}
-          </h2>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="text-base font-bold text-[var(--color-ink-body)]">
+              {t("warehouse.summary.health")}
+            </h2>
+            {counts && (
+              <span className="text-sm font-medium text-[var(--color-muted)]">
+                {t("warehouse.summary.total", { formatted: count(total) })}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[var(--color-muted)]">
             {hasItems || loading
               ? t("warehouse.summary.healthHint")
@@ -157,7 +103,7 @@ export function WarehouseSummary({
           {STOCK_STATUS_KEYS.map((key) => {
             const selected = activeStatus === key;
             const label = t(`warehouse.status.${key}`);
-            const value = summary ? (summary[STATUS_COUNT[key]] as number) : 0;
+            const value = values[key];
             return (
               <button
                 key={key}

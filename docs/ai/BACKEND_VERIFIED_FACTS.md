@@ -1371,6 +1371,12 @@ record, then (with owner approval, test dealer only) one PUT.
   1..threshold → low; above → in. Threshold default 5, range 0..1,000,000.
 - Stock rows sorted lowest quantity first; dealer rows by name (server side).
 - No warehouse table: stock = `ProviderService.Quantity`, lowered by issuing an invoice.
+- **2026-12-28 (docs v2.0.2, Swagger and live 404): `/summary` and `/dealers` were
+  removed. `GET /api/warehouse/stock` is the only endpoint left**, and it lists only
+  dealers with an active commercial rate. The page and the dashboard rows count each
+  status from `totalCount` of `/stock?StockStatus=…&PageSize=1`; total quantity, total
+  value and per-dealer totals have no source any more, so they are not shown. The
+  dealer picker uses `GET /api/suppliers?HasCommercialRate=true`.
 
 
 ## 25. Own profile edit (`PUT /api/profile`) — 2026-12-17 (SWAGGER-CHECKED, NOT LIVE-PROBED)
