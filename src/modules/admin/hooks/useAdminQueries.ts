@@ -233,6 +233,14 @@ export function useParentCategoriesQuery(params?: ParentCategoriesQuery) {
   });
 }
 
+/** Every parent category, for the tree (the list itself is paged). */
+export function useAllParentCategoriesQuery() {
+  return useQuery({
+    queryKey: [...parentCategoryKeys.all, "all"],
+    queryFn: () => categoriesApi.listAll(),
+  });
+}
+
 export function useCreateParentCategoryMutation() {
   const qc = useQueryClient();
   return useMutation({

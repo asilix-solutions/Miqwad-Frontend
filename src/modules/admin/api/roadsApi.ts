@@ -12,6 +12,7 @@
  */
 
 import { apiClient } from "@shared/lib/axios";
+import { MAX_API_PAGE_SIZE, readAllPages } from "@shared/lib/readAllPages";
 import type { PaginatedResponse } from "@shared/types/api";
 
 export interface RoadResponseDto {
@@ -251,32 +252,19 @@ export const roadsApi = {
   },
 
   /**
-   * Fetch cities list from /Cities.
+   * Fetch cities from /Cities: every page, or only `pageNumber` when it is given.
    * Endpoint: GET /Cities
    */
   getCities: async (params?: { pageNumber?: number; pageSize?: number }): Promise<CityDto[]> => {
-    const queryParams: Record<string, unknown> = {
-      PageNumber: params?.pageNumber ?? 1,
-      PageSize: params?.pageSize ?? 100,
-    };
-    interface CitiesPaginatedPayload {
-      items?: CityDto[];
-    }
-    const { data } = await apiClient.get<ApiResponseEnvelope<CitiesPaginatedPayload | CityDto[]> | CitiesPaginatedPayload | CityDto[]>("/Cities", {
-      params: queryParams,
-    });
-
-    const payload = unwrapPayload<CitiesPaginatedPayload | CityDto[]>(data);
-    if (Array.isArray(payload)) {
-      return payload;
-    }
-    if (payload && typeof payload === "object" && "items" in payload && Array.isArray(payload.items)) {
-      return payload.items;
-    }
-    if (payload === null || payload === undefined) {
-      return [];
-    }
-    throw new Error("Malformed cities response: expected array or items collection");
+    const readPage = (pageNumber: number) =>
+      roadsApi.getCitiesPaginated({
+        pageNumber,
+        pageSize: params?.pageSize ?? MAX_API_PAGE_SIZE,
+      });
+    const page = params?.pageNumber
+      ? await readPage(params.pageNumber)
+      : await readAllPages(readPage);
+    return page.items;
   },
 
   /**

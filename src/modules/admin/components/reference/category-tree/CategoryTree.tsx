@@ -20,7 +20,7 @@ import type {
 import type { ProviderType } from "@modules/providers/types";
 import {
   usePatchCategoryActiveMutation,
-  useParentCategoriesQuery,
+  useAllParentCategoriesQuery,
 } from "../../../hooks/useAdminQueries";
 import { isAdminFeatureAvailable } from "../../../config/featureCapabilities";
 import { useServiceCategoriesQuery } from "@modules/services/hooks/useServicesQueries";
@@ -145,7 +145,7 @@ export function CategoryTree() {
   const toast = useToast();
   const legacyTreeEnabled = isAdminFeatureAvailable("legacyCategoryTree");
   const q = useServiceCategoriesQuery(legacyTreeEnabled);
-  const parentsQuery = useParentCategoriesQuery({ pageSize: 100 });
+  const parentsQuery = useAllParentCategoriesQuery();
   const patchActiveMutation = usePatchCategoryActiveMutation();
 
   const [selectedScope, setSelectedScope] = useState<ScopeFilter>(null);

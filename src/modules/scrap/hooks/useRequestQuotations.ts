@@ -12,22 +12,20 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { requestQuotationsApi } from "../api/requestQuotationsApi";
-import type { RequestQuotationsParams } from "../api/requestQuotationsApi";
 import { salvageOrderKeys } from "./useSalvageOrders";
 import type { CreateQuotationInput, UpdateQuotationInput } from "../types";
 
 export const quotationKeys = {
   all: ["scrap", "request-quotations"] as const,
   lists: () => [...quotationKeys.all, "list"] as const,
-  list: (params: RequestQuotationsParams = {}) =>
-    [...quotationKeys.lists(), params] as const,
   detail: (id: string) => [...quotationKeys.all, "detail", id] as const,
 };
 
-export function useRequestQuotationsQuery(params: RequestQuotationsParams = {}) {
+/** Every quotation of this provider: "already offered" needs the whole list. */
+export function useAllRequestQuotationsQuery() {
   return useQuery({
-    queryKey: quotationKeys.list(params),
-    queryFn: () => requestQuotationsApi.list(params),
+    queryKey: [...quotationKeys.lists(), "all"],
+    queryFn: () => requestQuotationsApi.listAll(),
   });
 }
 

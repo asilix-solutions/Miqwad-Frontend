@@ -26,6 +26,7 @@
  */
 
 import { apiClient } from "@shared/lib/axios";
+import { MAX_API_PAGE_SIZE, readAllPages } from "@shared/lib/readAllPages";
 import type { PaginatedResponse } from "@shared/types/api";
 import {
   QUOTATION_PLACEHOLDER_PRICE,
@@ -151,6 +152,10 @@ export const requestQuotationsApi = {
       totalPages: raw.totalPages ?? 1,
     };
   },
+
+  /** Every row, across all pages. */
+  listAll: (): Promise<PaginatedResponse<RequestQuotation>> =>
+    readAllPages((page) => requestQuotationsApi.list({ page, pageSize: MAX_API_PAGE_SIZE })),
 
   get: async (id: string): Promise<RequestQuotation> => {
     const { data } = await apiClient.get<ApiEnvelope<RawRequestQuotation>>(

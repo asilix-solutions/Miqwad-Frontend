@@ -24,6 +24,7 @@
  */
 
 import { apiClient } from "@shared/lib/axios";
+import { MAX_API_PAGE_SIZE, readAllPages } from "@shared/lib/readAllPages";
 import { AppError } from "@shared/types/api";
 import type { PaginatedResponse } from "@shared/types/api";
 import type { SalvageOrder, SalvageOrderAttachment } from "../types";
@@ -133,6 +134,10 @@ export const salvageOrdersApi = {
       totalPages: raw.totalPages ?? 1,
     };
   },
+
+  /** Every row, across all pages. */
+  listAll: (): Promise<PaginatedResponse<SalvageOrder>> =>
+    readAllPages((page) => salvageOrdersApi.list({ page, pageSize: MAX_API_PAGE_SIZE })),
 
   get: async (id: string): Promise<SalvageOrder | null> => {
     try {
