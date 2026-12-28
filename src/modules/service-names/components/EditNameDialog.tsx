@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import { BellRing } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { ProductCategoriesField } from "@modules/dealer-products/components/ProductCategoriesField";
 import type { Service } from "@modules/services/service.types";
 import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
 import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
@@ -21,6 +20,7 @@ import {
 } from "../lib/nameForm";
 import type { NameNode, NameTree } from "../lib/nameTree";
 import { NAME_TYPE_CODE, NAME_TYPE_ICON, type NameType } from "../lib/nameTypes";
+import { NameCategoriesField } from "./NameCategoriesField";
 import { FieldLabel, NameDialogShell } from "./NameDialogShell";
 import { ParentPicker } from "./ParentPicker";
 
@@ -166,7 +166,7 @@ export function EditNameDialog({ node, type, tree, services, moving, onClose, on
           control={control}
           name="categories"
           render={({ field }) => (
-            <ProductCategoriesField
+            <NameCategoriesField
               value={field.value}
               onChange={field.onChange}
               disabled={update.isPending}

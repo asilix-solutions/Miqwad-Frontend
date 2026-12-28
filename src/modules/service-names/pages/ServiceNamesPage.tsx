@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useIsDesktop } from "@modules/dealer-products/hooks/useIsDesktop";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import { PERMISSIONS } from "@shared/auth/permissions";
 import { usePermissions } from "@shared/auth/usePermissions";
 import { useToast } from "@shared/components/ui/toastContext";

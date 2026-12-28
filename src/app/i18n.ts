@@ -2,7 +2,6 @@ import i18n from "i18next";
 import { towTruckAr, towTruckEn } from "@modules/tow-truck/i18n";
 import { dealerFinanceAr, dealerFinanceEn } from "@modules/dealer-finance/i18n";
 import { warehouseAr, warehouseEn } from "@modules/warehouse/i18n";
-import { dealerProductsAr, dealerProductsEn } from "@modules/dealer-products/i18n";
 import { serviceNamesAr, serviceNamesEn } from "@modules/service-names/i18n";
 import { dealerInvoicesAr, dealerInvoicesEn } from "@modules/invoices/dealerI18n";
 import { adminInvoicesAr, adminInvoicesEn } from "@modules/invoices/adminI18n";
@@ -14,7 +13,6 @@ const ar = {
   towTruck: towTruckAr,
   dealerFinance: dealerFinanceAr,
   warehouse: warehouseAr,
-  dealerProducts: dealerProductsAr,
   serviceNames: serviceNamesAr,
   dealerInvoices: dealerInvoicesAr,
   adminInvoices: adminInvoicesAr,
@@ -3691,7 +3689,6 @@ const en: typeof ar = {
   towTruck: towTruckEn,
   dealerFinance: dealerFinanceEn,
   warehouse: warehouseEn,
-  dealerProducts: dealerProductsEn,
   serviceNames: serviceNamesEn,
   dealerInvoices: dealerInvoicesEn,
   adminInvoices: adminInvoicesEn,

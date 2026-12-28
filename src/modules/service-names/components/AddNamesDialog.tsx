@@ -7,7 +7,6 @@ import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FolderTree, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { ProductCategoriesField } from "@modules/dealer-products/components/ProductCategoriesField";
 import type { Service, ServiceCategoryRef } from "@modules/services/service.types";
 import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
 import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
@@ -29,6 +28,7 @@ import {
   type AddableType,
   type NameType,
 } from "../lib/nameTypes";
+import { NameCategoriesField } from "./NameCategoriesField";
 import { FieldLabel, NameDialogShell } from "./NameDialogShell";
 import { NamePath } from "./NamePath";
 import { ParentPicker } from "./ParentPicker";
@@ -272,7 +272,7 @@ export function AddNamesDialog({ type, parentId, services, trees, onClose, onAdd
         >
           {t("serviceNames.form.category")}
         </FieldLabel>
-        <ProductCategoriesField
+        <NameCategoriesField
           value={values.categories}
           onChange={(categories) => {
             setCategoriesEdited(true);

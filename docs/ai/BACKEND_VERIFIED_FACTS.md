@@ -1472,7 +1472,8 @@ record, then (with owner approval, test dealer only) one PUT.
   newest id first.
 - Unknown: effect of changing a service to type 2 on offers other providers already have.
 
-**Re-verification trigger:** first live move from «منتجات التجار».
+**Re-verification trigger:** first live type change of a service (no web screen does it since
+«منتجات التجار» was removed on 2026-12-28).
 
 ### 30.1 Service in use, details and users — 2026-12-28 (backend docs v2.0.2 + live Swagger; list GET LIVE-PROBED; details and writes NOT live-probed)
 

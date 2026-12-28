@@ -167,7 +167,7 @@ export function NameDetails({
           ? t("serviceNames.details.category", {
               names: service.categories
                 .map((category) => category.name)
-                .join(t("dealerProducts.listSeparator")),
+                .join(t("serviceNames.details.categorySeparator")),
             })
           : t("serviceNames.details.noCategory")}
       </p>
