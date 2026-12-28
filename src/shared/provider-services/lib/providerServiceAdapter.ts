@@ -14,13 +14,19 @@ import type {
   ProviderServiceCreateInput,
   ProviderServiceUpdateInput,
 } from "../api/providerServicesApi";
-import type { ProviderService, ServiceCatalogItem } from "../types";
+import type { ProviderService, ProviderServiceImageRef, ServiceCatalogItem } from "../types";
 import type { ProviderServiceFormValues } from "../schemas/providerServiceSchema";
 
 /** Pulls a usable image URL off one raw attachment ref — null-tolerant, never throws. */
 function adaptAttachmentUrl(raw: RawProviderServiceAttachment): string | null {
   const url = raw?.filePath ?? (raw?.["url"] as string | undefined) ?? (raw?.["fileUrl"] as string | undefined);
   return typeof url === "string" && url ? url : null;
+}
+
+/** Image + attachment id, or null when either is missing (such an image can't be deleted). */
+function adaptAttachmentRef(raw: RawProviderServiceAttachment): ProviderServiceImageRef | null {
+  const url = adaptAttachmentUrl(raw);
+  return url && typeof raw?.id === "number" ? { id: String(raw.id), url } : null;
 }
 
 /** Adapts one raw `/api/provider-services` row into the shared `ProviderService` shape. */
@@ -45,6 +51,9 @@ export function adaptProviderService(raw: RawProviderService): ProviderService {
       ? raw.models.map((m) => ({ id: m.id, name: m.name ?? "", brandId: m.brandId }))
       : [],
     years: Array.isArray(raw?.years) ? [...raw.years].sort((a, b) => a - b) : [],
+    imageRefs: Array.isArray(raw?.attachments)
+      ? raw.attachments.map(adaptAttachmentRef).filter((ref): ref is ProviderServiceImageRef => ref !== null)
+      : [],
   };
 }
 

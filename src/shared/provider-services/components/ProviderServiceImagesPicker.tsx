@@ -2,32 +2,45 @@
  * @file ProviderServiceImagesPicker.tsx
  *
  * Multi-image picker for provider inventory forms, shared across dealer, scrap, and workshop.
- * Shows existing image thumbnails (read-only — backend contract preserves existing images)
- * alongside newly picked files with preview and removal capabilities.
+ * Shows existing image thumbnails alongside newly picked files with preview and removal.
+ * Existing images are read-only unless the caller passes `existingImageRefs` +
+ * `onRemovedImageIdsChange`: then each one can be marked for removal (and
+ * un-marked). The picker never deletes anything itself — the caller applies
+ * `removedImageIds` on save, so cancelling the dialog keeps every image.
  *
  * Distinctive, high-clarity UX:
  * - Empty state: inviting dashed dropcard with clear formats guidance
  * - Populated state: responsive grid of aspect-square cards with status pills (New vs Existing)
  * - Safe removal buttons for newly staged files
- * - Clear note on edit mode regarding additive upload semantics
+ * - Clear note on edit mode about what happens to existing images on save
  */
 
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ImagePlus, Info, X } from "lucide-react";
+import { ImagePlus, Info, Undo2, X } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import type { ProviderServiceImageRef } from "../types";
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 
 interface Props {
-  existingImages: string[];
+  /** Existing image URLs, shown read-only. Ignored when `existingImageRefs` is given. */
+  existingImages?: string[];
+  /** Existing images with attachment ids — removable when `onRemovedImageIdsChange` is given. */
+  existingImageRefs?: ProviderServiceImageRef[];
+  /** Ids from `existingImageRefs` marked for removal on save. */
+  removedImageIds?: string[];
+  onRemovedImageIdsChange?: (ids: string[]) => void;
   files: File[];
   onFilesChange: (files: File[]) => void;
   disabled?: boolean;
 }
 
 export function ProviderServiceImagesPicker({
-  existingImages,
+  existingImages = [],
+  existingImageRefs,
+  removedImageIds = [],
+  onRemovedImageIdsChange,
   files,
   onFilesChange,
   disabled,
@@ -49,7 +62,20 @@ export function ProviderServiceImagesPicker({
     onFilesChange(files.filter((_, i) => i !== index));
   };
 
-  const totalCount = existingImages.length + files.length;
+  const existing: ProviderServiceImageRef[] =
+    existingImageRefs ?? existingImages.map((url) => ({ id: url, url }));
+  const canRemoveExisting = existingImageRefs != null && onRemovedImageIdsChange != null;
+  const removedIds = new Set(canRemoveExisting ? removedImageIds : []);
+  const toggleExisting = (id: string) => {
+    if (!onRemovedImageIdsChange) return;
+    onRemovedImageIdsChange(
+      removedIds.has(id) ? removedImageIds.filter((x) => x !== id) : [...removedImageIds, id],
+    );
+  };
+
+  // Images the product will have after save — what the count badge reports.
+  const totalCount = existing.length - removedIds.size + files.length;
+  const hasTiles = existing.length + files.length > 0;
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -67,7 +93,7 @@ export function ProviderServiceImagesPicker({
       </div>
 
       {/* Main Upload / Preview Area */}
-      {totalCount === 0 ? (
+      {!hasTiles ? (
         /* Empty State: Inviting Drop Card */
         <button
           type="button"
@@ -101,17 +127,64 @@ export function ProviderServiceImagesPicker({
         /* Populated State: Grid of Thumbnails with action slot */
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
           {/* Existing images from server */}
-          {existingImages.map((url) => (
-            <div
-              key={url}
-              className="relative aspect-square overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] shadow-xs"
-            >
-              <img src={url} alt="" className="h-full w-full object-cover" />
-              <span className="absolute start-1.5 bottom-1.5 rounded-sm bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs select-none">
-                {t("providerService.imagesPicker.existingBadge")}
-              </span>
-            </div>
-          ))}
+          {existing.map((image) => {
+            const isRemoved = removedIds.has(image.id);
+            return (
+              <div
+                key={image.id}
+                className={cn(
+                  "relative aspect-square overflow-hidden rounded-[var(--radius-md)] border bg-[var(--color-surface-2)] shadow-xs",
+                  isRemoved
+                    ? "border-dashed border-[var(--color-danger-500)]"
+                    : "border-[var(--color-divider)]",
+                )}
+              >
+                <img
+                  src={image.url}
+                  alt=""
+                  className={cn("h-full w-full object-cover", isRemoved && "opacity-35 grayscale")}
+                />
+                <span
+                  className={cn(
+                    "absolute start-1.5 bottom-1.5 rounded-sm px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs select-none",
+                    isRemoved ? "bg-[var(--color-danger-500)]" : "bg-black/60",
+                  )}
+                >
+                  {isRemoved
+                    ? t("providerService.imagesPicker.removedBadge")
+                    : t("providerService.imagesPicker.existingBadge")}
+                </span>
+                {canRemoveExisting && !disabled && (
+                  <button
+                    type="button"
+                    onClick={() => toggleExisting(image.id)}
+                    aria-label={
+                      isRemoved
+                        ? t("providerService.imagesPicker.undoRemove")
+                        : t("providerService.imagesPicker.removeExisting")
+                    }
+                    title={
+                      isRemoved
+                        ? t("providerService.imagesPicker.undoRemove")
+                        : t("providerService.imagesPicker.removeExisting")
+                    }
+                    className={cn(
+                      "absolute end-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-white shadow-md transition-all hover:scale-110",
+                      isRemoved
+                        ? "bg-[var(--color-ink-body)]/80 hover:bg-[var(--color-ink-body)]"
+                        : "bg-black/70 hover:bg-[var(--color-danger-500)]",
+                    )}
+                  >
+                    {isRemoved ? (
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+              </div>
+            );
+          })}
 
           {/* Newly staged files with remove button */}
           {files.map((file, index) => (
@@ -157,11 +230,18 @@ export function ProviderServiceImagesPicker({
         </div>
       )}
 
-      {/* Backend contract note for existing images */}
-      {existingImages.length > 0 && (
-        <div className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] p-2.5 text-xs text-[var(--color-muted)]">
+      {/* What happens to existing images on save */}
+      {existing.length > 0 && (!canRemoveExisting || removedIds.size > 0) && (
+        <div
+          role={removedIds.size > 0 ? "status" : undefined}
+          className="flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] p-2.5 text-xs text-[var(--color-muted)]"
+        >
           <Info className="h-4 w-4 shrink-0 text-[var(--color-muted)]" aria-hidden="true" />
-          <span>{t("providerService.imagesPicker.imagesAddOnlyNote")}</span>
+          <span>
+            {canRemoveExisting
+              ? t("providerService.imagesPicker.pendingRemovalNote", { count: removedIds.size })
+              : t("providerService.imagesPicker.imagesAddOnlyNote")}
+          </span>
         </div>
       )}
 

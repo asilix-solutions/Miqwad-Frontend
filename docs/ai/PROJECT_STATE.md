@@ -3,6 +3,20 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer removes product images in the edit dialog, 2026-12-28
+
+- Backend added `DELETE /api/provider-services/{id}/attachments/{attachmentId}` (fact §33).
+  In the dealer product edit dialog each existing image now has a remove button: it is
+  marked «ستُحذف» (dimmed, red dashed border, undo button) and removed only on Save;
+  Cancel keeps every image. The count badge shows how many images remain.
+- Save order: removals first (the backend caps an offering at 10 images), then the PUT.
+  A 404 on removal counts as removed. If a removal fails, nothing else is saved, the list
+  is refetched and the dealer is told to reopen and retry. No automatic retries.
+- Shared `ProviderServiceImagesPicker` gains optional props; scrap's form still shows its
+  existing images read-only (same endpoint would work for it).
+- Checked in a local browser with a mocked API (ar/en, desktop/mobile, success and a
+  failed removal). The endpoint itself was live-probed; the dialog was not run live.
+
 ## Current work — Dealer product delete refused by the backend (409), 2026-12-27
 
 - Backend v2.0.0: `DELETE /api/provider-services/{id}` returns 409 with a message when an

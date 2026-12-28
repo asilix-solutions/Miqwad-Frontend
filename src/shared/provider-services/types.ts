@@ -18,7 +18,8 @@ export interface ProviderService {
   price: number; // SAR
   notes?: string;
   isCompatibleWith?: string; // free-text vehicle compatibility note, raw passthrough
-  images: string[]; // attachment URLs — add-only on update, no confirmed removal path
+  images: string[]; // attachment URLs — PUT `Files` only appends; remove one via imageRefs
+  imageRefs: ProviderServiceImageRef[]; // same images with their attachment ids, for removal
   /** Structured vehicle fitment (what the mobile app shows / filters on). Empty = not set. */
   brands: ProviderServiceBrandRef[];
   models: ProviderServiceModelRef[];
@@ -44,6 +45,12 @@ export interface VehicleCatalogBrand {
   name: string;
   image: string | null;
   models: { id: number; name: string }[];
+}
+
+/** One product image with the attachment id needed to delete it. */
+export interface ProviderServiceImageRef {
+  id: string;
+  url: string;
 }
 
 /** A category a catalog service belongs to (denormalised on the service itself). */
