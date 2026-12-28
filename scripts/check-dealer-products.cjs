@@ -24,7 +24,8 @@ const apiClient = {
   },
   post: async (url, body) => {
     calls.push({ method: "POST", url, body });
-    return envelope({ id: 99, ...body });
+    const { serviceNames, ...rest } = body;
+    return envelope(serviceNames.map((name, index) => ({ id: 99 + index, name, ...rest })));
   },
   put: async (url, body) => {
     calls.push({ method: "PUT", url, body });
@@ -174,7 +175,7 @@ const checks = {
   "adding a dealer product sends type 2 and its categories": async () => {
     await serviceApi.create({ name: "x", parentServiceId: null, type: 2, categoryIds: [4] });
     assert.deepEqual(calls[0].body, {
-      name: "x",
+      serviceNames: ["x"],
       type: 2,
       parentServiceId: null,
       categoryIds: [4],

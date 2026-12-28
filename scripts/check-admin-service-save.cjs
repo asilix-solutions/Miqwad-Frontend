@@ -27,7 +27,9 @@ const apiClient = {
   },
   post: async (url, body) => {
     calls.push({ method: "POST", url, body });
-    return envelope({ id: 1, ...body });
+    // Backend v2.0.2: one service per name, returned as a list.
+    const { serviceNames, ...rest } = body;
+    return envelope(serviceNames.map((name, index) => ({ id: index + 1, name, ...rest })));
   },
   put: async (url, body) => {
     calls.push({ method: "PUT", url, body });
@@ -64,8 +66,10 @@ const puts = () => calls.filter((call) => call.method === "PUT");
 
 const checks = {
   "add sends type General (7)": async () => {
-    await serviceApi.create({ name: "فلتر", parentServiceId: null });
-    assert.deepEqual(calls[0].body, { name: "فلتر", type: 7, parentServiceId: null });
+    const created = await serviceApi.create({ name: "فلتر", parentServiceId: null });
+    assert.deepEqual(calls[0].body, { serviceNames: ["فلتر"], type: 7, parentServiceId: null });
+    assert.equal(created.id, 1);
+    assert.equal(created.name, "فلتر");
   },
   "rename resends the stored categories, parent and type": async () => {
     await serviceApi.update(5, { name: "جديد", parentServiceId: 3 });

@@ -46,7 +46,7 @@ export function useAllCategoriesQuery() {
 }
 
 /** Shows what the server has just confirmed; the refetch that follows stays the truth. */
-async function patchProducts(qc: QueryClient, change: (products: Service[]) => Service[]) {
+export async function patchProducts(qc: QueryClient, change: (products: Service[]) => Service[]) {
   await qc.cancelQueries({ queryKey: productsKey });
   qc.setQueryData<Service[]>(productsKey, (products) => products && change(products));
 }

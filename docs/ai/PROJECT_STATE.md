@@ -32,6 +32,22 @@
   stand-in server with a throttled upload and a 22 s reply. No live save was made.
 - Other image uploads (brands, ads, profile, attachments) still use the 20 s limit.
 
+## Current work — Admin «إدارة المسميات» (names tree), 2026-12-28
+
+- New section `/admin/names` (`src/modules/service-names`), Figma design 1 adopted by the
+  owner: one tree per type (dealer, workshop, salvage) plus «عامة لكل الأنواع», details
+  beside it with parent, branches and the providers using the name. Wording is «النوع»,
+  not «الدور»; there is no "add type". Type never changes here (owner rule); moves are
+  within one type, by drag or from the edit dialog, with undo.
+- Includes the add fix for every admin add dialog: `POST /Services` now needs
+  `serviceNames[]` (fact §7.3). Taxonomy and «منتجات التجار» share it.
+- The list has no user count per name, so rows show «مستخدم» and the details show the
+  count and names (fact §30.1).
+- «التصنيفات والخدمات» and «منتجات التجار» stay until management and the team approve the
+  new section. In «منتجات التجار» the backend refuses changing the type of a name in use.
+- Checks: `check-service-names.cjs` (14); browser run with a mocked API (ar/en, desktop,
+  phone, drag, keyboard). Not run against the live API.
+
 ## Current work — Dealer removes product images in the edit dialog, 2026-12-28
 
 - Backend added `DELETE /api/provider-services/{id}/attachments/{attachmentId}` (fact §33).
@@ -65,6 +81,12 @@
   dialog). It now uses a logical margin: "on" is the inline end in both directions.
   Switches with an explicit `dir="ltr"` keep their current look.
 - Measured in a local browser with a mocked API (ar/en, desktop/mobile, both sizes).
+
+## Current work — Admin «منتجات التجار», 2026-12-23 (merged as PR #149)
+
+- `/admin/dealer-products` (`src/modules/dealer-products`): product names in two columns,
+  general (type 7) and dealers only (type 2), moved by drag and drop (`@dnd-kit`) or
+  buttons, with undo. Check: `check-dealer-products.cjs`. No live move confirmed yet.
 
 ## Current work — Google Maps loader race, add-city dialog, 2026-12-24
 

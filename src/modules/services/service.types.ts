@@ -16,11 +16,12 @@
 
 /**
  * Backend `ServiceType`: which provider role may offer the service. Only the
- * values the web writes are named here; 7 (General) means every provider and
- * 2 (Dealer) means dealers only.
+ * values the web writes are named here; 7 (General) means every provider.
  */
 export const SERVICE_TYPE_GENERAL = 7;
 export const SERVICE_TYPE_DEALER = 2;
+export const SERVICE_TYPE_WORKSHOP = 3;
+export const SERVICE_TYPE_SALVAGE = 4;
 
 export interface ServiceCategoryRef {
   id: number;
@@ -36,6 +37,8 @@ export interface RawService {
   parentServiceId?: number | null;
   categories?: { id: number; name?: string | null }[] | null;
   isActive?: boolean;
+  /** A provider offers it or it has sub-services: no delete, no type change. */
+  isInUse?: boolean;
   createdAt?: string;
   [key: string]: unknown;
 }
@@ -49,6 +52,39 @@ export interface Service {
   type: number | null;
   categories: ServiceCategoryRef[];
   isActive: boolean;
+  isInUse: boolean;
   createdAt?: string;
   children?: Service[];
+}
+
+/** What only `GET /Services/{id}` (admin) adds. */
+export interface RawServiceDetails extends RawService {
+  canDelete?: boolean;
+  usage?: {
+    providerServicesCount?: number;
+    childServicesCount?: number;
+    users?:
+      | {
+          userName?: string | null;
+          address?: { title?: string | null; description?: string | null } | null;
+          providerServicesCount?: number;
+        }[]
+      | null;
+  } | null;
+}
+
+/** A provider offering the service. The backend sends no user id. */
+export interface ServiceUser {
+  name: string;
+  address: string;
+  offersCount: number;
+}
+
+export interface ServiceDetails extends Service {
+  canDelete: boolean;
+  /** Counts inactive sub-services too, so it can exceed what a tree shows. */
+  childrenCount: number;
+  /** Offerings of this service, inactive ones included. */
+  offersCount: number;
+  users: ServiceUser[];
 }

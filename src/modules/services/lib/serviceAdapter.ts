@@ -9,7 +9,9 @@
 import {
   SERVICE_TYPE_GENERAL,
   type RawService,
+  type RawServiceDetails,
   type Service,
+  type ServiceDetails,
 } from "@modules/services/service.types";
 
 export interface ServiceWriteInput {
@@ -63,16 +65,42 @@ export function adaptRawService(raw: RawService): Service {
     type: serviceTypeCode(raw.type) ?? null,
     categories: (raw.categories ?? []).map(({ id, name }) => ({ id, name: name ?? "" })),
     isActive: raw.isActive ?? true,
+    isInUse: raw.isInUse ?? false,
     createdAt: raw.createdAt,
   };
 }
 
-/** Builds the create body. `type` is required by the backend; General unless the caller picks one. */
-export function buildServiceCreatePayload(
-  input: ServiceWriteInput,
-): ServiceWriteInput & { type: number } {
+export function adaptRawServiceDetails(raw: RawServiceDetails): ServiceDetails {
   return {
-    name: input.name,
+    ...adaptRawService(raw),
+    canDelete: raw.canDelete ?? !raw.isInUse,
+    childrenCount: raw.usage?.childServicesCount ?? 0,
+    offersCount: raw.usage?.providerServicesCount ?? 0,
+    users: (raw.usage?.users ?? []).map((user) => ({
+      name: user.userName ?? "",
+      address: user.address?.description || user.address?.title || "",
+      offersCount: user.providerServicesCount ?? 0,
+    })),
+  };
+}
+
+/** Several names created together under the same type, parent and categories. */
+export interface ServicesCreateInput extends Omit<ServiceWriteInput, "name"> {
+  names: string[];
+}
+
+/** POST body: the backend creates one service per name; `name` is only accepted on PUT. */
+export interface ServiceCreatePayload {
+  serviceNames: string[];
+  type: number;
+  parentServiceId: number | null;
+  categoryIds?: number[];
+}
+
+/** Builds the create body. `type` is required by the backend; General unless the caller picks one. */
+export function buildServiceCreatePayload(input: ServicesCreateInput): ServiceCreatePayload {
+  return {
+    serviceNames: input.names,
     type: input.type ?? SERVICE_TYPE_GENERAL,
     parentServiceId: input.parentServiceId,
     ...(input.categoryIds?.length ? { categoryIds: input.categoryIds } : {}),
