@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Can } from "@shared/auth/Can";
 import { AddressMiniMap } from "./AddressMiniMap";
 import { useInViewport } from "../hooks/useInViewport";
-import { formatRelativeDate } from "../lib/formatRelativeDate";
+import { formatRelativeDate } from "@shared/lib/formatRelativeDate";
 import type { Address } from "../types";
 
 interface Props {

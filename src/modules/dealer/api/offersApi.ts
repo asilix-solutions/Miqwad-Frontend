@@ -18,7 +18,7 @@
  *
  * Dates from the API carry NO timezone suffix but represent UTC, so on READ
  * every date field is normalised with a trailing 'Z' here (isolated in
- * `toUtcIso`) before it leaves the api layer. `id` fields are int64 on the
+ * `asUtcTimestamp`) before it leaves the api layer. `id` fields are int64 on the
  * wire and are coerced to `string` per project convention.
  *
  * Stage 3 adds the WRITE path (`createOffer` / `updateOffer` / `deleteOffer`).
@@ -35,6 +35,7 @@
  *     (guide 2026-12-09).
  */
 import { apiClient } from "@shared/lib/axios";
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
 import { AppError } from "@shared/types/api";
 import type { PaginatedResponse } from "@shared/types/api";
 import type { ApiEnvelope } from "@modules/services/lib/categoryAdapter";
@@ -109,20 +110,6 @@ function fromRawPage(
 }
 
 /**
- * Normalise a backend date-time string to a UTC ISO string. The Offers read
- * endpoints return e.g. `2026-09-01T00:00:00` (no offset) but the value is
- * UTC, so we append 'Z'. Strings that already carry a 'Z' or a ±hh:mm offset
- * are left untouched; null / empty passes through.
- */
-function toUtcIso(value: string): string;
-function toUtcIso(value: string | null): string | null;
-function toUtcIso(value: string | null): string | null {
-  if (!value) return value;
-  if (/[zZ]$/.test(value) || /[+-]\d{2}:\d{2}$/.test(value)) return value;
-  return `${value}Z`;
-}
-
-/**
  * A `YYYY-MM-DD` form date → UTC ISO 8601 (Discount API guide: "Use UTC
  * values"). The discount runs from the start of the dealer's chosen first day
  * to the end of the chosen last day, in the dealer's own time zone, so a
@@ -180,13 +167,13 @@ function adaptOffer(raw: RawOffer): Offer {
   return {
     id: String(raw.id),
     title: raw.title,
-    startDate: toUtcIso(raw.startDate),
-    endDate: toUtcIso(raw.endDate),
+    startDate: asUtcTimestamp(raw.startDate),
+    endDate: raw.endDate && asUtcTimestamp(raw.endDate),
     providerId: String(raw.providerId),
     providerName: raw.providerName,
     isActive: raw.isActive,
-    createdAt: toUtcIso(raw.createdAt),
-    updatedAt: toUtcIso(raw.updatedAt),
+    createdAt: asUtcTimestamp(raw.createdAt),
+    updatedAt: raw.updatedAt && asUtcTimestamp(raw.updatedAt),
     items: (raw.items ?? []).map(adaptItem),
   };
 }

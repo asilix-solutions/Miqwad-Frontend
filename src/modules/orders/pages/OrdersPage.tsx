@@ -41,7 +41,7 @@ import {
   ORDER_TYPE_OPTIONS,
 } from "../lib/orderEnums";
 import type { OrderCountFilters } from "../lib/orderStatusCounts";
-import { formatRelativeDate } from "../lib/formatRelativeDate";
+import { formatRelativeDate } from "@shared/lib/formatRelativeDate";
 import { OrderDetailDialog } from "../components/OrderDetailDialog";
 import { OrderUpdateDialog } from "../components/OrderUpdateDialog";
 import { OrderDeleteDialog } from "../components/OrderDeleteDialog";

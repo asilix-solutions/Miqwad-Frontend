@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { formatFileSize } from "../lib/attachmentAdapter";
-import { formatRelativeDate } from "../lib/formatRelativeDate";
+import { formatRelativeDate } from "@shared/lib/formatRelativeDate";
 import type { Attachment, AttachmentFileKind } from "../types";
 
 const KIND_ICON: Record<AttachmentFileKind, typeof FileText> = {

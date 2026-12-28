@@ -5,24 +5,14 @@
  * Provides localized absolute date/time and derived relative time.
  */
 import { formatDate } from "@shared/lib/formatDate";
-import { formatRelativeDate } from "@modules/orders/lib/formatRelativeDate";
+import { formatRelativeDate } from "@shared/lib/formatRelativeDate";
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
 
 export interface TowTruckDateInfo {
   valid: boolean;
   absolute: string;
   relative: string | null;
   iso: string | null;
-}
-
-/**
- * The orders API returns `createdAt` in UTC but without a zone suffix
- * (e.g. "2026-12-14T06:40:12.53"). JavaScript reads such a string as local time,
- * so a request created "now" showed as "3 hours ago" in Asia/Aden. Bare date-times
- * are therefore marked as UTC; strings that already carry Z or an offset are kept.
- */
-const BARE_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/;
-export function asUtcTimestamp(value: string): string {
-  return BARE_DATE_TIME.test(value) ? `${value}Z` : value;
 }
 
 /**
