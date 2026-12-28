@@ -18,13 +18,6 @@ import type { OrderStatus as AdminOrderStatus } from "@modules/orders/types";
 import type { RawDealerOrder } from "../api/dealerApi";
 import type { Order, OrderAddress, OrderDetail, OrderItem, OrderStatus } from "../types";
 
-/**
- * TEMP: commission / net are NOT provided by GET /api/Orders. Computed
- * front-side until the backend exposes them.
- * TODO: wire to backend — commission not provided by GET /api/Orders.
- */
-const COMMISSION_RATE = 0.05;
-
 /** Admin status code-name → dealer status name (screens bind to the dealer name). */
 const ADMIN_TO_DEALER_STATUS: Record<AdminOrderStatus, OrderStatus> = {
   InWaiting: "new",
@@ -90,16 +83,11 @@ export function adaptRawOrder(raw: RawDealerOrder): Order {
   };
 }
 
-/** Richer mapping for GET /api/Orders/{id}: items, address, temp commission. */
+/** Richer mapping for GET /api/Orders/{id}: items and address. */
 export function adaptRawOrderDetail(raw: RawDealerOrder): OrderDetail {
-  const base = adaptRawOrder(raw);
-  const commissionAmount = base.totalPrice * COMMISSION_RATE;
   return {
-    ...base,
+    ...adaptRawOrder(raw),
     items: adaptItems(raw),
     address: adaptAddress(raw),
-    commissionRate: COMMISSION_RATE * 100,
-    commissionAmount,
-    netAmount: base.totalPrice - commissionAmount,
   };
 }

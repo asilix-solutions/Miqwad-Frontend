@@ -75,20 +75,14 @@ export interface Order {
 }
 
 /**
- * Detail shape (GET /api/Orders/{id}). Adds line items + address + a
- * TEMPORARY front-computed commission/net (the API provides neither — see
- * `lib/orderAdapter.ts`). Every optional block is null / [] when absent so
+ * Detail shape (GET /api/Orders/{id}). Adds line items + address. The order
+ * carries no Miqwad fee or dealer earning: those come from the dealer's
+ * financial account (see `components/DealerOrderEarnings.tsx`). Every optional block is null / [] when absent so
  * the detail view can drop its section cleanly.
  */
 export interface OrderDetail extends Order {
   items: OrderItem[];
   address: OrderAddress | null;
-  /** TEMP — front-computed. `COMMISSION_RATE * 100` as a percentage. */
-  commissionRate: number;
-  /** TEMP — front-computed: `totalPrice * COMMISSION_RATE`. */
-  commissionAmount: number;
-  /** TEMP — front-computed: `totalPrice - commissionAmount`. */
-  netAmount: number;
 }
 
 /**

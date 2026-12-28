@@ -27,6 +27,7 @@ import { useDealerOrderQuery } from "../hooks/useDealerQueries";
 import type { OrderItem, OrderStatus } from "../types";
 import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import { formatOrderMoney } from "../lib/formatOrderMoney";
+import { DealerOrderEarnings } from "../components/DealerOrderEarnings";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -274,21 +275,7 @@ export function DealerOrderDetailPage() {
                 />
               </div>
 
-              {/* TEMP commission / net — front-computed, see lib/orderAdapter.ts */}
-              <div className="mt-1 flex flex-col gap-3 rounded-[var(--radius-sm)] bg-[var(--color-surface-2)] p-3">
-                <FinancialRow
-                  label={`${t("dealer.orders.detail.commissionAmount")} (${order.commissionRate}%)`}
-                  value={`- ${money(order.commissionAmount)}`}
-                  muted
-                />
-                <FinancialRow
-                  label={t("dealer.orders.detail.netToDealer")}
-                  value={money(order.netAmount)}
-                />
-                <p className="text-xs text-[var(--color-muted)]">
-                  {t("dealer.orders.detail.commissionNote")}
-                </p>
-              </div>
+              <DealerOrderEarnings order={order} />
             </div>
           </ProviderCard>
 
