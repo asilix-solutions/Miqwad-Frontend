@@ -8,12 +8,13 @@
  *
  * READ endpoints return date-time strings WITHOUT a 'Z'/offset; they are
  * true UTC, so every read date is normalised with a trailing 'Z' here before
- * it leaves the api layer (isolated in `toUtcIso`).
+ * it leaves the api layer (isolated in `asUtcTimestamp`).
  *
  * Plans: full CRUD except DELETE (no such endpoint). Activate/deactivate are
  * dedicated PATCH routes. Provider subscriptions: READ ONLY.
  */
 import { apiClient } from "@shared/lib/axios";
+import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
 import { AppError, type PaginatedResponse } from "@shared/types/api";
 import type { ApiEnvelope } from "@modules/services/lib/categoryAdapter";
 import type {
@@ -59,35 +60,21 @@ function fromRawPage<T>(page: RawPage<T> | T[] | null | undefined): PaginatedRes
   };
 }
 
-/**
- * Normalise a backend date-time string to a UTC ISO string. READ endpoints
- * return e.g. `2026-08-30T11:20:00` (no offset) but the value is UTC, so we
- * append 'Z'. Strings that already carry a 'Z' or a ±hh:mm offset are left
- * untouched; null/empty passes through.
- */
-function toUtcIso(value: string): string;
-function toUtcIso(value: string | null): string | null;
-function toUtcIso(value: string | null): string | null {
-  if (!value) return value;
-  if (/[zZ]$/.test(value) || /[+-]\d{2}:\d{2}$/.test(value)) return value;
-  return `${value}Z`;
-}
-
 function adaptPlan(raw: SubscriptionPlan): SubscriptionPlan {
   return {
     ...raw,
-    createdAt: toUtcIso(raw.createdAt),
-    updatedAt: toUtcIso(raw.updatedAt),
+    createdAt: asUtcTimestamp(raw.createdAt),
+    updatedAt: raw.updatedAt && asUtcTimestamp(raw.updatedAt),
   };
 }
 
 function adaptProviderSubscription(raw: ProviderSubscription): ProviderSubscription {
   return {
     ...raw,
-    startDate: toUtcIso(raw.startDate),
-    endDate: toUtcIso(raw.endDate),
-    createdAt: toUtcIso(raw.createdAt),
-    updatedAt: toUtcIso(raw.updatedAt),
+    startDate: asUtcTimestamp(raw.startDate),
+    endDate: raw.endDate && asUtcTimestamp(raw.endDate),
+    createdAt: asUtcTimestamp(raw.createdAt),
+    updatedAt: raw.updatedAt && asUtcTimestamp(raw.updatedAt),
   };
 }
 

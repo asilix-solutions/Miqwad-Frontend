@@ -52,10 +52,8 @@ const checks = {
   },
   "a record created now is not hours old": () => {
     const now = bare(Date.now());
-    for (const area of ["orders", "addresses", "attachments"]) {
-      const { formatRelativeDate } = load(`src/modules/${area}/lib/formatRelativeDate.ts`);
-      assert.doesNotMatch(formatRelativeDate(now, "en"), /hour/);
-    }
+    const { formatRelativeDate } = load("src/shared/lib/formatRelativeDate.ts");
+    assert.doesNotMatch(formatRelativeDate(now, "en"), /hour/);
     assert.doesNotMatch(formatRelativeTime(now, "en"), /hour/);
   },
   "absolute dates show the local day and hour": () => {

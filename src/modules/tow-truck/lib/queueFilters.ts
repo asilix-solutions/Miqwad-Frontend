@@ -20,6 +20,7 @@
  */
 import { orderStatusToNumber } from "@modules/orders/lib/orderEnums";
 import type { OrderStatus } from "@modules/orders/types";
+import { dayBoundary } from "@shared/lib/dayBoundary";
 
 export type QueueDateRange = "all" | "today" | "7d" | "30d" | "custom";
 export type QueueSort = "newest" | "oldest";
@@ -165,18 +166,6 @@ export interface QueueRequestFilters {
   sortDescending: boolean;
 }
 
-/**
- * The backend stores `createdAt` in UTC (a request created "now" came back 3 h in
- * the past for an Asia/Aden user when read as local time). So the user's local
- * calendar day is sent as an explicit UTC instant range, not a bare local time.
- */
-function localDayBoundary(day: string, edge: "start" | "end"): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const date =
-    edge === "start" ? new Date(y, m - 1, d, 0, 0, 0, 0) : new Date(y, m - 1, d, 23, 59, 59, 999);
-  return date.toISOString();
-}
-
 /** Maps URL filters to the verified GET /api/Orders parameters. */
 export function queueRequestFilters(
   filters: QueueFilters,
@@ -189,8 +178,8 @@ export function queueRequestFilters(
     filterValue: filters.track || undefined,
     dateFilterBy: window ? "createdAt" : undefined,
     // Whole local days, both ends inclusive, sent as UTC instants.
-    fromDate: window?.from ? localDayBoundary(window.from, "start") : undefined,
-    toDate: window?.to ? localDayBoundary(window.to, "end") : undefined,
+    fromDate: window?.from ? dayBoundary(window.from, "start") : undefined,
+    toDate: window?.to ? dayBoundary(window.to, "end") : undefined,
     sortDescending: filters.sort === "newest",
   };
 }

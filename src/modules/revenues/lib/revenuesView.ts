@@ -2,6 +2,7 @@
  * Pure helpers for the admin Revenues page: URL state <-> period and wire
  * params. No React, so `scripts/check-admin-revenues.cjs` runs them offline.
  */
+import { dayBoundary } from "@shared/lib/dayBoundary";
 import {
   currentMonthRange,
   isApiDate,
@@ -120,16 +121,6 @@ export function activePeriod(
 
 export function hasRevenuesFilters(state: RevenuesViewState): boolean {
   return state.from !== null || state.to !== null || state.categories.length > 0;
-}
-
-/** The first / last millisecond of a local calendar day, as a UTC instant. */
-function dayBoundary(value: string, edge: "start" | "end"): string {
-  const [year, month, date] = value.split("-").map(Number);
-  return (
-    edge === "start"
-      ? new Date(year, month - 1, date)
-      : new Date(year, month - 1, date, 23, 59, 59, 999)
-  ).toISOString();
 }
 
 export function isRevenuesPeriodValid(state: DayRange): boolean {

@@ -1,12 +1,10 @@
 /**
  * @file formatRelativeDate.ts
  * @description Locale-aware relative time ("3 days ago" / "منذ 3 أيام") for
- * attachment cards, backed by `Intl.RelativeTimeFormat`. Feature-scoped
- * (attachments cards only) — not promoted to `@shared` per project rules
- * against premature shared abstractions.
+ * orders, addresses and attachments, backed by `Intl.RelativeTimeFormat`.
  */
 
-import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
+import { asUtcTimestamp } from "./utcTimestamp";
 
 const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
   { amount: 60, unit: "seconds" },

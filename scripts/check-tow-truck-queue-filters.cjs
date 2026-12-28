@@ -19,6 +19,7 @@ function load(relative) {
     if (name === "./queueFilters") return load("src/modules/tow-truck/lib/queueFilters.ts");
     if (name === "@modules/orders/lib/orderEnums")
       return load("src/modules/orders/lib/orderEnums.ts");
+    if (name === "@shared/lib/dayBoundary") return load("src/shared/lib/dayBoundary.ts");
     return require(name);
   };
   new Function("require", "module", "exports", outputText)(local, module, module.exports);
