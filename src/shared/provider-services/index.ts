@@ -16,6 +16,7 @@ export {
 } from "./components/ProviderServiceFitmentFields";
 export { ProviderServiceSaveErrorBanner } from "./components/ProviderServiceSaveErrorBanner";
 export { FitmentClearNotice } from "./components/FitmentClearNotice";
+export { useUploadProgress } from "./hooks/useUploadProgress";
 export * from "./lib/fitmentSummary";
 export * from "./lib/fitmentClearing";
 export * from "./lib/saveError";

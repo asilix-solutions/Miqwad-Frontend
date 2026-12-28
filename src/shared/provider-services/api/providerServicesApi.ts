@@ -22,9 +22,11 @@
  *    (added 2026-12-28, live-probed: 200, unknown/already-removed id → 404).
  *    The generic `DELETE /api/attachments/{id}` refuses product images with 401.
  */
+import type { AxiosRequestConfig } from "axios";
 import { apiClient } from "@shared/lib/axios";
 import { AppError, type PaginatedResponse } from "@shared/types/api";
 import { PROVIDER_SERVICE_REJECTED } from "../lib/saveError";
+import { shrinkImages } from "../lib/shrinkImage";
 
 /** Generic `{ success, message, data, errors }` envelope every endpoint returns. */
 interface ApiEnvelope<T> {
@@ -109,6 +111,28 @@ function unwrap<T>(envelope: ApiEnvelope<T>): T {
   return envelope.data;
 }
 
+/**
+ * Saves carry images, so the client's default 20 s limit cut them off on slow
+ * connections before the upload finished.
+ */
+const SAVE_TIMEOUT_MS = 180_000;
+
+/** Called with 0–100 while the request body is being sent. */
+export type UploadProgressHandler = (percent: number) => void;
+
+function saveConfig(hasFiles: boolean, onProgress?: UploadProgressHandler): AxiosRequestConfig {
+  return {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: SAVE_TIMEOUT_MS,
+    onUploadProgress:
+      hasFiles && onProgress
+        ? ({ loaded, total }) => {
+            if (total) onProgress(Math.min(100, Math.floor((loaded / total) * 100)));
+          }
+        : undefined,
+  };
+}
+
 /** Builds the shared multipart body for create/update — `serviceId` only present on create. */
 function buildProviderServiceForm(
   input: ProviderServiceCreateInput | ProviderServiceUpdateInput,
@@ -176,19 +200,32 @@ export const providerServicesApi = {
     return unwrap(data);
   },
 
-  create: async (input: ProviderServiceCreateInput): Promise<RawProviderService> => {
-    const form = buildProviderServiceForm(input, input.serviceId);
-    const { data } = await apiClient.post<ApiEnvelope<RawProviderService>>("/provider-services", form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+  create: async (
+    input: ProviderServiceCreateInput,
+    onProgress?: UploadProgressHandler,
+  ): Promise<RawProviderService> => {
+    const files = await shrinkImages(input.files ?? []);
+    const form = buildProviderServiceForm({ ...input, files }, input.serviceId);
+    const { data } = await apiClient.post<ApiEnvelope<RawProviderService>>(
+      "/provider-services",
+      form,
+      saveConfig(files.length > 0, onProgress),
+    );
     return unwrap(data);
   },
 
-  update: async (id: number, input: ProviderServiceUpdateInput): Promise<RawProviderService> => {
-    const form = buildProviderServiceForm(input);
-    const { data } = await apiClient.put<ApiEnvelope<RawProviderService>>(`/provider-services/${id}`, form, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+  update: async (
+    id: number,
+    input: ProviderServiceUpdateInput,
+    onProgress?: UploadProgressHandler,
+  ): Promise<RawProviderService> => {
+    const files = await shrinkImages(input.files ?? []);
+    const form = buildProviderServiceForm({ ...input, files });
+    const { data } = await apiClient.put<ApiEnvelope<RawProviderService>>(
+      `/provider-services/${id}`,
+      form,
+      saveConfig(files.length > 0, onProgress),
+    );
     return unwrap(data);
   },
 

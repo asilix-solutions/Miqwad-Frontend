@@ -2706,6 +2706,10 @@ const ar = {
         restore: "استرجاع القيم السابقة",
       },
     },
+    saving: {
+      uploading: "جارٍ رفع الصور {{percent}}%",
+      saving: "جارٍ الحفظ…",
+    },
     saveError: {
       title: "لم يتم الحفظ",
       unconfirmedTitle: "لم نتأكد من الحفظ",
@@ -6398,6 +6402,10 @@ const en: typeof ar = {
           "You can't go back to “All years” once years are saved. Pick the right range or restore the previous one.",
         restore: "Restore previous values",
       },
+    },
+    saving: {
+      uploading: "Uploading images {{percent}}%",
+      saving: "Saving…",
     },
     saveError: {
       title: "Not saved",

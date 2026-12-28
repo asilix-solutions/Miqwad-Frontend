@@ -54,6 +54,7 @@ import {
   ProviderServiceImagesPicker,
   ProviderServiceSaveErrorBanner,
   resolveProviderServiceSaveError,
+  useUploadProgress,
   restoreCleared,
   toFitmentIds,
   type FitmentValue,
@@ -73,8 +74,9 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
   const toast = useToast();
 
   const productsQuery = useDealerProductsQuery();
-  const createMutation = useCreateProductMutation();
-  const updateMutation = useUpdateProductMutation();
+  const uploadProgress = useUploadProgress();
+  const createMutation = useCreateProductMutation(uploadProgress.setPercent);
+  const updateMutation = useUpdateProductMutation(uploadProgress.setPercent);
   const deleteImagesMutation = useDeleteProductImagesMutation();
   const isPending =
     createMutation.isPending || updateMutation.isPending || deleteImagesMutation.isPending;
@@ -176,6 +178,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
       clearNoticeRef.current?.scrollIntoView({ block: "center" });
       return;
     }
+    uploadProgress.setPercent(null);
     try {
       if (mode === "create") {
         await createMutation.mutateAsync(data);
@@ -242,7 +245,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
               {isPending ? (
                 <>
                   <Loader2 className="me-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  {t("common.loading")}
+                  <span className="tabular-nums">{uploadProgress.label}</span>
                 </>
               ) : mode === "create" ? (
                 t("dealer.products.form.saveBtn")

@@ -8,15 +8,21 @@
  * mutations here.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { providerServicesApi, adaptToCreatePayload, adaptToUpdatePayload } from "@shared/provider-services";
+import {
+  providerServicesApi,
+  adaptToCreatePayload,
+  adaptToUpdatePayload,
+  type UploadProgressHandler,
+} from "@shared/provider-services";
 import { AppError } from "@shared/types/api";
 import { dealerKeys } from "./useDealerQueries";
 import type { ProductFormValues } from "../schemas/productSchema";
 
-export function useCreateProductMutation() {
+export function useCreateProductMutation(onProgress?: UploadProgressHandler) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (values: ProductFormValues) => providerServicesApi.create(adaptToCreatePayload(values)),
+    mutationFn: (values: ProductFormValues) =>
+      providerServicesApi.create(adaptToCreatePayload(values), onProgress),
     // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: dealerKeys.products.all() });
@@ -24,11 +30,11 @@ export function useCreateProductMutation() {
   });
 }
 
-export function useUpdateProductMutation() {
+export function useUpdateProductMutation(onProgress?: UploadProgressHandler) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, values }: { id: string; values: Omit<ProductFormValues, "serviceId"> }) =>
-      providerServicesApi.update(Number(id), adaptToUpdatePayload(values)),
+      providerServicesApi.update(Number(id), adaptToUpdatePayload(values), onProgress),
     // Also after a failure: a timed-out save may have been applied, so the list must show the truth.
     onSettled: (_data, _error, variables) => {
       void qc.invalidateQueries({ queryKey: dealerKeys.products.all() });

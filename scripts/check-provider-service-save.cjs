@@ -16,6 +16,7 @@ const ts = req("typescript");
 const cache = new Map();
 let respond;
 let sent;
+let sentConfig;
 
 function load(file) {
   file = path.resolve(root, file);
@@ -27,8 +28,9 @@ function load(file) {
   }).outputText;
   const local = (name) => {
     if (name === "@shared/lib/axios") {
-      const write = async (_url, form) => {
+      const write = async (_url, form, config) => {
         sent = form;
+        sentConfig = config;
         return { data: respond };
       };
       return { apiClient: { put: write, post: write } };
@@ -47,6 +49,7 @@ const { resolveProviderServiceSaveError: resolve } = load(`${base}/lib/saveError
 const { findUnsavableClears, restoreCleared, toFitmentIds } = load(
   `${base}/lib/fitmentClearing.ts`,
 );
+const { fitWithin } = load(`${base}/lib/shrinkImage.ts`);
 const { providerServicesApi } = load(`${base}/api/providerServicesApi.ts`);
 const { providerServiceSchema } = load(`${base}/schemas/providerServiceSchema.ts`);
 
@@ -138,6 +141,25 @@ const checks = {
     await providerServicesApi.update(5, { quantity: 1, price: 10, brandIds: [1, 2], years: [] });
     assert.deepEqual(sent.getAll("BrandIds"), ["1", "2"]);
     assert.equal(sent.has("Years"), false);
+  },
+  "saves outlive the 20 s default and report upload progress only with images": async () => {
+    respond = { success: true, message: "", data: {}, errors: null };
+    const seen = [];
+    const image = new File(["x"], "a.png", { type: "image/png" });
+    const input = { serviceId: 1, quantity: 1, price: 10 };
+    await providerServicesApi.create({ ...input, files: [image] }, (p) => seen.push(p));
+    assert.ok(sentConfig.timeout >= 120_000);
+    sentConfig.onUploadProgress({ loaded: 1, total: 3 });
+    sentConfig.onUploadProgress({ loaded: 3, total: 3 });
+    assert.deepEqual(seen, [33, 100]);
+    assert.equal(sent.get("Files").name, "a.png");
+    await providerServicesApi.update(5, input, (p) => seen.push(p));
+    assert.ok(sentConfig.timeout >= 120_000);
+    assert.equal(sentConfig.onUploadProgress, undefined);
+  },
+  "photos are scaled down, never up": () => {
+    assert.deepEqual(fitWithin(4000, 3000), { width: 1600, height: 1200 });
+    assert.deepEqual(fitWithin(800, 600), { width: 800, height: 600 });
   },
   "compatibility text follows the backend limit (500)": () => {
     const values = (length) => ({
