@@ -29,7 +29,7 @@ import {
 } from "@modules/auth/register/dealer/dealerPayload";
 import { isAdminRole } from "../config/roleRegistry";
 import { adaptDashboardStats } from "./dashboard.adapter";
-import { adaptAuditLogsResponse, type RawAuditLogPage } from "./audit.adapter";
+import { adaptAuditLogsResponse, auditLogParams, type RawAuditLogPage } from "./audit.adapter";
 
 /**
  * Server-sortable fields on `GET /api/Users` (verified live, casing matters).
@@ -405,15 +405,8 @@ export const adminApi = {
   // currently-loaded page in AdminAuditLogPage.
 
   getAuditLogs: async (params: AuditLogQuery): Promise<PaginatedResponse<AuditLogEntry>> => {
-    const { data } = await apiClient.get("/auditlogs", {
-      params: {
-        PageNumber: params.page,
-        PageSize: params.pageSize,
-        SortBy: "CreatedAt",
-        SortDescending: true,
-      },
-    });
-    return adaptAuditLogsResponse(unwrapEnvelope<RawAuditLogPage>(data), params);
+    const { data } = await apiClient.get("/auditlogs", { params: auditLogParams(params) });
+    return adaptAuditLogsResponse(unwrapEnvelope<RawAuditLogPage>(data));
   },
 
   // ── Complaints ─────────────────────────────────────────────────────────────

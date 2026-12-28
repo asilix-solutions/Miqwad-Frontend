@@ -6,13 +6,12 @@
  * Confirmed live response envelope: `{ success, message, data: { items,
  * pageNumber, pageSize, totalCount, totalPages }, errors }`. Item fields:
  * `id, entityName, action, entityId, oldValues, newValues, userId,
- * ipAddress, createdAt` — no actor name/role, no business-level module
- * taxonomy, and no per-field filters beyond a single generic
- * `FilterBy`/`FilterValue` pair (see adminApi.getAuditLogs). module/action/
- * date-range/search are therefore applied client-side, to the current
- * page only, in `adaptAuditLogsResponse` below.
+ * ipAddress, createdAt` — no actor name/role and no business-level module
+ * taxonomy. The server filters by ONE field (`FilterBy`/`FilterValue`) plus a
+ * date range, over the whole log; see `auditLogParams`.
  */
-import type { AuditLogEntry, AuditLogQuery } from "@modules/audit/types";
+import { dayBoundary } from "@shared/lib/dayBoundary";
+import type { AuditAction, AuditLogEntry, AuditLogQuery } from "@modules/audit/types";
 import type { PaginatedResponse } from "@shared/types/api";
 
 export interface RawAuditLogItem {
@@ -22,8 +21,9 @@ export interface RawAuditLogItem {
   entityId: string;
   oldValues: string | null;
   newValues: string | null;
-  userId: number;
-  ipAddress: string;
+  /** Null for background jobs and anonymous requests. */
+  userId: number | null;
+  ipAddress: string | null;
   createdAt: string;
 }
 
@@ -36,10 +36,8 @@ export interface RawAuditLogPage {
 }
 
 /**
- * FRAGILE: only "Added" has been observed live. "Modified"/"Deleted" are
- * inferred from EF Core's `EntityState` naming convention (the usual
- * source for a generic audit interceptor) but unconfirmed. Anything
- * unrecognized falls back to "update" rather than a raw value, so the
+ * The docs list Added, Modified and Deleted; the other names are defensive.
+ * Anything unrecognized falls back to "update" rather than a raw value, so the
  * StatusBadge/i18n lookup in AdminAuditLogPage never renders an
  * untranslated key.
  */
@@ -80,11 +78,11 @@ function adaptAuditLogItem(raw: RawAuditLogItem): AuditLogEntry {
 
   return {
     id: raw.id,
-    actorId: String(raw.userId),
+    actorId: String(raw.userId ?? ""),
     // Backend gap: the audit log only returns a numeric userId, no actor
     // name/role. TODO: resolve via GET /api/Users/{id} (batched) once that
     // lookup is cheap enough, or once the backend enriches this itself.
-    actorName: `#${raw.userId}`,
+    actorName: raw.userId ? `#${raw.userId}` : "—",
     actorRole: "",
     action: ACTION_MAP[raw.action] ?? "update",
     module: raw.entityName.toLowerCase(),
@@ -98,43 +96,34 @@ function adaptAuditLogItem(raw: RawAuditLogItem): AuditLogEntry {
   };
 }
 
-/**
- * Adapts the real backend page and applies the query's module/action/
- * date-range/search filters client-side.
- *
- * TEMPORARY: `GET /api/auditlogs` only exposes PageNumber, PageSize,
- * SortBy, SortDescending, and a single generic FilterBy/FilterValue pair
- * — no per-field module/action filters, no date range, no full-text
- * search. Wiring those server-side would mean guessing undocumented
- * FilterBy field names (risking silently-wrong results). Until the
- * backend exposes real filter params, they're applied here to the
- * current page only — `total`/`totalPages` still reflect the *unfiltered*
- * server page, so a filtered view can show fewer rows than the pager
- * implies.
- *
- * TODO(audit): filter model is per-page/client-side — refine to
- *   server-side when backend supports audit filters. Carried from main
- *   (545fbf1) as-is; may need adaptation to current patterns.
- */
-export function adaptAuditLogsResponse(raw: RawAuditLogPage, query: AuditLogQuery): PaginatedResponse<AuditLogEntry> {
-  let items = raw.items.map(adaptAuditLogItem);
+/** Documented server names of the actions, for `FilterBy=Action`. */
+const ACTION_WIRE: Record<AuditAction, string> = {
+  create: "Added",
+  update: "Modified",
+  delete: "Deleted",
+};
 
-  if (query.module) items = items.filter((i) => i.module === query.module);
-  if (query.action) items = items.filter((i) => i.action === query.action);
-  if (query.dateFrom) items = items.filter((i) => new Date(i.createdAt) >= new Date(query.dateFrom!));
-  if (query.dateTo) items = items.filter((i) => new Date(i.createdAt) <= new Date(query.dateTo!));
-  if (query.search) {
-    const q = query.search.toLowerCase();
-    items = items.filter(
-      (i) =>
-        i.summaryAr.toLowerCase().includes(q) ||
-        i.summaryEn.toLowerCase().includes(q) ||
-        i.actorName.toLowerCase().includes(q),
-    );
-  }
-
+/** Query params of `GET /api/auditlogs`; unset filters are omitted. */
+export function auditLogParams(query: AuditLogQuery): Record<string, unknown> {
+  const { filter } = query;
+  const value =
+    filter?.by === "Action" ? ACTION_WIRE[filter.value as AuditAction] : filter?.value.trim();
   return {
-    items,
+    PageNumber: query.page,
+    PageSize: query.pageSize,
+    SortBy: "CreatedAt",
+    SortDescending: true,
+    FilterBy: value ? filter?.by : undefined,
+    FilterValue: value || undefined,
+    DateFilterBy: query.dateFrom || query.dateTo ? "CreatedAt" : undefined,
+    FromDate: query.dateFrom ? dayBoundary(query.dateFrom, "start") : undefined,
+    ToDate: query.dateTo ? dayBoundary(query.dateTo, "end") : undefined,
+  };
+}
+
+export function adaptAuditLogsResponse(raw: RawAuditLogPage): PaginatedResponse<AuditLogEntry> {
+  return {
+    items: raw.items.map(adaptAuditLogItem),
     page: raw.pageNumber,
     pageSize: raw.pageSize,
     total: raw.totalCount,

@@ -94,6 +94,10 @@ bare `createdAt` values as UTC (`asUtcTimestamp` in `tow-truck/lib/towTruckDate.
 and sends date-filter bounds as UTC instants. Other dashboards that read bare order
 dates as local time likely show the same shift; not changed yet.
 
+List filters (docs v2.0.2, `pagination.md`): one `FilterBy`/`FilterValue` pair per
+request plus one date range. Text fields match when they contain the value. A bare
+`ToDate` day means its first instant, so send the end of the day (`dayBoundary`).
+
 ---
 
 ## 2. Authentication and Roles

@@ -1562,7 +1562,7 @@ const ar = {
     audit: {
       title: "التدقيق",
       subtitle: "سجل العمليات والتدقيق في النظام",
-      searchPlaceholder: "ابحث...",
+      searchPlaceholder: "بحث برقم السجل...",
       export: "تصدير CSV",
       exported: "تم تصدير السجل بنجاح",
       empty: "لا توجد سجلات تدقيق لعرضها",
@@ -1580,6 +1580,7 @@ const ar = {
         allActions: "كل الإجراءات",
         dateFrom: "من تاريخ",
         dateTo: "إلى تاريخ",
+        oneAtATime: "يعمل فلتر واحد في كل مرة (الوحدة أو الإجراء أو رقم السجل)، ويمكن جمعه مع التاريخ.",
       },
       actions: {
         create: "أنشأ",
@@ -5251,7 +5252,7 @@ const en: typeof ar = {
     audit: {
       title: "Audit Log",
       subtitle: "System audit and activity log",
-      searchPlaceholder: "Search...",
+      searchPlaceholder: "Search by record number...",
       export: "Export CSV",
       exported: "Audit log exported successfully",
       empty: "No audit logs to display",
@@ -5269,6 +5270,7 @@ const en: typeof ar = {
         allActions: "All Actions",
         dateFrom: "Date From",
         dateTo: "Date To",
+        oneAtATime: "One filter works at a time (module, action or record number), together with the dates.",
       },
       actions: {
         create: "Create",
