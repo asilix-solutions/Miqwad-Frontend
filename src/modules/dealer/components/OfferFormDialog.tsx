@@ -28,12 +28,13 @@ import { Button } from "@/components/ui/button";
 import { ProviderDialog, ProviderInput, ProviderSelect } from "@shared/provider-ui";
 import { useToast } from "@shared/components/ui/toastContext";
 import { formatCurrency } from "@shared/lib/formatCurrency";
+import { summarizeFitment } from "@shared/provider-services";
 import { useDealerProductsQuery } from "../hooks/useDealerQueries";
 import { useCreateOffer, useUpdateOffer } from "../hooks/useOfferQueries";
 import { extractOfferWriteErrors } from "../api/offersApi";
 import { computeLinePreview } from "../lib/computeLinePreview";
 import { offerFormSchema, type OfferFormValues } from "../schemas/offer.schema";
-import type { Offer } from "../types";
+import type { Offer, Product } from "../types";
 
 interface Props {
   mode: "create" | "edit";
@@ -114,6 +115,15 @@ export function OfferFormDialog({ mode, offer, open, onOpenChange }: Props) {
     }
   }, [open, mode, offer, reset]);
 
+  /** Products can share a name, so those also show their vehicles to be told apart. */
+  const serviceLabel = (service: Product) => {
+    const isShared = services.some((s) => s.id !== service.id && s.serviceId === service.serviceId);
+    const { vehicles, years } = summarizeFitment(service, i18n.language);
+    return [service.serviceName, isShared && vehicles, isShared && years, money(service.price)]
+      .filter(Boolean)
+      .join(" · ");
+  };
+
   /** Options for one row = every service NOT chosen in another row. */
   const optionsForRow = (rowIndex: number) => {
     const takenElsewhere = new Set(
@@ -123,7 +133,7 @@ export function OfferFormDialog({ mode, offer, open, onOpenChange }: Props) {
     );
     return services
       .filter((s) => !takenElsewhere.has(s.id))
-      .map((s) => ({ value: s.id, label: `${s.serviceName} · ${money(s.price)}` }));
+      .map((s) => ({ value: s.id, label: serviceLabel(s) }));
   };
 
   const allServicesPicked =

@@ -158,7 +158,7 @@ export function ProductFormDialog({ mode, product, open, onOpenChange }: Props) 
     }
   }, [open, mode, product, reset]);
 
-  // Services already offered — excludes the row being edited so its own service isn't self-disabled.
+  // Names already offered, marked in the picker.
   const existingServiceIds = new Set(
     (productsQuery.data?.items ?? [])
       .filter((p) => !(mode === "edit" && product && p.id === product.id))
