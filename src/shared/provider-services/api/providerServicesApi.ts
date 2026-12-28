@@ -69,6 +69,8 @@ export interface RawServiceCategoryRef {
 export interface RawServiceCatalogItem {
   id: number;
   name: string;
+  /** `ServiceType`: a number live, its name in the Swagger example. */
+  type?: number | string;
   parentServiceId: number | null;
   categories?: RawServiceCategoryRef[];
   isActive: boolean;

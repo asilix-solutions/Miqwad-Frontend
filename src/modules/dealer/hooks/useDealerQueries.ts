@@ -76,7 +76,8 @@ export function useServiceCatalogQuery() {
       const page = await providerServicesApi.getCatalog();
       return page.items.map(adaptServiceCatalogItem);
     },
-    staleTime: 5 * 60_000,
+    // Shown from cache, then refreshed on every opening: the admin edits these names.
+    staleTime: 0,
   });
 }
 

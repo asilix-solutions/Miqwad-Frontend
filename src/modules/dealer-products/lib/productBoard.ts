@@ -2,6 +2,7 @@
  * Pure rules of the «منتجات التجار» board: which column a product name belongs
  * to, search, duplicates, what a drag carries, and running a move.
  */
+import { foldText } from "@shared/lib/foldText";
 import {
   SERVICE_TYPE_DEALER,
   SERVICE_TYPE_GENERAL,
@@ -52,19 +53,6 @@ export function buildBoard(services: Service[], recentIds: readonly number[]): P
   board.general.sort(byRecency);
   board.dealer.sort(byRecency);
   return board;
-}
-
-/** Folds case, diacritics and the Arabic letters people type interchangeably. */
-export function foldText(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}|ـ/gu, "")
-    .replace(/ٱ/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
 }
 
 /** Every typed word must appear in the name or in one of the categories. */

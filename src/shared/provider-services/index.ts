@@ -15,6 +15,7 @@ export {
   type FitmentValue,
 } from "./components/ProviderServiceFitmentFields";
 export { ProviderServiceSaveErrorBanner } from "./components/ProviderServiceSaveErrorBanner";
+export { ServiceNamePicker } from "./components/ServiceNamePicker";
 export { FitmentClearNotice } from "./components/FitmentClearNotice";
 export { useUploadProgress } from "./hooks/useUploadProgress";
 export * from "./lib/fitmentSummary";

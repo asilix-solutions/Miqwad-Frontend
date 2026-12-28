@@ -1490,6 +1490,18 @@ record, then (with owner approval, test dealer only) one PUT.
 
 **Re-verification trigger:** first add, move and delete from «إدارة المسميات».
 
+### 30.2 One offering per service — 2026-12-28 (backend docs v2.0.2; the 409 is NOT live-probed)
+
+- A provider can offer each service once: a second `POST /api/provider-services` with the
+  same `serviceId` → 409 "You already offer this service". After deleting the offering the
+  service can be added again. Same rule for dealers and salvage specialists.
+- Consistent with the live public storefront on 2026-12-28: 77 offerings of 9 providers, no
+  provider with the same service twice.
+- So the add form marks such names and does not let them be picked. If the backend lifts the
+  rule, drop `disabled={isUsed}` and the hint in `ServiceNamePicker`.
+- The names come from the same `GET /api/Services` that «إدارة المسميات» manages; for a provider
+  token the backend returns its own type plus General (docs).
+
 ## 31. Cities and roads endpoints — 2026-12-24 (GET LIVE-PROBED without a token)
 
 - `/api/Cities` returns 404 and is absent from the live Swagger. Existing protected
