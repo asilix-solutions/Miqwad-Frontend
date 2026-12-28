@@ -1,14 +1,18 @@
 /**
  * @file QuickActions.tsx
- * @description Quick access to every live admin section. Built from the sidebar
- * list, so a section appears here once it is available and permitted.
+ * @description Shortcuts to the sections used every day. The sidebar holds the
+ * full list; a section shows here only when it is available and permitted.
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Truck } from "lucide-react";
 import { usePermissions } from "@shared/auth/usePermissions";
 import { ADMIN_NAV_ITEMS, type AdminNavItem } from "../../config/adminNavigation";
-import { getAdminRoute, isAdminFeatureAvailable } from "../../config/featureCapabilities";
+import {
+  getAdminRoute,
+  isAdminFeatureAvailable,
+  type AdminRoute,
+} from "../../config/featureCapabilities";
 
 /** Has its own workspace, so it is not in the general sidebar. */
 const TOW_TRUCK: AdminNavItem = {
@@ -18,10 +22,18 @@ const TOW_TRUCK: AdminNavItem = {
   icon: Truck,
 };
 
-const SECTIONS = ADMIN_NAV_ITEMS.flatMap((item) => {
-  if (item.key === "dashboard") return [];
-  return item.key === "orders" ? [item, TOW_TRUCK] : [item];
-});
+const SHORTCUTS: readonly AdminRoute[] = [
+  "orders",
+  "tow-truck",
+  "transactions",
+  "users",
+  "invoices",
+  "inventory",
+];
+
+const SECTIONS = SHORTCUTS.flatMap(
+  (key) => [...ADMIN_NAV_ITEMS, TOW_TRUCK].find((item) => item.key === key) ?? [],
+);
 
 export function QuickActions() {
   const { t } = useTranslation();
@@ -42,7 +54,7 @@ export function QuickActions() {
       <h2 className="text-base font-[var(--font-main)] font-semibold text-[var(--color-ink-body)]">
         {t("superAdmin.dashboard.quickActions.title")}
       </h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         {sections.map((section) => (
           <li key={section.key}>
             <Link

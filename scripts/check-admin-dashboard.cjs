@@ -107,4 +107,19 @@ test("dashboard figures are live and coming-soon sections stay out of quick acce
     assert.ok(!open.includes(key), key);
 });
 
+const { auditEntityLabel } = load("src/modules/admin/lib/auditEntityLabel.ts");
+const entities = {
+  other: "Record",
+  linkedData: "Linked data",
+  ProviderService: "Provider product or service",
+};
+const translate = (key, options) => entities[key.split(".").pop()] ?? options?.defaultValue ?? key;
+
+test("activity never shows a technical record name", () => {
+  assert.equal(auditEntityLabel("ProviderService", translate), "Provider product or service");
+  assert.equal(auditEntityLabel("Dictionary`2", translate), "Linked data");
+  assert.equal(auditEntityLabel("SomethingNew", translate), "Record");
+  assert.equal(auditEntityLabel(undefined, translate), "Record");
+});
+
 console.log(`${passed} admin dashboard checks passed.`);
