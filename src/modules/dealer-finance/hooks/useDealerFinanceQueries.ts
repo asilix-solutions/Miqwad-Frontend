@@ -3,7 +3,7 @@
  * Keys are scoped by viewer (dealer vs admin+dealerId) so an Admin switching
  * dealers can never see a cached figure from another dealer.
  */
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppSelector } from "@app/store";
 import { dealerFinanceApi } from "../api/dealerFinanceApi";
 import {
@@ -19,6 +19,7 @@ import {
   ALL_TRANSACTION_TYPES,
 } from "../api/financeMultiFilter";
 import { previousApiDay } from "../lib/financePeriods";
+import { combineOrderSales } from "../lib/orderSales";
 import type {
   DealerTrendGrouping,
   FinanceFilters,
@@ -115,6 +116,23 @@ export function useDealerSaleDetailQuery(scope: FinanceScope, orderItemId: numbe
     queryFn: ({ signal }) => dealerFinanceApi.saleDetail(scope, orderItemId ?? 0, signal),
     enabled: orderItemId !== null,
     retry: false,
+  });
+}
+
+/**
+ * Real figures of the dealer's sale lines in one order, one read per line (the
+ * finance API has no order filter). Shares its cache with the sale detail dialog.
+ */
+export function useDealerOrderSalesQuery(scope: FinanceScope, orderItemIds: number[]) {
+  const key = useScopeKey(scope);
+  return useQueries({
+    queries: orderItemIds.map((orderItemId) => ({
+      queryKey: [...key, "saleDetail", orderItemId],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        dealerFinanceApi.saleDetail(scope, orderItemId, signal),
+      retry: false,
+    })),
+    combine: combineOrderSales,
   });
 }
 
