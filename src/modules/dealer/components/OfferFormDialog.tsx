@@ -23,9 +23,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CalendarRange, Percent, Plus, Tag, Trash2 } from "lucide-react";
+import { AlertCircle, CalendarRange, Plus, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProviderDialog, ProviderInput, ProviderSelect } from "@shared/provider-ui";
+import {
+  ProviderCurrencyInput,
+  ProviderDialog,
+  ProviderInput,
+  ProviderSelect,
+} from "@shared/provider-ui";
 import { useToast } from "@shared/components/ui/toastContext";
 import { formatCurrency } from "@shared/lib/formatCurrency";
 import { summarizeFitment } from "@shared/provider-services";
@@ -369,16 +374,13 @@ export function OfferFormDialog({ mode, offer, open, onOpenChange }: Props) {
                   control={control}
                   name={`items.${index}.discountAmount` as const}
                   render={({ field: f }) => (
-                    <ProviderInput
+                    <ProviderCurrencyInput
                       id={`offer-line-discount-${index}`}
-                      type="number"
                       inputMode="decimal"
                       step="any"
-                      min={0}
-                      dir="ltr"
-                      className="text-left"
                       label={`${t("dealer.offers.form.lineEditor.discountLabel")} *`}
-                      leadingIcon={<Percent className="h-4 w-4" aria-hidden />}
+                      currencyLabel={t("common.sar", "ر.س")}
+                      aria-required
                       disabled={isPending}
                       name={f.name}
                       ref={f.ref}
