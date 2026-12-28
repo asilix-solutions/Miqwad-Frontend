@@ -94,6 +94,8 @@ export interface DealerOrdersListParams {
   pageNumber?: number;
   pageSize?: number;
   orderType?: number;
+  /** Numeric order status (InWaiting=1…Canceled=5), sent as `Statuses`. */
+  status?: number;
 }
 
 // ── Offers (LIVE /api/Discounts — token-scoped to the logged-in dealer) ─────────

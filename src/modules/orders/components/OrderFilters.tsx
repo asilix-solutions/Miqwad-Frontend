@@ -9,8 +9,8 @@
  * combinable pair of params that works standalone. The type <Select> here
  * now drives SERVER-SIDE filtering via the OrderType numeric-enum param
  * (its value/onChange feed the query path in OrdersPage.tsx). Status has no
- * dropdown here — it's filtered via the stats strip (OrderStatsStrip),
- * still client-side on the fetched batch.
+ * dropdown here — it's filtered via the stats strip (OrderStatsStrip), also
+ * server-side.
  */
 import { useTranslation } from "react-i18next";
 import { ArrowDownAZ, ArrowUpAZ, X } from "lucide-react";

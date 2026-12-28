@@ -13,7 +13,7 @@
  *
  * Never throws — malformed rows / unknown codes degrade to safe defaults.
  */
-import { orderStatusFromNumber } from "@modules/orders/lib/orderEnums";
+import { orderStatusFromNumber, orderStatusToNumber } from "@modules/orders/lib/orderEnums";
 import type { OrderStatus as AdminOrderStatus } from "@modules/orders/types";
 import type { RawDealerOrder } from "../api/dealerApi";
 import type { Order, OrderAddress, OrderDetail, OrderItem, OrderStatus } from "../types";
@@ -34,6 +34,13 @@ const str = (v: string | null | undefined): string => v ?? "";
 function toDealerStatus(code: number): OrderStatus {
   const adminName = orderStatusFromNumber(code);
   return adminName ? ADMIN_TO_DEALER_STATUS[adminName] : "new";
+}
+
+/** Dealer status name → numeric code for the `Statuses` filter. */
+export function dealerStatusToNumber(status: OrderStatus): number {
+  const names = Object.keys(ADMIN_TO_DEALER_STATUS) as AdminOrderStatus[];
+  const adminName = names.find((name) => ADMIN_TO_DEALER_STATUS[name] === status);
+  return orderStatusToNumber(adminName ?? "InWaiting");
 }
 
 /** `trackNumber` when present & non-empty, else `#${id}`. */
