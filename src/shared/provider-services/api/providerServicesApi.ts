@@ -238,6 +238,24 @@ export const providerServicesApi = {
     await apiClient.delete(`/provider-services/${id}/attachments/${attachmentId}`);
   },
 
+  /**
+   * Removes several images one at a time, never retrying. A 404 means the image
+   * is already gone, which is what the provider asked for. Resolves with the ids
+   * that could not be removed (empty = all removed).
+   */
+  removeImages: async (id: number, attachmentIds: string[]): Promise<string[]> => {
+    const failedIds: string[] = [];
+    for (const attachmentId of attachmentIds) {
+      try {
+        await providerServicesApi.removeImage(id, Number(attachmentId));
+      } catch (error) {
+        if (error instanceof AppError && error.status === 404) continue;
+        failedIds.push(attachmentId);
+      }
+    }
+    return failedIds;
+  },
+
   /** The whole catalogue: the pickers search it client-side, so a missing page hides services. */
   getCatalog: async (): Promise<PaginatedResponse<RawServiceCatalogItem>> => {
     const first = await getCatalogPage(1);

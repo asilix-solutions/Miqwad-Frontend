@@ -86,6 +86,27 @@ export function useUpdateScrapPartMutation(onProgress?: UploadProgressHandler) {
   });
 }
 
+/**
+ * Removes existing part images (`DELETE /api/provider-services/{id}/attachments/{attachmentId}`)
+ * — PUT can only append images. Rejects if any image could not be removed; the
+ * list is refetched either way so the UI shows what the server kept.
+ */
+export function useDeleteScrapPartImagesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ partId, attachmentIds }: { partId: string; attachmentIds: string[] }) => {
+      const failedIds = await providerServicesApi.removeImages(Number(partId), attachmentIds);
+      if (failedIds.length > 0) {
+        throw new Error(`Failed to delete part images: ${failedIds.join(", ")}`);
+      }
+    },
+    onSettled: (_data, _error, variables) => {
+      void qc.invalidateQueries({ queryKey: scrapPartsKeys.all });
+      void qc.invalidateQueries({ queryKey: scrapPartsKeys.detail(variables.partId) });
+    },
+  });
+}
+
 export function useDeleteScrapPartMutation() {
   const qc = useQueryClient();
   return useMutation({

@@ -2755,7 +2755,7 @@ const ar = {
       pendingRemovalNote_few: "سيتم حذف {{count}} صور عند الحفظ — يمكنك التراجع قبل ذلك",
       pendingRemovalNote_many: "سيتم حذف {{count}} صورة عند الحفظ — يمكنك التراجع قبل ذلك",
       pendingRemovalNote_other: "سيتم حذف {{count}} صورة عند الحفظ — يمكنك التراجع قبل ذلك",
-      imagesDeleteFailed: "تعذّر حذف بعض الصور، ولم تُحفظ بقية التعديلات. افتح المنتج وحاول مرة أخرى.",
+      imagesDeleteFailed: "تعذّر حذف بعض الصور، ولم تُحفظ بقية التعديلات. افتحه مرة أخرى وحاول من جديد.",
     },
   },
   dealer: {
@@ -6456,7 +6456,7 @@ const en: typeof ar = {
       pendingRemovalNote_many: "{{count}} images will be removed when you save — you can undo before then",
       pendingRemovalNote_other: "{{count}} images will be removed when you save — you can undo before then",
       imagesDeleteFailed:
-        "Some images couldn't be removed, and your other changes weren't saved. Open the product and try again.",
+        "Some images couldn't be removed, and your other changes weren't saved. Open it again and retry.",
     },
   },
   dealer: {
