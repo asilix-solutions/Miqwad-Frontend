@@ -3,6 +3,12 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Discount amount field unit, 2026-12-28
+
+- Dealer create/edit discount dialog showed a percent icon on a fixed-SAR amount.
+  The field now uses `ProviderCurrencyInput` (riyal sign, «ر.س» / SAR).
+  Validation and the request payload are unchanged.
+
 ## Current work — Subscription page re-check against backend docs v2.0.0, 2026-12-28
 
 - Owner asked whether workshop/scrap «الاشتراك» (PR #120) is wired correctly.
