@@ -164,7 +164,7 @@ export async function tryAuthMock(
   const url = (config.url ?? "").replace(/^\/+|\/+$/g, "");
   const method = (config.method ?? "get").toLowerCase();
 
-  // POST /auth/register (provider signup), POST /phone/login, and POST
+  // POST /auth/register (provider signup), POST /auth/phone/login, and POST
   // /api/auth/phone/verify are all confirmed live on the real backend (see
   // Swagger) and are not under an always-mocked prefix, so they fall
   // through untouched — no handler needed for any of them here.

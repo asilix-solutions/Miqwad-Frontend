@@ -138,15 +138,21 @@ Do not derive activation status from a field that login does not provide.
 
 Verified behavior:
 
-- `POST /phone/login` is outside the normal `/api` prefix.
+- `POST /api/auth/phone/login` sends the code (see the drift note below).
 - `POST /api/auth/phone/verify` performs verification.
-- Phone login is for Customer accounts; non-customer accounts were rejected during live verification.
+- Phone login is for Customer and tow truck driver accounts; non-customer accounts were rejected during live verification.
 
 Drift 2026-12-22: `/phone/login` now returns 404 on the test server and Swagger
-lists `POST /api/auth/phone/login` instead. The web still calls the old path
-(not fixed yet), so phone login fails.
+lists `POST /api/auth/phone/login` instead. The web uses the new path since 2026-12-28
+(GET probe that day: old path 404, new path 405; no code was sent live).
 
-Do not normalize this endpoint path into the standard API prefix unless the backend changes.
+### 2.4 The two kinds of 401 (backend docs v2.0.2, `errors.md` §2)
+
+- Empty body: token missing, invalid or expired → sign in again. LIVE-PROBED 2026-12-28
+  with an invalid token: 401, empty body, `WWW-Authenticate: Bearer error="invalid_token"`.
+- JSON body with `message`: the token is fine and the request was refused (for example an
+  item of another user, seen live on conversations and attachments) → show the message,
+  keep the session. The shared axios interceptor follows this since 2026-12-28.
 
 ---
 
@@ -1506,6 +1512,6 @@ still absent.
   found"; deleting the last image works (offering keeps 0 images, PUT `Files` can
   add again). The stored file stayed publicly reachable after removal.
 - Not usable for product images: `GET/PUT/DELETE /api/attachments/{id}` → 401 "this
-  attachment does not belong to this user" (the frontend treats 401 as session end);
+  attachment does not belong to this user" (a refusal with a message, §2.4);
   `/api/Users/{id}/attachments/{attachmentId}` → 403. PUT `Files` appends (docs: "New
   files are added to the existing ones"); max 10 images per offering.

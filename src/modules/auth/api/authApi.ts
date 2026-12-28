@@ -1,4 +1,4 @@
-import { apiClient, rootApiClient } from "@shared/lib/axios";
+import { apiClient } from "@shared/lib/axios";
 import { adaptLoginResponse, unwrapEnvelope, unwrapEnvelopeMessage } from "./auth.adapter";
 import { GENERIC_REGISTER_ROLE } from "../register/providerRole";
 import { toBackendPhone } from "../lib/phone";
@@ -22,8 +22,8 @@ import type {
 
 /**
  * Thin transport layer for phone-login/register/auth + /users/me endpoints.
- * Real, confirmed-live endpoints: POST /phone/login, POST
- * /api/auth/phone/verify, POST /auth/register, POST /auth/login, POST
+ * Real, confirmed-live endpoints: POST /auth/phone/login, POST
+ * /auth/phone/verify, POST /auth/register, POST /auth/login, POST
  * /auth/refresh-token, POST /auth/logout, GET /users/me, PUT /users/me.
  *
  * Endpoints not yet confirmed live are intercepted by the mock layer (see
@@ -48,15 +48,15 @@ function adaptRegisterResponse(data: unknown): RegisterProviderResponse {
 }
 
 export const authApi = {
-  // REAL CONTRACT (confirmed live via Swagger, tag "Auth"): POST /phone/login
-  // — note this path is NOT under `/api` (a confirmed backend
-  // inconsistency), hence `rootApiClient` instead of `apiClient`. Body:
-  // `{ phoneNumber }` (PhoneLoginRequestDto). Response is enveloped
+  // REAL CONTRACT (Swagger, tag "Auth"): POST /api/auth/phone/login; the old
+  // `/phone/login` outside `/api` is gone (404). Customers and tow truck
+  // drivers only. Body: `{ phoneNumber }` (PhoneLoginRequestDto). Response is
+  // enveloped
   // `{ success, message, data: null, errors }` (OtpResponseDtoApiResponse)
   // — no verificationId, no resendAfter; the frontend times its own resend
   // window (see `usePhoneLoginMutation`).
   phoneLogin: async (payload: PhoneLoginRequest): Promise<MessageResponse> => {
-    const { data } = await rootApiClient.post<unknown>("/phone/login", {
+    const { data } = await apiClient.post<unknown>("/auth/phone/login", {
       phoneNumber: toBackendPhone(payload.phoneNumber),
     });
     return { message: unwrapEnvelopeMessage(data) };
