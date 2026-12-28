@@ -18,9 +18,10 @@ import {
   ProviderEmptyState,
   ProviderDialog,
 } from "@shared/provider-ui";
-import { useRequestQuotationsQuery } from "../hooks/useRequestQuotations";
-import { useSalvageOrdersQuery } from "../hooks/useSalvageOrders";
+import { useAllRequestQuotationsQuery } from "../hooks/useRequestQuotations";
+import { useAllSalvageOrdersQuery } from "../hooks/useSalvageOrders";
 import { QuotationCard } from "../components/QuotationCard";
+import { ScrapListPager } from "../components/ScrapListPager";
 import { QuotationForm } from "../components/QuotationForm";
 import { DeleteQuotationDialog } from "../components/DeleteQuotationDialog";
 import { ScrapPartRequestDetailDialog } from "../components/ScrapPartRequestDetailDialog";
@@ -43,6 +44,8 @@ function OfferSkeletonCard() {
   );
 }
 
+const PAGE_SIZE = 50;
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 /** Scrap provider's own quotations, queried directly from GET /api/request-quotations. */
@@ -53,10 +56,8 @@ export function ScrapMyOffersPage() {
   const [editing, setEditing] = useState<RequestQuotation | null>(null);
   const [deleting, setDeleting] = useState<RequestQuotation | null>(null);
 
-  const { data: quotationsPage, isLoading, isError, refetch } = useRequestQuotationsQuery({
-    pageSize: 100,
-  });
-  const { data: ordersPage } = useSalvageOrdersQuery({ pageSize: 100 });
+  const { data: quotationsPage, isLoading, isError, refetch } = useAllRequestQuotationsQuery();
+  const { data: ordersPage } = useAllSalvageOrdersQuery();
 
   const orderById = useMemo(() => {
     const map = new Map<string, SalvageOrder>();
@@ -65,6 +66,11 @@ export function ScrapMyOffersPage() {
   }, [ordersPage]);
 
   const quotations = quotationsPage?.items ?? [];
+  const [pageNumber, setPageNumber] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(quotations.length / PAGE_SIZE));
+  // Deleting the last offer of the last page falls back to the page before it.
+  const page = Math.min(pageNumber, totalPages);
+  const shownQuotations = quotations.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-6 provider-fade-up">
@@ -120,7 +126,7 @@ export function ScrapMyOffersPage() {
       {/* Data state */}
       {!isLoading && !isError && quotations.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {quotations.map((quotation) => (
+          {shownQuotations.map((quotation) => (
             <QuotationCard
               key={quotation.id}
               quotation={quotation}
@@ -131,6 +137,9 @@ export function ScrapMyOffersPage() {
             />
           ))}
         </div>
+      )}
+      {!isLoading && !isError && (
+        <ScrapListPager page={page} totalPages={totalPages} onPage={setPageNumber} />
       )}
 
       {/* View request dialog — defer-mounted */}

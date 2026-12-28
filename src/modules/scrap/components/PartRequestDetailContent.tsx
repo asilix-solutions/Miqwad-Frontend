@@ -27,7 +27,7 @@ import {
 import { ProviderSkeleton, ProviderStatusPill, ProviderEmptyState } from "@shared/provider-ui";
 import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import { useSalvageOrderQuery } from "../hooks/useSalvageOrders";
-import { useRequestQuotationsQuery } from "../hooks/useRequestQuotations";
+import { useAllRequestQuotationsQuery } from "../hooks/useRequestQuotations";
 import { salvageOrderStatusI18nKey } from "../lib/salvageOrderStatus";
 import type { RequestQuotation } from "../types";
 import { QuotationForm } from "./QuotationForm";
@@ -151,9 +151,7 @@ export function PartRequestDetailContent({ requestId }: PartRequestDetailContent
     refetch: orderRefetch,
   } = useSalvageOrderQuery(requestId);
 
-  const { data: quotationsPage, isLoading: quotationsLoading } = useRequestQuotationsQuery({
-    pageSize: 100,
-  });
+  const { data: quotationsPage, isLoading: quotationsLoading } = useAllRequestQuotationsQuery();
 
   const myQuotation = useMemo(
     () => quotationsPage?.items.find((q) => q.orderId === requestId),

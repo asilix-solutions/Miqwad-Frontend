@@ -13,6 +13,7 @@
  * the real backend. See src/shared/mocks/server.ts.
  */
 import { apiClient } from "@shared/lib/axios";
+import { MAX_API_PAGE_SIZE, readAllPages } from "@shared/lib/readAllPages";
 import type { ServiceCategory } from "@modules/services/types";
 import type { PaginatedResponse } from "@shared/types/api";
 import {
@@ -70,6 +71,10 @@ export const categoriesApi = {
     });
     return adaptCategoriesPage(unwrap(data));
   },
+
+  /** Every row, across all pages. */
+  listAll: (): Promise<PaginatedResponse<ServiceCategory>> =>
+    readAllPages((pageNumber) => categoriesApi.list({ pageNumber, pageSize: MAX_API_PAGE_SIZE })),
 
   get: async (id: number): Promise<ServiceCategory> => {
     const { data } = await apiClient.get<ApiEnvelope<RawCategory>>(`/Categories/${id}`);

@@ -23,6 +23,14 @@ export function useSalvageOrdersQuery(params: SalvageOrdersParams = {}) {
   });
 }
 
+/** The whole list, for screens that filter or look orders up in the browser. */
+export function useAllSalvageOrdersQuery() {
+  return useQuery({
+    queryKey: [...salvageOrderKeys.all, "list", "all"],
+    queryFn: () => salvageOrdersApi.listAll(),
+  });
+}
+
 export function useSalvageOrderQuery(id: string) {
   return useQuery({
     queryKey: salvageOrderKeys.detail(id),

@@ -2,8 +2,8 @@
  * @file ScrapPartRequestsPage.tsx
  *
  * Scrap provider salvage-request browse page. Customer "part requests" are
- * live Orders (OrderType = 2), fetched via `useSalvageOrdersQuery`
- * (GET /api/Orders?OrderType=2). Filters operate client-side over the fetched
+ * live Orders (OrderType = 2), fetched via `useAllSalvageOrdersQuery`
+ * (GET /api/Orders?OrderType=2, every page). Filters operate client-side over the fetched
  * list: brand, free-text search, and "not yet quoted by me" — the last is
  * derived client-side by cross-referencing this scrap's own
  * GET /api/request-quotations (no backend boolean exists).
@@ -22,10 +22,11 @@ import {
   ProviderEmptyState,
 } from "@shared/provider-ui";
 import type { ProviderSelectOption } from "@shared/provider-ui";
-import { useSalvageOrdersQuery } from "../hooks/useSalvageOrders";
+import { useAllSalvageOrdersQuery } from "../hooks/useSalvageOrders";
 import { getModelArabicNameByBrand } from "@modules/vehicles/lib/modelLocalization";
 import { getBrandEnglishName, normalizeArabic } from "@modules/vehicles/lib/brandLocalization";
-import { useRequestQuotationsQuery } from "../hooks/useRequestQuotations";
+import { useAllRequestQuotationsQuery } from "../hooks/useRequestQuotations";
+import { ScrapListPager } from "../components/ScrapListPager";
 import { ScrapPartRequestCard } from "../components/ScrapPartRequestCard";
 import { ScrapPartRequestDetailDialog } from "../components/ScrapPartRequestDetailDialog";
 
@@ -46,6 +47,8 @@ function PartRequestSkeletonCard() {
   );
 }
 
+const PAGE_SIZE = 50;
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 /** Scrap provider salvage-request browse page. */
@@ -57,8 +60,8 @@ export function ScrapPartRequestsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const { data: ordersPage, isLoading, isError, refetch } = useSalvageOrdersQuery({ pageSize: 100 });
-  const { data: quotationsPage } = useRequestQuotationsQuery({ pageSize: 100 });
+  const { data: ordersPage, isLoading, isError, refetch } = useAllSalvageOrdersQuery();
+  const { data: quotationsPage } = useAllRequestQuotationsQuery();
 
   const quotedOrderIds = useMemo(
     () => new Set((quotationsPage?.items ?? []).map((q) => q.orderId)),
@@ -97,6 +100,11 @@ export function ScrapPartRequestsPage() {
     });
   }, [allItems, brandFilter, notOfferedOnly, quotedOrderIds, searchInput]);
 
+  const [pageNumber, setPageNumber] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(pageNumber, totalPages);
+  const shown = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const isFiltered = brandFilter !== "all" || notOfferedOnly || searchInput.length > 0;
 
   return (
@@ -111,14 +119,23 @@ export function ScrapPartRequestsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
         <ProviderSearchBar
           value={searchInput}
-          onChange={setSearchInput}
-          onClear={() => setSearchInput("")}
+          onChange={(value) => {
+            setSearchInput(value);
+            setPageNumber(1);
+          }}
+          onClear={() => {
+            setSearchInput("");
+            setPageNumber(1);
+          }}
           placeholder={t("scrap.partRequests.searchPlaceholder")}
           className="sm:max-w-md"
         />
         <ProviderSelect
           value={brandFilter}
-          onValueChange={setBrandFilter}
+          onValueChange={(value) => {
+            setBrandFilter(value);
+            setPageNumber(1);
+          }}
           options={brandOptions}
           label={t("scrap.partRequests.brandFilterLabel")}
           className="sm:w-48"
@@ -127,7 +144,10 @@ export function ScrapPartRequestsPage() {
           <input
             type="checkbox"
             checked={notOfferedOnly}
-            onChange={(e) => setNotOfferedOnly(e.target.checked)}
+            onChange={(e) => {
+              setNotOfferedOnly(e.target.checked);
+              setPageNumber(1);
+            }}
             className="h-4 w-4 rounded border-[var(--color-divider)] accent-[var(--color-brand-orange)]"
           />
           {t("scrap.partRequests.notOfferedFilterLabel")}
@@ -184,7 +204,7 @@ export function ScrapPartRequestsPage() {
       {/* Data state */}
       {!isLoading && !isError && filtered.length > 0 && (
         <div className="flex flex-col gap-3">
-          {filtered.map((order) => (
+          {shown.map((order) => (
             <ScrapPartRequestCard
               key={order.id}
               request={order}
@@ -193,6 +213,9 @@ export function ScrapPartRequestsPage() {
             />
           ))}
         </div>
+      )}
+      {!isLoading && !isError && (
+        <ScrapListPager page={page} totalPages={totalPages} onPage={setPageNumber} />
       )}
 
       {/* Detail dialog — defer-mounted */}
