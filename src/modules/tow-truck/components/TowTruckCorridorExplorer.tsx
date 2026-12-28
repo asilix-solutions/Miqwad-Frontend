@@ -97,7 +97,7 @@ export function TowTruckCorridorExplorer({
     return corridors.find((c) => c.id === selectedCorridorId) ?? null;
   }, [corridors, selectedCorridorId]);
 
-  const currencySymbol = t("common.currency.sar") || (isAr ? "ر.س" : "SAR");
+  const currencySymbol = t("common.sar");
 
   return (
     <section

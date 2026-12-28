@@ -1136,8 +1136,9 @@ facts, not observed write behavior:
   `discountPercentage` required, 1–100; `startDate` required date-time;
   nullable `minimumOrderAmount` (at least 0.01 when supplied), `usageLimit`
   (integer 1–2147483647), and `endDate` (date-time). **No `isActive` field.**
-- PUT `/api/Coupons/{id}` uses the same rule/date fields but **neither `code`
-  nor `isActive`**. The frontend constructs this body explicitly.
+- PUT `/api/Coupons/{id}` uses the same rule/date fields. Since the live Swagger of
+  2026-12-28 **`code` is required** there too (it was not accepted in September); still
+  no `isActive`. The frontend resends the stored code unchanged.
 - PATCH `/api/Coupons/{id}/toggle-active` has no request body.
 - DELETE `/api/Coupons/{id}` exists. Its live response and deletion constraints
   remain unverified.
