@@ -11,7 +11,9 @@ import { collectErrorKeys } from "./errorKeys";
  *   2. Attach Accept-Language from current i18n preference.
  *
  *  Response flow:
- *   1. On 401: try to refresh once, retry the original request.
+ *   1. On 401 without a message (missing/expired token): try to refresh once,
+ *      retry the original request, otherwise sign out. A 401 that carries a
+ *      message is a refusal of that one request and keeps the session.
  *   2. On failure: normalise into AppError so callers always
  *      receive a predictable shape.
  *
@@ -28,22 +30,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20_000,
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-});
-
-// The backend's `/phone/login` endpoint (see Swagger) is NOT under the
-// `/api` prefix that every other endpoint uses — a confirmed backend
-// inconsistency, not a typo here. `ROOT_BASE_URL` strips the trailing
-// `/api` so this one call can reach the real path; `vite.config.ts`
-// proxies `/phone` alongside `/api` in dev for the same reason.
-const ROOT_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, "") || "/";
-
-export const rootApiClient: AxiosInstance = axios.create({
-  baseURL: ROOT_BASE_URL,
   timeout: 20_000,
   headers: {
     "Content-Type": "application/json",
@@ -103,14 +89,39 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 // ---- Response interceptor --------------------------------------------------
+/**
+ * Backend rule (docs "The two kinds of 401"): an empty body means the token is
+ * missing, invalid or expired; a JSON body with `message` means the token is
+ * fine and only this request was refused, e.g. an item of another user.
+ */
+async function isRefusalWithMessage(body: unknown): Promise<boolean> {
+  let payload = body;
+  if (payload instanceof Blob) {
+    // File downloads (`responseType: "blob"`) receive the JSON error as a Blob.
+    try {
+      payload = JSON.parse(await payload.text());
+    } catch {
+      return false;
+    }
+  }
+  const message = (payload as { message?: unknown } | null | undefined)?.message;
+  return typeof message === "string" && message.trim() !== "";
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<{ code?: string; message?: string; fields?: Record<string, string[]> }>) => {
     const original = error.config as RetriableConfig | undefined;
     const status = error.response?.status;
 
-    // 401 → try to refresh once, then retry original request.
-    if (status === 401 && original && !original._retry && !original.url?.includes("/auth/")) {
+    // Expired session → try to refresh once, then retry original request.
+    if (
+      status === 401 &&
+      original &&
+      !original._retry &&
+      !original.url?.includes("/auth/") &&
+      !(await isRefusalWithMessage(error.response?.data))
+    ) {
       original._retry = true;
 
       // Backend gap: the real API has no /auth/refresh-token endpoint yet

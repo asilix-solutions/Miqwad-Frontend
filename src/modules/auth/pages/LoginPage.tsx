@@ -1,9 +1,9 @@
 /**
  * @file LoginPage.tsx
- * @description Sprint 1 login page. Default mode is phone/OTP (unchanged,
- * visually identical to the original). A local toggle switches to an
- * email/password mode that authenticates via the PROVISIONAL `/auth/login`
- * contract (see `useLoginMutation` — pending backend OQ1,
+ * @description Login page. Default mode is email/password: every dashboard
+ * role signs in that way, while phone/OTP is only for customers and tow truck
+ * drivers and stays one tap away. The email/password mode authenticates via
+ * the PROVISIONAL `/auth/login` contract (see `useLoginMutation` — pending backend OQ1,
  * BACKEND_API_REQUIREMENTS.md:1049). Both modes funnel into the same
  * `setCredentials` session wiring and reuse `defaultHomeFor()` for role
  * routing.
@@ -38,7 +38,7 @@ export function LoginPage() {
   const toast = useToast();
   const pending = useAppSelector((s) => s.auth.pendingVerification);
 
-  const [mode, setMode] = useState<LoginMode>("phone");
+  const [mode, setMode] = useState<LoginMode>("email");
 
   const phoneForm = useForm<PhoneFormValues>({
     resolver: zodResolver(phoneSchema),
@@ -142,7 +142,7 @@ export function LoginPage() {
         {mode === "phone" ? t("auth.login.subtitle") : t("auth.login.emailSubtitle")}
       </p>
 
-      {/* Phone/OTP mode (default, visually unchanged) */}
+      {/* Phone/OTP mode */}
       <div
         className={`transition-all duration-200 ${
           mode === "phone" ? "opacity-100" : "hidden opacity-0"
@@ -196,7 +196,7 @@ export function LoginPage() {
         </form>
       </div>
 
-      {/* Email/password mode */}
+      {/* Email/password mode (default) */}
       <div
         className={`transition-all duration-200 ${
           mode === "email" ? "opacity-100" : "hidden opacity-0"

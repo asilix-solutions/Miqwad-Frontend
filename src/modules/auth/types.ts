@@ -48,7 +48,7 @@ export interface AuthTokens {
 
 /**
  * REAL CONTRACT (confirmed live via Swagger `PhoneLoginRequestDto`):
- * POST /phone/login — sends an OTP to the given phone. `phoneNumber` is the
+ * POST /api/auth/phone/login — sends an OTP to the given phone. `phoneNumber` is the
  * local Saudi mobile form (`5XXXXXXXX`); `authApi.phoneLogin` converts it to
  * the backend's `00966XXXXXXXXX` shape.
  */
