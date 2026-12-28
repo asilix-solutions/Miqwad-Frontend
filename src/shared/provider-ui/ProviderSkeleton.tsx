@@ -6,6 +6,7 @@
  * provider surface tokens for the gradient.  Compose multiple instances
  * to build loading layouts that mirror real content shapes.
  *
+ * The pace is the app-wide `--dur-shimmer` (see `.provider-skeleton`).
  * Animation is automatically suppressed when the user prefers reduced motion
  * (see the `@media (prefers-reduced-motion)` guard in globals.css).
  *
@@ -82,14 +83,13 @@ export function ProviderSkeleton({
     background:
       "linear-gradient(90deg, var(--color-surface-2) 0%, var(--color-divider) 50%, var(--color-surface-2) 100%)",
     backgroundSize: "200% 100%",
-    animation: "provider-shimmer var(--dur-shimmer) ease-in-out infinite",
   };
 
   return (
     <span
       role="presentation"
       aria-hidden
-      className={cn("block", meta.rounded, className)}
+      className={cn("provider-skeleton block", meta.rounded, className)}
       style={shimmerStyle}
     />
   );

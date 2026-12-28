@@ -207,13 +207,36 @@ check("admin section is named 'الموردين - التجار' (ar) / 'Supplier
   assert.ok(!/أرصدة التجار"/.test(i18n));
 });
 
-check("provider shimmer uses a calm 1.5–2s sweep", () => {
+check("every skeleton shares one calm 1.5–2s pace", () => {
   const css = read("src/styles/globals.css");
   const match = /--dur-shimmer:\s*([\d.]+)s/.exec(css);
   assert.ok(match, "--dur-shimmer token missing");
   const seconds = Number(match[1]);
   assert.ok(seconds >= 1.5 && seconds <= 2, `shimmer is ${seconds}s`);
-  assert.match(read("src/shared/provider-ui/ProviderSkeleton.tsx"), /var\(--dur-shimmer\)/);
+  assert.match(read("src/shared/provider-ui/ProviderSkeleton.tsx"), /provider-skeleton/);
+  assert.match(css, /\.provider-skeleton \{\s*animation: provider-shimmer var\(--dur-shimmer\)/);
+  // The gradient is 200% wide: a wider range would sweep twice per cycle.
+  assert.match(css, /0%\s+\{ background-position: -100% 0; \}\s+100% \{ background-position:\s+100% 0; \}/);
+});
+
+check("no skeleton hardcodes its own pace", () => {
+  assert.match(read("src/styles/globals.css"), /--animate-pulse: pulse var\(--dur-shimmer\)/);
+  assert.match(read("src/modules/tow-truck/towTruck.css"), /provider-shimmer var\(--dur-shimmer\)/);
+  for (const file of [
+    "components/RegisterStepServices.tsx",
+    "pages/OnboardingAccountPage.tsx",
+    "pages/OnboardingDocumentsPage.tsx",
+    "pages/OnboardingReviewPage.tsx",
+  ]) {
+    const source = read(`src/modules/providers/onboarding/${file}`);
+    assert.ok(!/ulse [\d.]+m?s/.test(source), `${file} sets its own duration`);
+  }
+});
+
+check("mock handlers stay out of the production bundle", () => {
+  const main = read("src/main.tsx");
+  assert.ok(!/^import .*shared\/mocks/m.test(main));
+  assert.match(main, /import\.meta\.env\.DEV && mockModeEnabled/);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

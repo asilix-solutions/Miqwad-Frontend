@@ -60,7 +60,7 @@ function SkeletonCard() {
           height: 12,
           borderRadius: "var(--radius-xs)",
           backgroundColor: "var(--color-divider)",
-          animation: "pulse 1.5s ease-in-out infinite",
+          animation: "pulse var(--dur-shimmer) ease-in-out infinite",
         }}
       />
       {/* Value skeleton */}
@@ -70,7 +70,7 @@ function SkeletonCard() {
           height: 16,
           borderRadius: "var(--radius-xs)",
           backgroundColor: "var(--color-divider)",
-          animation: "pulse 1.5s ease-in-out infinite",
+          animation: "pulse var(--dur-shimmer) ease-in-out infinite",
           animationDelay: "0.15s",
         }}
       />

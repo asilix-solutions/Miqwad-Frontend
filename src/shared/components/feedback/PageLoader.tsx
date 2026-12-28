@@ -55,7 +55,7 @@ const DEFAULT_LOADING_MESSAGE = "جاري التحميل...";
 export function PageLoader({ message }: PageLoaderProps) {
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ink-50"
+      className="page-loader-enter flex min-h-screen flex-col items-center justify-center gap-4 bg-ink-50"
       dir="rtl"
       role="status"
       aria-live="polite"

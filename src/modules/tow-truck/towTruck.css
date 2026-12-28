@@ -432,15 +432,7 @@
     var(--color-surface-2, #fafafc) 100%
   );
   background-size: 200% 100%;
-  animation: tow-ql-shimmer var(--dur-shimmer, 1.6s) ease-in-out infinite;
-}
-@keyframes tow-ql-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
+  animation: provider-shimmer var(--dur-shimmer) ease-in-out infinite;
 }
 
 /* Table (wide containers) */
