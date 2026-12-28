@@ -17,7 +17,7 @@ import {
 } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { CornerRightUp, Folder, GripVertical, Tag } from "lucide-react";
-import { centerCardOnPointer, DRAG_CARD_WIDTH } from "@modules/dealer-products/lib/dragSettings";
+import { centerCardOnPointer, DRAG_CARD_WIDTH } from "../lib/dragCard";
 import { cn } from "@shared/lib/utils";
 import {
   canMoveUnder,

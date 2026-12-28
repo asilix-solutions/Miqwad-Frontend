@@ -1,6 +1,6 @@
 /** Pure rules of one type's tree: building, walking, searching and what a drop may do. */
 import type { Service } from "@modules/services/service.types";
-import { searchProducts } from "@modules/dealer-products/lib/productBoard";
+import { foldText } from "@shared/lib/foldText";
 
 export interface NameNode {
   service: Service;
@@ -71,17 +71,16 @@ export function branchIds(tree: NameTree): number[] {
     .map((node) => node.service.id);
 }
 
-/** Same matching as «منتجات التجار»: hamza, case and word order do not matter. */
+/**
+ * Names holding every typed word, in tree order. The category is left out: a match
+ * on it would look unrelated to the typed text.
+ */
 export function searchTree(tree: NameTree, query: string): NameNode[] {
-  const nodes = visibleNodes(tree.roots, new Set(tree.byId.keys()));
-  const found = new Set(
-    searchProducts(
-      // Names only: a match on a category would look unrelated to the typed text.
-      nodes.map(({ service }) => ({ ...service, categories: [] })),
-      query,
-    ).map((service) => service.id),
-  );
-  return nodes.filter((node) => found.has(node.service.id));
+  const words = foldText(query).split(" ").filter(Boolean);
+  return visibleNodes(tree.roots, new Set(tree.byId.keys())).filter(({ service }) => {
+    const name = foldText(service.name);
+    return words.every((word) => name.includes(word));
+  });
 }
 
 /** `parent` null makes it a main name. Refuses its own branch and where it already is. */

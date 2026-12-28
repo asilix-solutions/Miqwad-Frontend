@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import type { ServiceCategoryRef } from "@modules/services/service.types";
-import { useAllCategoriesQuery } from "../hooks/useDealerProducts";
+import { useAllCategoriesQuery } from "../hooks/useServiceNames";
 
 interface Props {
   value: ServiceCategoryRef[];
@@ -10,7 +10,7 @@ interface Props {
   disabled: boolean;
 }
 
-export function ProductCategoriesField({ value, onChange, disabled }: Props) {
+export function NameCategoriesField({ value, onChange, disabled }: Props) {
   const { t } = useTranslation();
   const categories = useAllCategoriesQuery();
   const chosen = new Set(value.map((category) => category.id));
@@ -37,7 +37,7 @@ export function ProductCategoriesField({ value, onChange, disabled }: Props) {
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(value.filter((item) => item.id !== category.id))}
-                aria-label={t("dealerProducts.form.removeCategory", { name: category.name })}
+                aria-label={t("serviceNames.categories.remove", { name: category.name })}
                 className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-muted)] hover:bg-[var(--color-divider)] disabled:pointer-events-none"
               >
                 <X aria-hidden className="size-3.5" />
@@ -48,7 +48,7 @@ export function ProductCategoriesField({ value, onChange, disabled }: Props) {
       )}
       {categories.isError ? (
         <p className="flex items-center gap-3 text-xs text-[var(--color-danger-600)]">
-          {t("dealerProducts.form.categoriesError")}
+          {t("serviceNames.categories.error")}
           <button
             type="button"
             onClick={() => void categories.refetch()}
@@ -64,9 +64,9 @@ export function ProductCategoriesField({ value, onChange, disabled }: Props) {
           onValueChange={add}
           loading={categories.isPending}
           disabled={disabled}
-          placeholder={t("dealerProducts.form.addCategory")}
-          searchPlaceholder={t("dealerProducts.form.searchCategory")}
-          emptyText={t("dealerProducts.form.noCategories")}
+          placeholder={t("serviceNames.categories.add")}
+          searchPlaceholder={t("serviceNames.categories.search")}
+          emptyText={t("serviceNames.categories.none")}
         />
       )}
     </div>

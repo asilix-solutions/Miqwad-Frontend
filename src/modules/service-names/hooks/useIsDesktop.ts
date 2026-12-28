@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-/** Both columns fit side by side from here (Tailwind `lg`); below it they become tabs. */
+/** The tree and the details sit side by side from here (Tailwind `lg`); below it they stack. */
 const DESKTOP = "(min-width: 1024px)";
 
 function subscribe(onChange: () => void) {

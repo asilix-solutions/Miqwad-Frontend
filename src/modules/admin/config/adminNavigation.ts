@@ -23,7 +23,6 @@ import {
   TicketPercent,
   Wallet,
   Package,
-  Store,
   ListTree,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -57,12 +56,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { key: "reference", labelPath: "adminNav.reference", path: "/admin/reference", icon: FolderTree },
   { key: "taxonomy", labelPath: "adminNav.taxonomy", path: "/admin/taxonomy", icon: Layers },
   { key: "names", labelPath: "serviceNames.title", path: "/admin/names", icon: ListTree },
-  {
-    key: "dealer-products",
-    labelPath: "dealerProducts.title",
-    path: "/admin/dealer-products",
-    icon: Store,
-  },
   {
     key: "attachments",
     labelPath: "adminNav.attachments",

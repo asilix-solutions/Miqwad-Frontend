@@ -81,6 +81,7 @@ export const serviceNamesAr = {
     remove: "حذف",
     category: "التصنيف: {{names}}",
     noCategory: "بدون تصنيف",
+    categorySeparator: "، ",
     place: "مكانه في الشجرة",
     move: "نقل",
     parent: "الأب",
@@ -188,6 +189,13 @@ export const serviceNamesAr = {
     conflict: "أحد المسميات مستخدم من قبل في نفس النوع.",
     notFound: "المسمى أو الأب أو التصنيف لم يعد متاحًا. حدّث الصفحة وحاول مرة أخرى.",
   },
+  categories: {
+    add: "إضافة تصنيف",
+    search: "ابحث عن تصنيف",
+    none: "لا توجد تصنيفات مطابقة",
+    error: "تعذر تحميل التصنيفات.",
+    remove: "إزالة «{{name}}»",
+  },
   picker: {
     none: "بدون، مسمى رئيسي",
     hidden: "تحت مسمى لا يظهر في هذه الشجرة",
@@ -293,6 +301,7 @@ export const serviceNamesEn: typeof serviceNamesAr = {
     remove: "Delete",
     category: "Category: {{names}}",
     noCategory: "No category",
+    categorySeparator: ", ",
     place: "Place in the tree",
     move: "Move",
     parent: "Parent",
@@ -400,6 +409,13 @@ export const serviceNamesEn: typeof serviceNamesAr = {
     conflict: "One of the names is already used in the same type.",
     notFound:
       "The name, parent or category is no longer available. Refresh the page and try again.",
+  },
+  categories: {
+    add: "Add category",
+    search: "Search categories",
+    none: "No matching categories",
+    error: "Could not load the categories.",
+    remove: "Remove “{{name}}”",
   },
   picker: {
     none: "None, main name",

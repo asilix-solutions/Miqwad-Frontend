@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useReturnFocus } from "@modules/dealer-products/hooks/useReturnFocus";
+import { useReturnFocus } from "../hooks/useReturnFocus";
 
 /** The page heading: where focus goes when the control that opened a dialog is gone. */
 export const PAGE_HEADING_ID = "service-names-heading";

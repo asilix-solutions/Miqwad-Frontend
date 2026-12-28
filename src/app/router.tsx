@@ -1007,22 +1007,6 @@ export const router = createBrowserRouter([
                   },
 
                   {
-                    // Product names (catalogue services) split into general / dealers only
-                    path: "dealer-products",
-                    element: <PermissionGuard permission="services.view" />,
-                    children: [
-                      {
-                        index: true,
-                        lazy: async () => {
-                          const { DealerProductsPage } =
-                            await import("@modules/dealer-products/pages/DealerProductsPage");
-                          return { Component: DealerProductsPage };
-                        },
-                      },
-                    ],
-                  },
-
-                  {
                     path: "attachments",
                     element: <PermissionGuard permission="attachments.view" />,
                     children: [{ index: true, element: <AttachmentsPage /> }],
@@ -1073,6 +1057,11 @@ export const router = createBrowserRouter([
                     // Legacy redirect: /admin/cities → /admin/reference?tab=cities
                     path: "cities",
                     element: <Navigate to="/admin/reference?tab=cities" replace />,
+                  },
+                  {
+                    // Legacy redirect: /admin/dealer-products → /admin/names
+                    path: "dealer-products",
+                    element: <Navigate to="/admin/names" replace />,
                   },
                   { path: "profile", element: <AdminProfilePage /> },
                 ],

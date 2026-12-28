@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useReturnFocus } from "@modules/dealer-products/hooks/useReturnFocus";
+import { useReturnFocus } from "../hooks/useReturnFocus";
 import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
 import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
 import { useToast } from "@shared/components/ui/toastContext";

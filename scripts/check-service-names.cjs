@@ -146,6 +146,16 @@ const checks = {
     assert.deepEqual(tree.searchTree(tagged, "مكيف"), []);
     assert.deepEqual(idsOf(tree.ancestorsOf(node(3))), [1, 2]);
   },
+  "search ignores hamza, taa marbuta, case and word order": () => {
+    const names = tree.buildNameTree(
+      [service(1, "مضخة وقود أمامية"), service(2, "Starter Motor")],
+      2,
+    );
+    assert.deepEqual(idsOf(tree.searchTree(names, "اماميه مضخه")), [1]);
+    assert.deepEqual(idsOf(tree.searchTree(names, "motor starter")), [2]);
+    assert.deepEqual(idsOf(tree.searchTree(names, "  ")), [1, 2]);
+    assert.deepEqual(idsOf(tree.searchTree(names, "zzz")), []);
+  },
   "a name is taken only within its own type": () => {
     const mixed = [service(1, "Oil Filter"), service(2, "زيت", null, { type: 3 })];
     const taken = form.takenNames(mixed, 2);
@@ -191,6 +201,13 @@ const checks = {
       parentServiceId: null,
       categoryIds: [11],
     });
+  },
+  "category edits apply to the list stored at save time": async () => {
+    // 11 is stored on the server; the open form may not know about it.
+    await serviceApi.update(5, { addCategoryIds: [13] });
+    assert.deepEqual(calls.at(-1).body.categoryIds, [11, 13]);
+    await serviceApi.update(5, { removeCategoryIds: [11] });
+    assert.deepEqual(calls.at(-1).body.categoryIds, []);
   },
   "an edit sends only what changed": () => {
     const opened = { name: "أ", parentId: 1, categories: [{ id: 1, name: "x" }] };

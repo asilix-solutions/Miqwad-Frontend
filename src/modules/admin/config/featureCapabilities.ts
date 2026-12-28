@@ -26,7 +26,6 @@ export const adminFeatureCapabilities = {
   referenceBrands: "LIVE",
   referenceServices: "MOCK_ONLY",
   taxonomy: "LIVE",
-  dealerProducts: "LIVE",
   serviceNames: "LIVE",
   attachments: "LIVE",
   subscriptions: "PARTIAL",
@@ -109,7 +108,6 @@ export const adminRoutes = {
   reference: { feature: "reference", permission: "categories.view" },
   taxonomy: { feature: "taxonomy", permission: "categories.view" },
   names: { feature: "serviceNames", permission: "services.view" },
-  "dealer-products": { feature: "dealerProducts", permission: "services.view" },
   attachments: { feature: "attachments", permission: "attachments.view" },
   subscriptions: { feature: "subscriptions", permission: "subscriptions.view" },
   revenues: { feature: "revenues", permission: "subscriptions.view" },
@@ -131,6 +129,8 @@ export const adminRoutes = {
     unavailableBehavior: "COMING_SOON",
   },
   profile: { feature: "profile" },
+  // Old path of the removed section; redirects to /admin/names.
+  "dealer-products": { feature: "serviceNames", permission: "services.view" },
   categories: { feature: "referenceCategories", permission: "categories.view" },
   cities: { feature: "referenceCities", permission: "categories.view" },
 } as const satisfies Record<string, AdminRouteDefinition>;
