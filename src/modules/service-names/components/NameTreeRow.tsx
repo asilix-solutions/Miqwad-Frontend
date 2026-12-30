@@ -18,7 +18,9 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cn } from "@shared/lib/utils";
+import type { PickState } from "../lib/bulkRemove";
 import { rowId, type NameNode } from "../lib/nameTree";
+import { PickBox } from "./PickBox";
 
 export type RowMark = "added" | "moved" | "moving";
 
@@ -29,6 +31,8 @@ interface Props {
   /** The one line reached with Tab; arrows move from it. */
   focusable: boolean;
   mark: RowMark | null;
+  /** Set while several names are being picked: a click then picks instead of opening. */
+  pick: PickState | null;
   /** Being dragged, or below the dragged name. */
   lifted: boolean;
   /** The dragged name can be dropped here. */
@@ -47,6 +51,7 @@ export const NameTreeRow = memo(function NameTreeRow({
   selected,
   focusable,
   mark,
+  pick,
   lifted,
   receiving,
   canAdd,
@@ -73,7 +78,7 @@ export const NameTreeRow = memo(function NameTreeRow({
       id={rowId(id)}
       role="treeitem"
       aria-level={node.depth + 1}
-      aria-selected={selected}
+      {...(pick === null ? { "aria-selected": selected } : { "aria-checked": pick })}
       aria-expanded={isBranch ? expanded : undefined}
       aria-label={name}
       tabIndex={focusable ? 0 : -1}
@@ -83,7 +88,7 @@ export const NameTreeRow = memo(function NameTreeRow({
         "group relative flex min-h-12 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-transparent px-2.5 transition-colors outline-none motion-reduce:transition-none lg:min-h-11",
         "focus-visible:ring-2 focus-visible:ring-[var(--color-brand-orange)] focus-visible:ring-inset",
         canDrag && "select-none",
-        selected
+        selected || pick === true
           ? "bg-[var(--color-navy-50)]"
           : mark
             ? "bg-[var(--color-success-50)]"
@@ -94,6 +99,7 @@ export const NameTreeRow = memo(function NameTreeRow({
           "border-[var(--color-brand-orange)] bg-[var(--color-brand-100)]/40",
       )}
     >
+      {pick !== null && <PickBox state={pick} />}
       {canDrag && (
         <GripVertical
           aria-hidden

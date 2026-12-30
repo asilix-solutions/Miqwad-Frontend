@@ -72,6 +72,7 @@ function load(file) {
 
 const tree = load("src/modules/service-names/lib/nameTree.ts");
 const form = load("src/modules/service-names/lib/nameForm.ts");
+const bulk = load("src/modules/service-names/lib/bulkRemove.ts");
 const { serviceNamesAr, serviceNamesEn } = load("src/modules/service-names/i18n.ts");
 const { serviceApi } = load("src/modules/services/api/serviceApi.ts");
 const { adaptRawService } = load("src/modules/services/lib/serviceAdapter.ts");
@@ -226,6 +227,64 @@ const checks = {
       { name: "أ", address: "الرياض", offersCount: 2 },
       { name: "", address: "", offersCount: 1 },
     ]);
+  },
+  "picking a name picks its branches; unpicking one unpicks the names above it": () => {
+    const all = bulk.togglePick(node(1), new Set());
+    assert.deepEqual([...all].sort(), [1, 2, 3, 4]);
+    const without3 = bulk.togglePick(node(3), all);
+    assert.deepEqual([...without3], [4]);
+    assert.equal(bulk.pickStateOf(node(1), without3), "mixed");
+    assert.equal(bulk.pickStateOf(node(5), without3), false);
+    assert.deepEqual([...bulk.togglePick(node(1), all)], []);
+  },
+  "used names and the names above them stay, the rest go deepest first": () => {
+    const mixed = tree.buildNameTree(
+      [
+        service(1, "أ", null, { isInUse: true }),
+        service(2, "ب", 1, { isInUse: true }),
+        service(3, "ج", 2),
+        service(4, "د", null, { isInUse: true }),
+        service(5, "ه", 4, { isInUse: true }),
+        service(6, "و", 4),
+      ],
+      2,
+    );
+    const ids = [1, 2, 3, 4, 5, 6, 99];
+    assert.deepEqual(idsOf(bulk.branchesToCheck(mixed, ids)), [2, 1]);
+    const usage = (own, hidden = 0) =>
+      new Map([
+        [1, { offersCount: own, childrenCount: 1 }],
+        [2, { offersCount: 0, childrenCount: 1 + hidden }],
+      ]);
+    const reasons = (plan) => plan.kept.map(({ node: kept, reason }) => [kept.service.id, reason]);
+    const free = bulk.planRemoval(mixed, ids, usage(0));
+    assert.deepEqual(idsOf(free.removable), [3, 2, 6, 1]);
+    assert.deepEqual(reasons(free), [
+      [5, "used"],
+      [4, "branches"],
+    ]);
+    assert.deepEqual(reasons(bulk.planRemoval(mixed, [1, 2, 3], usage(1))), [[1, "used"]]);
+    assert.deepEqual(reasons(bulk.planRemoval(mixed, [1, 2, 3], usage(0, 1))), [
+      [2, "hiddenBranches"],
+      [1, "branches"],
+    ]);
+    // A branch added under a picked name since it was picked keeps it.
+    assert.deepEqual(reasons(bulk.planRemoval(mixed, [2], usage(0))), [[2, "branches"]]);
+  },
+  "a failed branch keeps the names above it and stops nothing else": async () => {
+    const order = [];
+    const outcome = await bulk.removeDeepestFirst(
+      [node(3), node(2), node(4), node(1), node(5)],
+      async (id) => {
+        order.push(id);
+        if (id === 3) throw new Error("no");
+      },
+      () => {},
+    );
+    assert.deepEqual(order, [3, 4, 5]);
+    assert.deepEqual(outcome.removedIds, [4, 5]);
+    assert.deepEqual(idsOf(outcome.failed.map((item) => item.node)), [3]);
+    assert.deepEqual(idsOf(outcome.skipped), [2, 1]);
   },
   "ar and en match, and the text says type, never role": () => {
     assert.deepEqual(keysOf(serviceNamesAr), keysOf(serviceNamesEn));
