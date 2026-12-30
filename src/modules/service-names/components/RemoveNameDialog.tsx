@@ -4,24 +4,15 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Folder, Loader2, Trash2, TriangleAlert, Users } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Folder, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useReturnFocus } from "../hooks/useReturnFocus";
 import { ProviderServiceSaveErrorBanner } from "@shared/provider-services/components/ProviderServiceSaveErrorBanner";
 import type { ProviderServiceSaveError } from "@shared/provider-services/lib/saveError";
 import { useToast } from "@shared/components/ui/toastContext";
-import { cn } from "@shared/lib/utils";
 import { useNameDetailsQuery, useRemoveNameMutation } from "../hooks/useServiceNames";
 import { resolveNameError } from "../lib/nameForm";
 import type { NameNode } from "../lib/nameTree";
-import { PAGE_HEADING_ID } from "./NameDialogShell";
+import { RemoveDialogFrame } from "./RemoveDialogFrame";
 
 function Reason({
   icon,
@@ -65,9 +56,8 @@ interface Props {
 }
 
 export function RemoveNameDialog({ node, onClose, onShowChildren, onShowUsers, onRemoved }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const toast = useToast();
-  const returnFocus = useReturnFocus(PAGE_HEADING_ID);
   const { id, name } = node.service;
   const { data, isError, isFetching, refetch } = useNameDetailsQuery(id);
   const remove = useRemoveNameMutation();
@@ -79,7 +69,6 @@ export function RemoveNameDialog({ node, onClose, onShowChildren, onShowUsers, o
   const checking = isFetching && !remove.isPending;
   const blocked = !checking && data?.canDelete === false;
   const failedCheck = !checking && !remove.isPending && isError;
-  const Icon = blocked ? TriangleAlert : Trash2;
 
   const confirm = async () => {
     setError(null);
@@ -93,109 +82,84 @@ export function RemoveNameDialog({ node, onClose, onShowChildren, onShowUsers, o
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !remove.isPending && onClose()}>
-      <DialogContent
-        dir={i18n.dir()}
-        showCloseButton={false}
-        onCloseAutoFocus={returnFocus}
-        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-[var(--radius-xl)] border-[var(--color-divider)] bg-[var(--color-surface)] p-0 sm:max-w-[500px]"
-      >
-        <div className="min-h-0 space-y-4 overflow-y-auto p-6">
-          <span
-            className={cn(
-              "flex size-12 items-center justify-center rounded-[var(--radius-sm)]",
-              blocked
-                ? "bg-[var(--color-warning-50)] text-[var(--color-warning-500)]"
-                : "bg-[var(--color-danger-50)] text-[var(--color-danger-500)]",
-            )}
-          >
-            <Icon aria-hidden className="size-5.5" />
-          </span>
-          <DialogHeader className="text-start sm:text-start">
-            <DialogTitle className="leading-snug font-bold break-words">
-              {t(blocked ? "serviceNames.remove.blockedTitle" : "serviceNames.remove.title", {
-                name,
-              })}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                blocked
-                  ? "serviceNames.remove.blockedDescription"
-                  : "serviceNames.remove.description",
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          {error && !blocked && <ProviderServiceSaveErrorBanner error={error} />}
-          {checking && (
-            <p role="status" className="flex items-center gap-2 text-sm text-[var(--color-muted)]">
-              <Loader2 aria-hidden className="size-4 animate-spin" />
-              {t("serviceNames.remove.checking")}
-            </p>
-          )}
-          {failedCheck && (
-            <p role="alert" className="text-sm text-[var(--color-danger-600)]">
-              {t("serviceNames.remove.checkFailed")}
-            </p>
-          )}
-          {blocked && data && (
-            <ul className="space-y-2.5">
-              {data.childrenCount > 0 && (
-                <Reason
-                  icon={<Folder aria-hidden className="size-4.5 shrink-0" />}
-                  text={t("serviceNames.remove.children", { number: data.childrenCount })}
-                  note={
-                    data.childrenCount > node.children.length
-                      ? t("serviceNames.remove.hiddenChildren")
-                      : undefined
-                  }
-                  action={
-                    node.children.length > 0 ? t("serviceNames.remove.showChildren") : undefined
-                  }
-                  onAction={onShowChildren}
-                />
-              )}
-              {(data.users.length > 0 || data.offersCount > 0) && (
-                <Reason
-                  icon={<Users aria-hidden className="size-4.5 shrink-0" />}
-                  text={t("serviceNames.remove.users", {
-                    number: data.users.length || data.offersCount,
-                  })}
-                  action={data.users.length > 0 ? t("serviceNames.remove.showUsers") : undefined}
-                  onAction={onShowUsers}
-                />
-              )}
-            </ul>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-3 border-t border-[var(--color-divider)] bg-[var(--color-surface-2)] px-6 py-4">
-          {blocked ? (
-            <Button type="button" variant="secondary" onClick={onClose}>
-              {t("serviceNames.remove.understood")}
-            </Button>
-          ) : (
-            <>
-              {failedCheck ? (
-                <Button type="button" variant="secondary" onClick={() => void refetch()}>
-                  {t("common.retry")}
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  loading={remove.isPending}
-                  disabled={checking}
-                  onClick={() => void confirm()}
-                >
-                  {t("serviceNames.remove.confirm")}
-                </Button>
-              )}
-              <Button type="button" variant="outline" onClick={onClose} disabled={remove.isPending}>
-                {t("serviceNames.remove.cancel")}
+    <RemoveDialogFrame
+      title={t(blocked ? "serviceNames.remove.blockedTitle" : "serviceNames.remove.title", {
+        name,
+      })}
+      description={t(
+        blocked ? "serviceNames.remove.blockedDescription" : "serviceNames.remove.description",
+      )}
+      blocked={blocked}
+      busy={remove.isPending}
+      onClose={onClose}
+      actions={
+        blocked ? (
+          <Button type="button" variant="secondary" onClick={onClose}>
+            {t("serviceNames.remove.understood")}
+          </Button>
+        ) : (
+          <>
+            {failedCheck ? (
+              <Button type="button" variant="secondary" onClick={() => void refetch()}>
+                {t("common.retry")}
               </Button>
-            </>
+            ) : (
+              <Button
+                type="button"
+                variant="destructive"
+                loading={remove.isPending}
+                disabled={checking}
+                onClick={() => void confirm()}
+              >
+                {t("serviceNames.remove.confirm")}
+              </Button>
+            )}
+            <Button type="button" variant="outline" onClick={onClose} disabled={remove.isPending}>
+              {t("serviceNames.remove.cancel")}
+            </Button>
+          </>
+        )
+      }
+    >
+      {error && !blocked && <ProviderServiceSaveErrorBanner error={error} />}
+      {checking && (
+        <p role="status" className="flex items-center gap-2 text-sm text-[var(--color-muted)]">
+          <Loader2 aria-hidden className="size-4 animate-spin" />
+          {t("serviceNames.remove.checking")}
+        </p>
+      )}
+      {failedCheck && (
+        <p role="alert" className="text-sm text-[var(--color-danger-600)]">
+          {t("serviceNames.remove.checkFailed")}
+        </p>
+      )}
+      {blocked && data && (
+        <ul className="space-y-2.5">
+          {data.childrenCount > 0 && (
+            <Reason
+              icon={<Folder aria-hidden className="size-4.5 shrink-0" />}
+              text={t("serviceNames.remove.children", { number: data.childrenCount })}
+              note={
+                data.childrenCount > node.children.length
+                  ? t("serviceNames.remove.hiddenChildren")
+                  : undefined
+              }
+              action={node.children.length > 0 ? t("serviceNames.remove.showChildren") : undefined}
+              onAction={onShowChildren}
+            />
           )}
-        </div>
-      </DialogContent>
-    </Dialog>
+          {(data.users.length > 0 || data.offersCount > 0) && (
+            <Reason
+              icon={<Users aria-hidden className="size-4.5 shrink-0" />}
+              text={t("serviceNames.remove.users", {
+                number: data.users.length || data.offersCount,
+              })}
+              action={data.users.length > 0 ? t("serviceNames.remove.showUsers") : undefined}
+              onAction={onShowUsers}
+            />
+          )}
+        </ul>
+      )}
+    </RemoveDialogFrame>
   );
 }

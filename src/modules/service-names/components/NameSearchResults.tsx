@@ -1,17 +1,21 @@
 /** Search results as a flat list, each with its place, so two similar names are told apart. */
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Folder, Tag } from "lucide-react";
+import { pickStateOf } from "../lib/bulkRemove";
 import { ancestorsOf, type NameNode } from "../lib/nameTree";
 import { NamePath } from "./NamePath";
+import { PickBox } from "./PickBox";
 
 interface Props {
   results: NameNode[];
   query: string;
   typeLabel: string;
+  /** Set while several names are being picked; `onOpen` then picks. */
+  picked: ReadonlySet<number> | null;
   onOpen: (id: number) => void;
 }
 
-export function NameSearchResults({ results, query, typeLabel, onOpen }: Props) {
+export function NameSearchResults({ results, query, typeLabel, picked, onOpen }: Props) {
   const { t } = useTranslation();
   return (
     <>
@@ -29,6 +33,7 @@ export function NameSearchResults({ results, query, typeLabel, onOpen }: Props) 
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {results.map((node) => {
             const Icon = node.children.length > 0 ? Folder : Tag;
+            const pick = picked && pickStateOf(node, picked);
             const path = ancestorsOf(node).map(({ service }) => service.name);
             return (
               <li
@@ -37,9 +42,11 @@ export function NameSearchResults({ results, query, typeLabel, onOpen }: Props) 
               >
                 <button
                   type="button"
+                  {...(pick !== null && { role: "checkbox", "aria-checked": pick })}
                   onClick={() => onOpen(node.service.id)}
                   className="flex min-h-15 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start hover:bg-[var(--color-surface-2)]"
                 >
+                  {pick !== null && <PickBox state={pick} />}
                   <Icon aria-hidden className="size-4.5 shrink-0 text-[var(--color-muted)]" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold break-words">
@@ -52,10 +59,12 @@ export function NameSearchResults({ results, query, typeLabel, onOpen }: Props) 
                       {t("serviceNames.tree.children", { count: node.children.length })}
                     </span>
                   )}
-                  <ChevronRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-[var(--color-muted-2)] rtl:rotate-180"
-                  />
+                  {pick === null && (
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 shrink-0 text-[var(--color-muted-2)] rtl:rotate-180"
+                    />
+                  )}
                 </button>
               </li>
             );

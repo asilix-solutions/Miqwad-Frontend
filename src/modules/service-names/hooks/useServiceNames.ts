@@ -13,15 +13,17 @@ import {
 } from "@modules/services/hooks/useServicesAdminQueries";
 import type { ServiceUpdateInput } from "@modules/services/lib/serviceAdapter";
 import type { Service, ServiceCategoryRef } from "@modules/services/service.types";
+import { AppError } from "@shared/types/api";
+import { branchesToCheck, mapInParallel, planRemoval, removeDeepestFirst } from "../lib/bulkRemove";
+import { buildNameTree, type NameNode } from "../lib/nameTree";
+import { NAME_TYPE_CODE, type NameType } from "../lib/nameTypes";
 
 const namesKey = [...serviceEntityKeys.all, "flat"] as const;
 
+const fetchNames = async () => (await serviceApi.listAll()).items;
+
 export function useNamesQuery() {
-  return useQuery({
-    queryKey: namesKey,
-    queryFn: async () => (await serviceApi.listAll()).items,
-    retry: retryTransient,
-  });
+  return useQuery({ queryKey: namesKey, queryFn: fetchNames, retry: retryTransient });
 }
 
 /** Every category, not just the first page. Under "categories" so category edits refresh it. */
@@ -122,6 +124,61 @@ export function useRemoveNameMutation() {
       // Before the refetch below: asking again for a deleted name is a certain 404.
       qc.removeQueries({ queryKey: detailsKey(id) });
       await patchNames(qc, (services) => services.filter((service) => service.id !== id));
+    },
+    onSettled: () => invalidateServiceLists(qc),
+  });
+}
+
+/**
+ * Which of the picked names can go, from a fresh list. Read once per dialog: its
+ * key is outside the services keys so the delete itself does not run it again.
+ */
+export function useRemovalPlanQuery(ids: readonly number[], type: NameType) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["service-names", "removal-plan", type, ids],
+    queryFn: async () => {
+      const services = await qc.fetchQuery({
+        queryKey: namesKey,
+        queryFn: fetchNames,
+        staleTime: 0,
+      });
+      const tree = buildNameTree(services, NAME_TYPE_CODE[type]);
+      const details = await mapInParallel(branchesToCheck(tree, ids), ({ service }) =>
+        serviceApi.getDetails(service.id),
+      );
+      return planRemoval(tree, ids, new Map(details.map((item) => [item.id, item])));
+    },
+    retry: retryTransient,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+/** Someone else deleting it first is the result that was asked for. */
+async function removeUnlessGone(id: number) {
+  try {
+    await serviceApi.remove(id);
+  } catch (error) {
+    if (!(error instanceof AppError && error.status === 404)) throw error;
+  }
+}
+
+interface RemoveManyInput {
+  nodes: NameNode[];
+  onProgress: (done: number) => void;
+}
+
+/** Resolves even when some names fail; the outcome lists them. */
+export function useRemoveNamesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ nodes, onProgress }: RemoveManyInput) =>
+      removeDeepestFirst(nodes, removeUnlessGone, onProgress),
+    onSuccess: async ({ removedIds }) => {
+      const removed = new Set(removedIds);
+      removed.forEach((id) => qc.removeQueries({ queryKey: detailsKey(id) }));
+      await patchNames(qc, (services) => services.filter(({ id }) => !removed.has(id)));
     },
     onSettled: () => invalidateServiceLists(qc),
   });

@@ -17,6 +17,7 @@ import {
 } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import { CornerRightUp, Folder, GripVertical, Tag } from "lucide-react";
+import { pickStateOf } from "../lib/bulkRemove";
 import { centerCardOnPointer, DRAG_CARD_WIDTH } from "../lib/dragCard";
 import { cn } from "@shared/lib/utils";
 import {
@@ -72,6 +73,8 @@ interface Props {
   expanded: ReadonlySet<number>;
   selectedId: number | null;
   marked: { ids: readonly number[]; mark: RowMark } | null;
+  /** Set while several names are being picked; `onSelect` then picks. */
+  picked: ReadonlySet<number> | null;
   canAdd: boolean;
   canDrag: boolean;
   onSelect: (id: number) => void;
@@ -86,6 +89,7 @@ export function NameTree({
   expanded,
   selectedId,
   marked,
+  picked,
   canAdd,
   canDrag,
   onSelect,
@@ -198,6 +202,7 @@ export function NameTree({
       <div
         role="tree"
         aria-label={label}
+        aria-multiselectable={picked !== null || undefined}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3"
       >
         {rows.map((node) => {
@@ -210,6 +215,7 @@ export function NameTree({
               selected={id === selectedId}
               focusable={id === tabStop}
               mark={marked?.ids.includes(id) ? marked.mark : null}
+              pick={picked && pickStateOf(node, picked)}
               lifted={dragged !== null && isWithin(node, dragged)}
               receiving={dragged !== null && canMoveUnder(dragged, node)}
               canAdd={canAdd}

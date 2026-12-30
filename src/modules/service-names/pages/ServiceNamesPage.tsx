@@ -11,8 +11,10 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Info,
+  ListChecks,
   Plus,
   Search,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,12 +33,15 @@ import { NameTree } from "../components/NameTree";
 import type { RowMark } from "../components/NameTreeRow";
 import { NameTypeTabs } from "../components/NameTypeTabs";
 import { NameUsersDialog } from "../components/NameUsers";
+import { PickBar } from "../components/PickBar";
 import { RemoveNameDialog } from "../components/RemoveNameDialog";
+import { RemoveNamesDialog } from "../components/RemoveNamesDialog";
 import {
   useNameDetailsQuery,
   useNamesQuery,
   useUpdateNameMutation,
 } from "../hooks/useServiceNames";
+import { togglePick, withDescendants } from "../lib/bulkRemove";
 import { resolveNameError } from "../lib/nameForm";
 import {
   ancestorsOf,
@@ -53,6 +58,7 @@ type DialogState =
   | { kind: "add"; parentId: number | null }
   | { kind: "edit"; id: number; moving: boolean }
   | { kind: "remove"; id: number }
+  | { kind: "removeMany"; ids: number[] }
   | { kind: "users"; id: number };
 
 interface Moved {
@@ -106,6 +112,8 @@ export function ServiceNamesPage() {
   const [opened, setOpened] = useState<ReadonlySet<number> | null>(null);
   const [marked, setMarked] = useState<{ ids: readonly number[]; mark: RowMark } | null>(null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  /** The names ticked for deletion; null when not picking. */
+  const [picks, setPicks] = useState<ReadonlySet<number> | null>(null);
   const [moved, setMoved] = useState<Moved | null>(null);
 
   const trees = useMemo((): Record<NameType, Tree> => {
@@ -130,13 +138,49 @@ export function ServiceNamesPage() {
   const chosen = chosenId === null ? undefined : tree.byId.get(chosenId);
   const selected = chosen ?? (isDesktop ? tree.roots[0] : undefined);
   const selectedId = selected?.service.id ?? null;
-  const dialogNode = dialog && dialog.kind !== "add" ? tree.byId.get(dialog.id) : undefined;
+  const dialogNode = dialog && "id" in dialog ? tree.byId.get(dialog.id) : undefined;
 
   const searching = deferredQuery.trim() !== "";
   const results = useMemo(
     () => (searching ? searchTree(tree, deferredQuery) : []),
     [tree, searching, deferredQuery],
   );
+
+  const picking = picks !== null;
+  // Only what the tree still holds: a refetch may have dropped a name.
+  const picked = useMemo(
+    () => picks && new Set([...picks].filter((id) => tree.byId.has(id))),
+    [picks, tree],
+  );
+  const listed = searching ? results : [...tree.byId.values()];
+  const listedPicks = listed.filter(({ service }) => picked?.has(service.id)).length;
+  const allPicked =
+    listedPicks > 0 && listedPicks === listed.length ? true : listedPicks > 0 ? "mixed" : false;
+  const pick = (id: number) => {
+    const node = tree.byId.get(id);
+    if (node && picked) setPicks(togglePick(node, picked));
+  };
+  const pickAll = () => {
+    if (!picked) return;
+    if (allPicked === true) {
+      setPicks(
+        listed.reduce(
+          (left, node) => (left.has(node.service.id) ? togglePick(node, left) : left),
+          picked,
+        ),
+      );
+    } else {
+      const added = listed.flatMap(withDescendants).map(({ service }) => service.id);
+      setPicks(new Set([...picked, ...added]));
+    }
+  };
+  const startPicking = () => {
+    setMoved(null);
+    setMarked(null);
+    // On a phone the picking happens in the tree, not in the details.
+    if (!isDesktop) setChosenId(null);
+    setPicks(NO_IDS);
+  };
 
   const setOpen = useCallback(
     (id: number, open: boolean) => {
@@ -173,6 +217,7 @@ export function ServiceNamesPage() {
     setOpened(null);
     setMarked(null);
     setMoved(null);
+    if (picking) setPicks(NO_IDS);
   };
 
   const moveName = async (node: NameNode, parent: NameNode | null) => {
@@ -271,14 +316,14 @@ export function ServiceNamesPage() {
     </div>
   );
 
-  const showTree = isDesktop || !selected;
+  const showTree = isDesktop || picking || !selected;
 
   return (
     <div dir={i18n.dir()} className="min-w-0">
       {/* Frozen while a move is saved: a second write to the same name would race it. */}
       <div inert={move.isPending} className="space-y-4">
         <header className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-full sm:basis-0">
             <h1
               id={PAGE_HEADING_ID}
               tabIndex={-1}
@@ -288,10 +333,20 @@ export function ServiceNamesPage() {
             </h1>
             <p className="mt-1 text-sm text-[var(--color-muted)]">{t("serviceNames.subtitle")}</p>
           </div>
+          {canRemove && (picking || !isEmpty) && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => (picking ? setPicks(null) : startPicking())}
+            >
+              {picking ? <X aria-hidden /> : <ListChecks aria-hidden />}
+              {t(picking ? "serviceNames.pick.stop" : "serviceNames.pick.start")}
+            </Button>
+          )}
           {canCreate && (
             <Button
               type="button"
-              disabled={!names.data}
+              disabled={!names.data || picking}
               onClick={() => openDialog({ kind: "add", parentId: null })}
             >
               <Plus aria-hidden />
@@ -367,29 +422,41 @@ export function ServiceNamesPage() {
             className={cn(
               "grid gap-4",
               !searching &&
+                !picking &&
                 "lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_minmax(0,430px)]",
             )}
           >
             {(showTree || searching) && (
               <section className={panel}>
                 {toolbar}
+                {picked && (
+                  <PickBar
+                    count={picked.size}
+                    all={allPicked}
+                    disabled={listed.length === 0}
+                    onToggleAll={pickAll}
+                    onRemove={() => openDialog({ kind: "removeMany", ids: [...picked] })}
+                  />
+                )}
                 {searching ? (
                   <NameSearchResults
                     results={results}
                     query={deferredQuery.trim()}
                     typeLabel={t(`serviceNames.types.${type}`)}
-                    onOpen={open}
+                    picked={picked}
+                    onOpen={picking ? pick : open}
                   />
                 ) : (
                   <NameTree
                     tree={tree}
                     label={t("serviceNames.tree.label", { type: t(`serviceNames.types.${type}`) })}
                     expanded={expanded}
-                    selectedId={selectedId}
+                    selectedId={picking ? null : selectedId}
                     marked={marked}
-                    canAdd={canAdd}
-                    canDrag={canEdit && isDesktop}
-                    onSelect={setChosenId}
+                    picked={picked}
+                    canAdd={canAdd && !picking}
+                    canDrag={canEdit && isDesktop && !picking}
+                    onSelect={picking ? pick : setChosenId}
                     onExpand={setOpen}
                     onAddUnder={(parentId) => openDialog({ kind: "add", parentId })}
                     onMove={(node, parent) => void moveName(node, parent)}
@@ -397,7 +464,7 @@ export function ServiceNamesPage() {
                 )}
               </section>
             )}
-            {selected && !searching && (
+            {selected && !searching && !picking && (
               <section aria-label={t("serviceNames.details.label")} className={panel}>
                 {!isDesktop && (
                   <button
@@ -481,6 +548,17 @@ export function ServiceNamesPage() {
           onShowUsers={() => openDialog({ kind: "users", id: dialogNode.service.id })}
           onRemoved={() => {
             setChosenId(isDesktop ? (dialogNode.parent?.service.id ?? null) : null);
+            closeDialog();
+          }}
+        />
+      )}
+      {dialog?.kind === "removeMany" && (
+        <RemoveNamesDialog
+          ids={dialog.ids}
+          type={type}
+          onClose={closeDialog}
+          onRemoved={() => {
+            setPicks(null);
             closeDialog();
           }}
         />
