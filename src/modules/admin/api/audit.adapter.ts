@@ -6,8 +6,8 @@
  * Confirmed live response envelope: `{ success, message, data: { items,
  * pageNumber, pageSize, totalCount, totalPages }, errors }`. Item fields:
  * `id, entityName, action, entityId, oldValues, newValues, userId,
- * ipAddress, createdAt` — no actor name/role and no business-level module
- * taxonomy. The server filters by ONE field (`FilterBy`/`FilterValue`) plus a
+ * ipAddress, createdAt` — only a user number (the page looks up the
+ * email) and no business-level module taxonomy. The server filters by ONE field (`FilterBy`/`FilterValue`) plus a
  * date range, over the whole log; see `auditLogParams`.
  */
 import { dayBoundary } from "@shared/lib/dayBoundary";
@@ -49,14 +49,6 @@ const ACTION_MAP: Record<string, AuditLogEntry["action"]> = {
   Removed: "delete",
 };
 
-const ACTION_LABEL_AR: Record<string, string> = {
-  Added: "أضاف",
-  Modified: "عدّل",
-  Updated: "عدّل",
-  Deleted: "حذف",
-  Removed: "حذف",
-};
-
 function parseJsonSafe(raw: string | null): Record<string, unknown> | undefined {
   if (!raw) return undefined;
   try {
@@ -74,22 +66,12 @@ function adaptAuditLogItem(raw: RawAuditLogItem): AuditLogEntry {
   if (oldValues) metadata.oldValues = oldValues;
   if (newValues) metadata.newValues = newValues;
 
-  const actionAr = ACTION_LABEL_AR[raw.action] ?? raw.action;
-
   return {
     id: raw.id,
-    actorId: String(raw.userId ?? ""),
-    // Backend gap: the audit log only returns a numeric userId, no actor
-    // name/role. TODO: resolve via GET /api/Users/{id} (batched) once that
-    // lookup is cheap enough, or once the backend enriches this itself.
-    actorName: raw.userId ? `#${raw.userId}` : "—",
-    actorRole: "",
+    actorId: raw.userId ? String(raw.userId) : null,
     action: ACTION_MAP[raw.action] ?? "update",
-    module: raw.entityName.toLowerCase(),
     entityType: raw.entityName,
     entityId: raw.entityId,
-    summaryAr: `${actionAr} ${raw.entityName} #${raw.entityId}`,
-    summaryEn: `${raw.action} ${raw.entityName} #${raw.entityId}`,
     metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
     ipAddress: raw.ipAddress || undefined,
     createdAt: raw.createdAt,

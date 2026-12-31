@@ -6,24 +6,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuditLogsQuery } from "../hooks/useAdminQueries";
+import { useAuditActors } from "../hooks/useAuditActors";
 import { DataTable } from "../components/shared/DataTable";
 import { Can } from "@shared/auth/Can";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "../components/shared/StatusBadge";
 import { formatDate } from "@shared/lib/formatDate";
 import { Download, ChevronRight, ChevronLeft } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { AuditLogEntry, AuditAction, AuditLogFilter } from "@modules/audit/types";
+import type { AuditLogEntry, AuditLogFilter } from "@modules/audit/types";
 import { AuditDetailDrawer } from "../components/audit/AuditDetailDrawer";
+import { AuditFilters } from "../components/audit/AuditFilters";
+import { auditSummary, auditTableLabel, auditTableTechnicalName } from "../lib/auditEntityLabel";
 import { toast } from "sonner";
 
-// Real backend action vocabulary is limited to create/update/delete (see
-// audit.adapter.ts) — no approve/reject/suspend/etc., which were mock-only.
-const AUDIT_ACTIONS: AuditAction[] = ["create", "update", "delete"];
 const SEARCH_DEBOUNCE_MS = 400;
-/** The latest records, only to list the module names that exist in the log. */
-const MODULE_SAMPLE = { page: 1, pageSize: 100 };
+/** The latest records, only to list the table names that exist in the log. */
+const TABLE_SAMPLE = { page: 1, pageSize: 100 };
+const TIME_OF_DAY: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
 
 export function AdminAuditLogPage() {
   const { t, i18n } = useTranslation();
@@ -45,10 +45,8 @@ export function AdminAuditLogPage() {
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
   });
-  const sample = useAuditLogsQuery(MODULE_SAMPLE);
-
-  const moduleFilter = filter?.by === "EntityName" ? filter.value : "all";
-  const actionFilter = filter?.by === "Action" ? filter.value : "all";
+  const sample = useAuditLogsQuery(TABLE_SAMPLE);
+  const actors = useAuditActors(data?.items ?? []);
 
   const applyFilter = (next: AuditLogFilter | undefined) => {
     setFilter(next);
@@ -77,13 +75,25 @@ export function AdminAuditLogPage() {
       toast.error(t("common.errorTitle"));
       return;
     }
+    const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
     const csvRows = [
-      "ID,Date,Actor,Action,Module,Summary",
-      ...rows.map(
-        (l) => `${l.id},${l.createdAt},"${l.actorName}",${l.action},${l.module},"${l.summaryEn}"`,
+      ["id", "time", "actor", "action", "table", "summary"].map((key) =>
+        cell(t(`superAdmin.audit.columns.${key}`)),
+      ),
+      ...rows.map((row) =>
+        [
+          row.id,
+          row.createdAt,
+          actors.labelOf(row.actorId),
+          t(`superAdmin.audit.actions.${row.action}`),
+          row.entityType ?? "",
+          auditSummary(row, t),
+        ].map(cell),
       ),
     ];
-    const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    // The BOM makes Excel read the Arabic text as UTF-8.
+    const csv = `\uFEFF${csvRows.map((row) => row.join(",")).join("\n")}`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -93,57 +103,66 @@ export function AdminAuditLogPage() {
     toast.success(t("superAdmin.audit.exported"));
   };
 
-  // Backend has no fixed module taxonomy — offer the entity names that have
+  // The backend publishes no list of tables — offer the names that have
   // actually appeared in the latest records instead of a guessed list.
-  const moduleOptions = useMemo(() => {
+  const tableNames = useMemo(() => {
     const names = new Set<string>();
     for (const entry of [...(sample.data?.items ?? []), ...(data?.items ?? [])])
       if (entry.entityType) names.add(entry.entityType);
-    if (moduleFilter !== "all") names.add(moduleFilter);
-    return Array.from(names).sort();
-  }, [sample.data, data, moduleFilter]);
+    if (filter?.by === "EntityName") names.add(filter.value);
+    return Array.from(names);
+  }, [sample.data, data, filter]);
 
   const columns = [
     {
       key: "createdAt",
       header: t("superAdmin.audit.columns.time"),
       render: (row: AuditLogEntry) => (
-        <span dir="ltr" className="text-sm tabular-nums whitespace-nowrap">
-          {formatDate(row.createdAt, i18n.language)}
-        </span>
+        <div className="flex flex-col whitespace-nowrap tabular-nums">
+          <span>{formatDate(row.createdAt, i18n.language)}</span>
+          <span className="text-xs text-[var(--color-muted)]">
+            {formatDate(row.createdAt, i18n.language, TIME_OF_DAY)}
+          </span>
+        </div>
       ),
     },
     {
       key: "actor",
       header: t("superAdmin.audit.columns.actor"),
-      render: (row: AuditLogEntry) => (
-        <div className="flex flex-col">
-          <span className="font-medium">{row.actorName}</span>
-          <span className="text-xs text-[var(--color-muted)]">{row.actorRole}</span>
-        </div>
-      ),
+      render: (row: AuditLogEntry) =>
+        actors.isPending(row.actorId) ? (
+          <Skeleton className="h-3.5 w-36 rounded" />
+        ) : (
+          <bdi className="font-medium break-all">{actors.labelOf(row.actorId)}</bdi>
+        ),
     },
     {
       key: "action",
       header: t("superAdmin.audit.columns.action"),
-      render: (row: AuditLogEntry) => (
-        <StatusBadge kind="audit" status={row.action} />
-      ),
+      render: (row: AuditLogEntry) => <StatusBadge kind="audit" status={row.action} />,
     },
     {
-      key: "module",
-      header: t("superAdmin.audit.columns.module"),
-      render: (row: AuditLogEntry) => (
-        <span className="text-sm">{row.module}</span>
-      ),
+      key: "table",
+      header: t("superAdmin.audit.columns.table"),
+      render: (row: AuditLogEntry) => {
+        const technicalName = auditTableTechnicalName(row.entityType, t);
+        return (
+          <div className="flex flex-col items-start">
+            <span className="font-medium">{auditTableLabel(row.entityType, t)}</span>
+            {technicalName && (
+              <span dir="ltr" className="text-xs text-[var(--color-muted)]">
+                {technicalName}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "summary",
       header: t("superAdmin.audit.columns.summary"),
       render: (row: AuditLogEntry) => (
-        <span className="text-sm line-clamp-2 max-w-[300px]">
-          {i18n.language === "ar" ? row.summaryAr : row.summaryEn}
-        </span>
+        <span className="line-clamp-2 max-w-[300px]">{auditSummary(row, t)}</span>
       ),
     },
   ];
@@ -153,108 +172,68 @@ export function AdminAuditLogPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-[var(--color-ink-body)]">
-          {t("superAdmin.audit.title")}
-        </h1>
-        <p className="text-sm text-[var(--color-muted)]">
-          {t("superAdmin.audit.subtitle")}
-        </p>
-      </div>
-
-      {/* Filters Bar */}
-      <div className="flex flex-wrap gap-3 items-center mb-4">
-        <Select value={moduleFilter} onValueChange={(val) => applyFilter(val === "all" ? undefined : { by: "EntityName", value: val })} dir="rtl">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder={t("superAdmin.audit.filters.allModules")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("superAdmin.audit.filters.allModules")}</SelectItem>
-            {moduleOptions.map((m) => (
-              <SelectItem key={m} value={m}>
-                {m.toLowerCase()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={actionFilter} onValueChange={(val) => applyFilter(val === "all" ? undefined : { by: "Action", value: val })} dir="rtl">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder={t("superAdmin.audit.filters.allActions")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("superAdmin.audit.filters.allActions")}</SelectItem>
-            {AUDIT_ACTIONS.map((a) => (
-              <SelectItem key={a} value={a}>
-                {t(`superAdmin.audit.actions.${a}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <input
-          type="date"
-          dir="ltr"
-          aria-label={t("superAdmin.audit.filters.dateFrom")}
-          value={dateFrom}
-          onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-          className="h-[var(--size-input-h)] rounded-[var(--radius-md)] border border-input px-3 bg-white text-sm"
-        />
-
-        <input
-          type="date"
-          dir="ltr"
-          aria-label={t("superAdmin.audit.filters.dateTo")}
-          value={dateTo}
-          onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-          className="h-[var(--size-input-h)] rounded-[var(--radius-md)] border border-input px-3 bg-white text-sm"
-        />
-
-        <Input
-          placeholder={t("superAdmin.audit.searchPlaceholder")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label={t("superAdmin.audit.searchPlaceholder")}
-          className="w-full sm:w-[250px]"
-        />
-
-        <div className="ms-auto">
-          <Can permission="audit.export">
-            <Button
-              variant="outline"
-              onClick={handleExport}
-              className="gap-2"
-            >
-              <Download size={16} />
-              {t("superAdmin.audit.export")}
-            </Button>
-          </Can>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--color-ink-body)]">
+            {t("superAdmin.audit.title")}
+          </h1>
+          <p className="text-sm text-[var(--color-muted)]">{t("superAdmin.audit.subtitle")}</p>
         </div>
+        <Can permission="audit.export">
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={actors.isAnyPending}
+            className="gap-2"
+          >
+            <Download size={16} aria-hidden />
+            {t("superAdmin.audit.export")}
+          </Button>
+        </Can>
       </div>
 
-      <p className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.filters.oneAtATime")}</p>
+      <AuditFilters
+        filter={filter}
+        search={search}
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        tables={tableNames}
+        onFilterChange={applyFilter}
+        onSearchChange={setSearch}
+        onDateFromChange={(date) => {
+          setDateFrom(date);
+          setPage(1);
+        }}
+        onDateToChange={(date) => {
+          setDateTo(date);
+          setPage(1);
+        }}
+        onClear={() => {
+          applyFilter(undefined);
+          setDateFrom("");
+          setDateTo("");
+        }}
+      />
 
-      {/* Table */}
-      <div className="rounded-md border border-[var(--color-divider)] bg-white shadow-sm">
-        <DataTable<AuditLogEntry>
-          rows={data?.items ?? []}
-          columns={columns}
-          isLoading={isLoading}
-          isError={!!error}
-          getRowKey={(row) => String(row.id)}
-          emptyText={t("superAdmin.audit.empty")}
-          onRowClick={(row) => setSelectedEntry(row)}
-        />
-      </div>
+      <DataTable<AuditLogEntry>
+        rows={data?.items ?? []}
+        columns={columns}
+        isLoading={isLoading}
+        isError={!!error}
+        getRowKey={(row) => String(row.id)}
+        emptyText={t("superAdmin.audit.empty")}
+        errorText={t("common.errorTitle")}
+        onRowClick={(row) => setSelectedEntry(row)}
+      />
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-4">
+        <div className="mt-4 flex items-center justify-center gap-4">
           <Button
             variant="outline"
             size="sm"
             disabled={page <= 1}
-            onClick={() => setPage(p => Math.max(1, p - 1))}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             {i18n.language === "ar" ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </Button>
@@ -265,7 +244,7 @@ export function AdminAuditLogPage() {
             variant="outline"
             size="sm"
             disabled={page >= totalPages}
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
             {i18n.language === "ar" ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </Button>
@@ -276,6 +255,7 @@ export function AdminAuditLogPage() {
       {selectedEntry && (
         <AuditDetailDrawer
           entry={selectedEntry}
+          actorLabel={actors.labelOf(selectedEntry.actorId)}
           open={!!selectedEntry}
           onOpenChange={(open: boolean) => !open && setSelectedEntry(null)}
         />

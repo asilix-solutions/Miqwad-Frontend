@@ -10,17 +10,12 @@ export type AuditAction = "create" | "update" | "delete";
 
 export interface AuditLogEntry {
   id: number;
-  actorId: string;
-  actorName: string;
-  actorRole: string;          // e.g. "super_admin" — empty when unknown (see audit.adapter.ts)
+  /** Null for background jobs and anonymous requests. */
+  actorId: string | null;
   action: AuditAction;
-  // Real backend has no fixed module taxonomy — this is the raw entity
-  // name reported by GET /api/auditlogs (e.g. "user"), not a curated enum.
-  module: string;
-  entityType?: string;        // e.g. "ProviderProfile"
+  /** Table name as the server sends it, e.g. "SubscriptionPlans"; shown through auditEntityLabel.ts. */
+  entityType?: string;
   entityId?: string;
-  summaryAr: string;          // human-readable bilingual summary
-  summaryEn: string;
   metadata?: Record<string, unknown>;  // arbitrary change detail (shown in drawer, dir=ltr)
   ipAddress?: string;
   createdAt: string;          // ISO
