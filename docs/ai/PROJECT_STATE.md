@@ -3,6 +3,17 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Settings texts in a visual editor, 2026-12-31
+
+- Owner feedback on PR #181: admins must never see HTML. Privacy, terms and website
+  conditions now use a Word-like editor (Tiptap 3, MIT, loaded only with this page).
+- `settings/lib/legalHtml.ts` converts stored HTML and back; `{{…}}` placeholders show as
+  blue words with their current value. `<section id>`, link classes and list markup are kept.
+- An untouched text is never rewritten. A page with unsupported markup (e.g. tables) shows
+  a note that editing will simplify it.
+- Checks: `check-system-settings.cjs` (13); browser run with the live privacy policy: opening
+  is clean, and a one-word edit changes only that word. No live save was made.
+
 ## Current work — Admin «الإعدادات» connected, 2026-12-31
 
 - `/admin/settings` now runs on `/api/system-settings` (fact §34): platform names, logo,
