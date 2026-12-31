@@ -3,6 +3,14 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Dealer notice for a missing Miqwad rate, 2026-12-31
+
+- The dashboard alert (PR #99) never appeared and the profile showed 0%: the rate was read
+  from the finance summary, which sends `0` when no rate is set (facts §4.3). It now comes
+  from the dealer's own `/CommercialRates/dealer/{id}` record, where no rate is `null`.
+- Dealers get a short notice without a button; the admin alert is unchanged. The existing
+  "no rate = no products" rule on the dealer's products page now takes effect too.
+
 ## Current work — Tow cancellation fee rates edited in Settings, 2026-12-31
 
 - New Settings tab «رسوم الإلغاء» holds the rate editor (T-18). The tow center dialog is

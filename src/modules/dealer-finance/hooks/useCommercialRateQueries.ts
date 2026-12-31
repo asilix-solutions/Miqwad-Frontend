@@ -1,5 +1,5 @@
 /**
- * Admin reads/writes of a dealer's Miqwad commission. The query is silent
+ * Reads/writes of a dealer's Miqwad commission (a dealer only reads their own). The query is silent
  * (toasts live in components). The write is never retried automatically; on
  * success the cache takes the server's record at once, then every finance
  * query is re-read (the dealer's summary also reports the current rate).

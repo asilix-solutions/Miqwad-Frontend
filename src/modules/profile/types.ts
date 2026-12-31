@@ -22,13 +22,6 @@ export interface AccountProfile {
   /** ASCII "HH:mm-HH:mm" range, e.g. "09:00-18:00". See workingHours.ts. */
   workingHours: string | null;
   /**
-   * Dealer only: the Miqwad commission percentage set by an admin
-   * (backend `decimal? MiqwadPercentage`, 10 = 10%). `null` = not assigned
-   * yet; `0` is a real value. `undefined` = the response did not carry the
-   * field at all (other roles, or a backend build that predates it).
-   */
-  miqwadPercentage: number | null | undefined;
-  /**
    * Workshop only (`WorkshopProfileResponseDto.rating` / `ratingCount`).
    * `null` when the response does not carry a numeric value.
    */

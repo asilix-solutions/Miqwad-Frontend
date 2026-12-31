@@ -1,7 +1,8 @@
 /**
  * Transport + adapter for a dealer's Miqwad commission
- * (`/api/CommercialRates/dealer/{dealerId}`). Admin only; the shared axios
- * interceptor adds `Authorization` and `Accept-Language`.
+ * (`/api/CommercialRates/dealer/{dealerId}`). The PUT is admin only; a
+ * dealer may GET their own record. The shared axios interceptor adds
+ * `Authorization` and `Accept-Language`.
  *
  * - GET 200 with `data: null` = the dealer exists but has no commercial rate
  *   yet (backend change 2026-12-21; it used to be a 404). Returned as `null`.

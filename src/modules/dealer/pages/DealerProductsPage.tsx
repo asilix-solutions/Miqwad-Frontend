@@ -7,7 +7,7 @@
  * client-side filter over the already-fetched list.
  *
  * Products are only shown once the backend reports the dealer's Miqwad rate
- * (`currentCommercialRate`). With no rate the backend does not list the
+ * (`useDealerCommercialRate`). With no rate the backend does not list the
  * dealer's products, so this page explains that instead of rendering them.
  */
 

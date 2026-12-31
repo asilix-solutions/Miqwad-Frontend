@@ -1,43 +1,35 @@
 /**
- * Pure rule behind `useDealerCommercialRate`: turns the profile and summary
- * reads into one status. `null` = not assigned ("missing"); any number,
- * including `0`, is assigned ("set").
+ * Pure rule behind `useDealerCommercialRate`: turns the dealer's commercial
+ * rate record into one status. No record = not assigned ("missing"); any
+ * number, including `0`, is assigned ("set").
  */
+import type { CommercialRate, FinanceScope } from "../types";
+
 export type DealerCommercialRateStatus = "loading" | "error" | "missing" | "set";
 
-interface RateRead {
-  /** Query has data; `rate` is its value (`undefined` = field not sent). */
-  hasData: boolean;
-  rate: number | null | undefined;
+export interface CommercialRateRead {
+  /** `undefined` = not read yet, `null` = the dealer has no rate. */
+  record: Pick<CommercialRate, "rate" | "isActive"> | null | undefined;
   isError: boolean;
 }
 
 export interface ResolvedCommercialRate {
   status: DealerCommercialRateStatus;
   rate: number | null;
-  /** Which read the answer comes from; drives retry. */
-  source: "profile" | "summary";
 }
 
-/** Profile read only applies to the dealer's own account; `null` for admin. */
-export function needsSummaryFallback(profile: RateRead | null): boolean {
-  return profile === null || (profile.hasData && profile.rate === undefined);
-}
-
+/**
+ * An inactive record hides the dealer's products just like no record, so the
+ * dealer sees it as missing. For the admin it is still configured: their
+ * commission card shows it as "Inactive".
+ */
 export function resolveCommercialRate(
-  profile: RateRead | null,
-  summary: RateRead,
+  { record, isError }: CommercialRateRead,
+  audience: FinanceScope["kind"],
 ): ResolvedCommercialRate {
-  if (profile !== null && !needsSummaryFallback(profile)) {
-    if (!profile.hasData) {
-      return { status: profile.isError ? "error" : "loading", rate: null, source: "profile" };
-    }
-    const rate = profile.rate ?? null;
-    return { status: rate === null ? "missing" : "set", rate, source: "profile" };
+  if (record === undefined) return { status: isError ? "error" : "loading", rate: null };
+  if (record === null || (audience === "dealer" && !record.isActive)) {
+    return { status: "missing", rate: null };
   }
-  if (summary.hasData) {
-    const rate = summary.rate ?? null;
-    return { status: rate === null ? "missing" : "set", rate, source: "summary" };
-  }
-  return { status: summary.isError ? "error" : "loading", rate: null, source: "summary" };
+  return { status: "set", rate: record.rate };
 }
