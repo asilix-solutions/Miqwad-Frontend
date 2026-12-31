@@ -17,7 +17,7 @@ import { Download, ChevronRight, ChevronLeft } from "lucide-react";
 import type { AuditLogEntry, AuditLogFilter } from "@modules/audit/types";
 import { AuditDetailDrawer } from "../components/audit/AuditDetailDrawer";
 import { AuditFilters } from "../components/audit/AuditFilters";
-import { auditSummary, auditTableLabel, auditTableTechnicalName } from "../lib/auditEntityLabel";
+import { auditSummary, auditTableLabel } from "../lib/auditEntityLabel";
 import { toast } from "sonner";
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -77,16 +77,17 @@ export function AdminAuditLogPage() {
     }
     const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
     const csvRows = [
-      ["id", "time", "actor", "action", "table", "summary"].map((key) =>
+      ["id", "time", "actorName", "actorEmail", "action", "itemType", "summary"].map((key) =>
         cell(t(`superAdmin.audit.columns.${key}`)),
       ),
       ...rows.map((row) =>
         [
           row.id,
           row.createdAt,
-          actors.labelOf(row.actorId),
+          actors.nameOf(row.actorId),
+          actors.emailOf(row.actorId),
           t(`superAdmin.audit.actions.${row.action}`),
-          row.entityType ?? "",
+          auditTableLabel(row.entityType, t),
           auditSummary(row, t),
         ].map(cell),
       ),
@@ -127,13 +128,25 @@ export function AdminAuditLogPage() {
       ),
     },
     {
-      key: "actor",
-      header: t("superAdmin.audit.columns.actor"),
+      key: "actorName",
+      header: t("superAdmin.audit.columns.actorName"),
+      render: (row: AuditLogEntry) =>
+        actors.isPending(row.actorId) ? (
+          <Skeleton className="h-3.5 w-28 rounded" />
+        ) : (
+          <span className="line-clamp-2 max-w-56 min-w-32 font-medium whitespace-normal">
+            <bdi>{actors.nameOf(row.actorId)}</bdi>
+          </span>
+        ),
+    },
+    {
+      key: "actorEmail",
+      header: t("superAdmin.audit.columns.actorEmail"),
       render: (row: AuditLogEntry) =>
         actors.isPending(row.actorId) ? (
           <Skeleton className="h-3.5 w-36 rounded" />
         ) : (
-          <bdi className="font-medium break-all">{actors.labelOf(row.actorId)}</bdi>
+          <bdi>{actors.emailOf(row.actorId)}</bdi>
         ),
     },
     {
@@ -142,21 +155,11 @@ export function AdminAuditLogPage() {
       render: (row: AuditLogEntry) => <StatusBadge kind="audit" status={row.action} />,
     },
     {
-      key: "table",
-      header: t("superAdmin.audit.columns.table"),
-      render: (row: AuditLogEntry) => {
-        const technicalName = auditTableTechnicalName(row.entityType, t);
-        return (
-          <div className="flex flex-col items-start">
-            <span className="font-medium">{auditTableLabel(row.entityType, t)}</span>
-            {technicalName && (
-              <span dir="ltr" className="text-xs text-[var(--color-muted)]">
-                {technicalName}
-              </span>
-            )}
-          </div>
-        );
-      },
+      key: "itemType",
+      header: t("superAdmin.audit.columns.itemType"),
+      render: (row: AuditLogEntry) => (
+        <span className="font-medium">{auditTableLabel(row.entityType, t)}</span>
+      ),
     },
     {
       key: "summary",
@@ -255,7 +258,8 @@ export function AdminAuditLogPage() {
       {selectedEntry && (
         <AuditDetailDrawer
           entry={selectedEntry}
-          actorLabel={actors.labelOf(selectedEntry.actorId)}
+          actorName={actors.nameOf(selectedEntry.actorId)}
+          actorEmail={actors.emailOf(selectedEntry.actorId)}
           open={!!selectedEntry}
           onOpenChange={(open: boolean) => !open && setSelectedEntry(null)}
         />
