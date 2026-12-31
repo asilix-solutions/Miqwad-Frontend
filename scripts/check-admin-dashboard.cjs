@@ -107,11 +107,15 @@ test("dashboard figures are live and coming-soon sections stay out of quick acce
     assert.ok(!open.includes(key), key);
 });
 
-const { auditEntityLabel } = load("src/modules/admin/lib/auditEntityLabel.ts");
+const { auditEntityLabel, auditTableLabel, auditTableTechnicalName } = load(
+  "src/modules/admin/lib/auditEntityLabel.ts",
+);
 const entities = {
   other: "Record",
   linkedData: "Linked data",
   ProviderService: "Provider product or service",
+  Category: "Category",
+  Address: "Address",
 };
 const translate = (key, options) => entities[key.split(".").pop()] ?? options?.defaultValue ?? key;
 
@@ -120,6 +124,16 @@ test("activity never shows a technical record name", () => {
   assert.equal(auditEntityLabel("Dictionary`2", translate), "Linked data");
   assert.equal(auditEntityLabel("SomethingNew", translate), "Record");
   assert.equal(auditEntityLabel(undefined, translate), "Record");
+});
+
+test("the log's plural table names find their singular labels", () => {
+  assert.equal(auditEntityLabel("ProviderServices", translate), "Provider product or service");
+  assert.equal(auditEntityLabel("Categories", translate), "Category");
+  assert.equal(auditEntityLabel("Addresses", translate), "Address");
+  assert.equal(auditTableLabel("SomethingNew", translate), "SomethingNew");
+  assert.equal(auditTableTechnicalName("Categories", translate), "Categories");
+  assert.equal(auditTableTechnicalName("SomethingNew", translate), null);
+  assert.equal(auditTableTechnicalName("Dictionary`2", translate), null);
 });
 
 console.log(`${passed} admin dashboard checks passed.`);

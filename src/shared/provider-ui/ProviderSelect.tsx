@@ -47,6 +47,8 @@ export interface ProviderSelectProps {
   disabled?: boolean;
   /** Forwarded to the trigger element; useful for form label association. */
   id?: string;
+  /** Reading direction; Radix falls back to "ltr" without it. */
+  dir?: "ltr" | "rtl";
   /** Extra Tailwind / CSS classes on the trigger. */
   className?: string;
 }
@@ -87,6 +89,7 @@ export function ProviderSelect({
   error,
   disabled,
   id,
+  dir,
   className,
 }: ProviderSelectProps) {
   const hasId = Boolean(id);
@@ -106,6 +109,7 @@ export function ProviderSelect({
         value={value}
         onValueChange={onValueChange}
         disabled={disabled}
+        dir={dir}
       >
         <SelectPrimitive.Trigger
           id={id}
@@ -150,6 +154,8 @@ export function ProviderSelect({
             sideOffset={6}
             className={cn(
               "z-50 min-w-[var(--radix-select-trigger-width)]",
+              // Long lists scroll inside the dropdown instead of running off the screen.
+              "max-h-[min(24rem,var(--radix-select-content-available-height))]",
               "overflow-hidden rounded-[var(--radius-md)]",
               "border border-[var(--color-divider)] bg-[var(--color-surface)]",
               "shadow-[var(--shadow-provider-md)]",
