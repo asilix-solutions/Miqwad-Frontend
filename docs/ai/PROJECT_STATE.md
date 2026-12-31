@@ -3,6 +3,17 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Admin «الإعدادات» connected, 2026-12-31
+
+- `/admin/settings` now runs on `/api/system-settings` (fact §34): platform names, logo,
+  support email, and the privacy, terms and website-conditions texts in both languages.
+- Fields without an API were removed with their mock: support phone, social links,
+  currency, language, timezone and feature flags.
+- The PUT clears any text left out, so a save re-reads the settings, applies only the
+  edited texts and sends all nine. Nothing is sent if that read fails.
+- Checks: `check-system-settings.cjs` (9); browser run with a mocked API (ar/en, phone).
+  Not run against the live API: no admin token, and a save changes public texts.
+
 ## Current work — Discount amount field unit, 2026-12-28
 
 - Dealer create/edit discount dialog showed a percent icon on a fixed-SAR amount.
@@ -225,6 +236,7 @@
   unknown whether the backend clears or keeps the old list; and whether the
   mobile app reads exactly these fields. Scrap parts use the same shared schema
   but the fields are not wired into the scrap form yet.
+
 ## Current work — Tow: paid order cancel with fee + admin trip cancel, 2026-12-21
 
 - Backend System Update 2026-12-02 applied to the admin ops center (see

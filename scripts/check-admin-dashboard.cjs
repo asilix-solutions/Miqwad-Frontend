@@ -101,9 +101,17 @@ test("dashboard figures are live and coming-soon sections stay out of quick acce
   const open = ADMIN_NAV_ITEMS.filter((item) =>
     features.isAdminFeatureAvailable(features.getAdminRoute(item.path).feature),
   ).map((item) => item.key);
-  for (const key of ["users", "orders", "invoices", "transactions", "inventory", "revenues"])
+  for (const key of [
+    "users",
+    "orders",
+    "invoices",
+    "transactions",
+    "inventory",
+    "revenues",
+    "settings",
+  ])
     assert.ok(open.includes(key), key);
-  for (const key of ["providers", "notifications", "complaints", "settings"])
+  for (const key of ["providers", "notifications", "complaints"])
     assert.ok(!open.includes(key), key);
 });
 

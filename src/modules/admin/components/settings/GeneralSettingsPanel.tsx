@@ -1,229 +1,156 @@
 /**
- * @file General Settings Panel
+ * @file Platform names, support email and logo.
  */
-
-import { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Controller, type Control } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Loader2 } from "lucide-react";
-
-import { Card } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@shared/components/ui/toastContext";
-import { Can } from "@shared/auth/Can";
+import { FormControl, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import type { SettingsTexts } from "@modules/settings/types";
 
-import { useUpdateSettingsSectionMutation } from "../../hooks/useAdminQueries";
-import { generalSettingsSchema, type GeneralSettingsFormValues } from "../../schemas/admin.schemas";
-import type { SystemSettings } from "@modules/settings/types";
+const MAX_LOGO_MB = 5;
 
-interface Props {
-  settings: SystemSettings;
+const FIELDS = [
+  { name: "websiteNameAr", dir: "rtl", type: "text" },
+  { name: "websiteNameEn", dir: "ltr", type: "text" },
+  { name: "supportEmail", dir: "ltr", type: "email" },
+] as const;
+
+const LOGO_CLASS = "max-h-full max-w-full object-contain";
+
+/** Shows a picked file before it is uploaded. */
+function PickedLogo({ file, alt }: { file: File; alt: string }) {
+  const imageRef = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (imageRef.current) imageRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img ref={imageRef} alt={alt} className={LOGO_CLASS} />;
 }
 
-export function GeneralSettingsPanel({ settings }: Props) {
+interface Props {
+  control: Control<SettingsTexts>;
+  logoUrl: string | null;
+  logo: File | null;
+  onLogoChange: (logo: File | null) => void;
+  disabled: boolean;
+}
+
+export function GeneralSettingsPanel({ control, logoUrl, logo, onLogoChange, disabled }: Props) {
   const { t } = useTranslation();
-  const toast = useToast();
-  const { mutate, isPending } = useUpdateSettingsSectionMutation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
-  const form = useForm<GeneralSettingsFormValues>({
-    resolver: zodResolver(generalSettingsSchema),
-    defaultValues: settings.general,
-    mode: "onChange",
-  });
-
-  useEffect(() => {
-    form.reset(settings.general);
-  }, [settings.general, form]);
-
-  const onSubmit = (values: GeneralSettingsFormValues) => {
-    mutate(
-      { section: "general", payload: values },
-      {
-        onSuccess: () => toast.success(t("superAdmin.settings.general.saved")),
-        onError: () => toast.error(t("common.errorTitle")),
-      }
-    );
+  const pickLogo = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setLogoError(t("superAdmin.settings.logo.invalidType"));
+    } else if (file.size > MAX_LOGO_MB * 1024 * 1024) {
+      setLogoError(t("superAdmin.settings.logo.tooLarge", { size: MAX_LOGO_MB }));
+    } else {
+      setLogoError(null);
+      onLogoChange(file);
+    }
   };
 
-  const isDirty = form.formState.isDirty;
-
   return (
-    <Card className="bg-[var(--color-surface)] border border-[var(--color-divider)] rounded-[var(--radius-lg)] p-6 shadow-sm">
-      <div className="mb-6">
-        <h2 className="font-[var(--font-main)] font-semibold text-lg text-[var(--color-ink-body)]">
-          {t("superAdmin.settings.general.heading")}
-        </h2>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-24 w-40 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-divider)] bg-[var(--color-surface-2)] p-2">
+          {logo ? (
+            <PickedLogo file={logo} alt={t("superAdmin.settings.logo.label")} />
+          ) : logoUrl ? (
+            <img src={logoUrl} alt={t("superAdmin.settings.logo.label")} className={LOGO_CLASS} />
+          ) : (
+            <span className="text-xs text-[var(--color-muted)]">
+              {t("superAdmin.settings.logo.none")}
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-medium">{t("superAdmin.settings.logo.label")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+            >
+              <ImagePlus className="size-4" aria-hidden />
+              {t(
+                logo || logoUrl
+                  ? "superAdmin.settings.logo.replace"
+                  : "superAdmin.settings.logo.upload",
+              )}
+            </Button>
+            {logo && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                onClick={() => {
+                  setLogoError(null);
+                  onLogoChange(null);
+                }}
+              >
+                {t("superAdmin.settings.logo.undo")}
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-[var(--color-muted)]">
+            {logo ? logo.name : t("superAdmin.settings.logo.hint", { size: MAX_LOGO_MB })}
+          </p>
+          {logoError && (
+            <p role="alert" className="text-xs text-[var(--color-danger-500)]">
+              {logoError}
+            </p>
+          )}
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          onChange={pickLogo}
+          className="hidden"
+          tabIndex={-1}
+          aria-hidden
+        />
       </div>
 
-      <Form {...form}>
-        <form id="general-settings-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Controller
-              control={form.control}
-              name="platformNameAr"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.platformNameAr")}</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="platformNameEn"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.platformNameEn")}</FormLabel>
-                  <FormControl>
-                    <Input {...field} dir="ltr" />
-                  </FormControl>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Controller
-              control={form.control}
-              name="logoUrl"
-              render={({ field, fieldState }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>{t("superAdmin.settings.general.logoUrl")} ({t("common.optional")})</FormLabel>
-                  <FormControl>
-                    <Input {...field} value={field.value ?? ""} dir="ltr" />
-                  </FormControl>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Controller
-              control={form.control}
-              name="supportEmail"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.supportEmail")}</FormLabel>
-                  <FormControl>
-                    <Input {...field} dir="ltr" type="email" />
-                  </FormControl>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="supportPhone"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.supportPhone")}</FormLabel>
-                  <FormControl>
-                    <Input {...field} dir="ltr" />
-                  </FormControl>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Controller
-              control={form.control}
-              name="defaultCurrency"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.defaultCurrency")}</FormLabel>
-                  <Select dir="rtl" value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="SAR">SAR</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="defaultLanguage"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.defaultLanguage")}</FormLabel>
-                  <Select dir="rtl" value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="ar">العربية (ar)</SelectItem>
-                      <SelectItem value="en">English (en)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="timezone"
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t("superAdmin.settings.general.timezone")}</FormLabel>
-                  <Select dir="rtl" value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Asia/Riyadh">Asia/Riyadh</SelectItem>
-                      <SelectItem value="Asia/Dubai">Asia/Dubai</SelectItem>
-                      <SelectItem value="Africa/Cairo">Africa/Cairo</SelectItem>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage>{fieldState.error?.message && (t as any)(fieldState.error.message)}</FormMessage>
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="flex justify-end pt-4">
-            <Can permission="settings.edit">
-              <Button type="submit" disabled={!isDirty || isPending}>
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {t("common.save")}
-              </Button>
-            </Can>
-          </div>
-        </form>
-      </Form>
-    </Card>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {FIELDS.map(({ name, dir, type }) => (
+          <Controller
+            key={name}
+            control={control}
+            name={name}
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <FormLabel htmlFor={name}>{t(`superAdmin.settings.fields.${name}`)}</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    id={name}
+                    type={type}
+                    dir={dir}
+                    disabled={disabled}
+                    aria-invalid={fieldState.invalid}
+                  />
+                </FormControl>
+                <FormMessage>
+                  {fieldState.error?.message && t(fieldState.error.message)}
+                </FormMessage>
+              </FormItem>
+            )}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
