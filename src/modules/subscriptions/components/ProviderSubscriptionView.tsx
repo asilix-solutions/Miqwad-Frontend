@@ -17,9 +17,8 @@
  * messages; an admin-granted one is active but unlocks none of that (backend
  * docs v2.0.0 «Subscriptions» §1). Workshops need any active subscription.
  *
- * There is no renew/subscribe action: the backend's only provider write is
- * `POST /ProviderSubscriptions/checkout`, which needs a payment-gateway
- * charge the dashboard cannot create.
+ * There is no renew/subscribe action: `POST /ProviderSubscriptions/checkout`
+ * refuses workshops and scrap accounts (see AvailablePlans.tsx).
  */
 
 import type { ReactNode } from "react";
@@ -48,6 +47,7 @@ import {
   subscriptionRemainingPercent,
 } from "../lib/providerSubscriptionPhase";
 import type { ProviderSubscription } from "../types";
+import { AvailablePlans } from "./AvailablePlans";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -375,6 +375,8 @@ export function ProviderSubscriptionView({
           )}
         </div>
       )}
+
+      {activeQuery.isSuccess && !active && <AvailablePlans providerKind={providerKind} />}
 
       {activeQuery.isSuccess && history.length > 0 && (
         <div className="provider-fade-up" style={{ animationDelay: "80ms" }}>

@@ -17,7 +17,6 @@ import { StatusBadge } from "@shared/components/StatusBadge";
 import { formatCurrency } from "@shared/lib/formatCurrency";
 import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import type { SubscriptionPlan } from "../types";
-import { billingCycleLabelKey } from "./planBillingCycle";
 
 interface PlanCardProps {
   plan: SubscriptionPlan;
@@ -28,7 +27,6 @@ interface PlanCardProps {
 
 export function PlanCard({ plan, onEdit, onToggleActive, isToggling = false }: PlanCardProps) {
   const { t, i18n } = useTranslation();
-  const cycleKey = billingCycleLabelKey(plan.billingCycle);
 
   return (
     <div className="flex h-full flex-col gap-4 rounded-[var(--radius-lg)] border border-[var(--color-divider)] bg-[var(--color-surface)] p-5 shadow-[var(--shadow-1)] transition-all duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:shadow-[var(--shadow-2)] motion-reduce:hover:translate-y-0">
@@ -38,13 +36,20 @@ export function PlanCard({ plan, onEdit, onToggleActive, isToggling = false }: P
             {plan.name}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            {cycleKey && <Badge tone="brand">{t(cycleKey)}</Badge>}
+            <Badge tone="brand">
+              {t("superAdmin.plans.durationDays", { days: plan.durationInDays })}
+            </Badge>
             <StatusBadge kind="subscription" status={plan.isActive ? "active" : "inactive"} />
           </div>
         </div>
         <div className="shrink-0 text-end">
           <span className="text-lg font-bold whitespace-nowrap text-[var(--color-ink-body)] tabular-nums">
             {formatCurrency(plan.price, i18n.language)}
+          </span>
+          <span className="block text-xs whitespace-nowrap text-[var(--color-muted)] tabular-nums">
+            {t("superAdmin.plans.totalWithTax", {
+              total: formatCurrency(plan.totalPrice, i18n.language),
+            })}
           </span>
         </div>
       </div>

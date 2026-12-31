@@ -1,7 +1,7 @@
 /**
  * @file PlansTable.tsx
  * @description Table view for the admin Plans section — the shared
- * {@link DataTable} with columns: name, price, billing cycle, status, created
+ * {@link DataTable} with columns: name, price, price with VAT, duration, status, created
  * date, and an actions cell (edit + activate/deactivate toggle). Reads the
  * same `useSubscriptionPlans` data as {@link PlansCardGrid}. Activate /
  * deactivate is the ONLY lifecycle action — there is no delete column.
@@ -15,7 +15,6 @@ import { Can } from "@shared/auth/Can";
 import { formatCurrency } from "@shared/lib/formatCurrency";
 import { formatOrderDate } from "@shared/lib/formatOrderDate";
 import type { SubscriptionPlan } from "../types";
-import { billingCycleLabelKey } from "./planBillingCycle";
 
 interface PlansTableProps {
   items: SubscriptionPlan[];
@@ -52,16 +51,20 @@ export function PlansTable({
       ),
     },
     {
-      key: "billingCycle",
-      header: t("superAdmin.plans.columns.billingCycle"),
-      render: (row) => {
-        const cycleKey = billingCycleLabelKey(row.billingCycle);
-        return (
-          <span className="text-[var(--color-muted)]">
-            {cycleKey ? t(cycleKey) : String(row.billingCycle)}
-          </span>
-        );
-      },
+      key: "totalPrice",
+      header: t("superAdmin.plans.columns.totalPrice"),
+      render: (row) => (
+        <span className="tabular-nums">{formatCurrency(row.totalPrice, i18n.language)}</span>
+      ),
+    },
+    {
+      key: "durationInDays",
+      header: t("superAdmin.plans.columns.duration"),
+      render: (row) => (
+        <span className="text-[var(--color-muted)]">
+          {t("superAdmin.plans.durationDays", { days: row.durationInDays })}
+        </span>
+      ),
     },
     {
       key: "isActive",

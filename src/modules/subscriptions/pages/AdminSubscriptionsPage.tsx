@@ -1,10 +1,8 @@
 /**
  * @file AdminSubscriptionsPage.tsx
- * @description Admin Subscriptions section — Stage 2 builds the live PLANS tab
- * on top of the Stage-1 data layer (`src/modules/subscriptions/`). The tab
- * shell keeps both tabs (Plans / Provider Subscriptions, `?tab=` synced); the
- * Provider Subscriptions tab is a clearly-marked Stage-3 placeholder and is
- * intentionally not built here.
+ * @description Admin Subscriptions section with two tabs, `?tab=` synced: Plans,
+ * and Provider Subscriptions (list + granting a plan to a workshop or scrap
+ * account).
  *
  * Plans tab: a cards ⇄ table view (persisted in localStorage, defaults to
  * cards), explicit loading / error / empty states, an "Add plan" button gated
@@ -35,6 +33,8 @@ import { PlansCardGrid } from "../components/PlansCardGrid";
 import { PlansTable } from "../components/PlansTable";
 import { PlansEmptyState } from "../components/PlansEmptyState";
 import { PlanFormDialog } from "../components/PlanFormDialog";
+import { ProviderSubscriptionsPanel } from "../components/ProviderSubscriptionsPanel";
+import { GrantSubscriptionDialog } from "../components/GrantSubscriptionDialog";
 
 type TabValue = "plans" | "providers";
 type ViewMode = "cards" | "table";
@@ -61,6 +61,7 @@ export function AdminSubscriptionsPage() {
   const [pageNumber, setPageNumber] = useState(1);
   const [viewMode, setViewMode] = useState<ViewMode>(readStoredViewMode);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isGrantOpen, setIsGrantOpen] = useState(false);
   const [formTarget, setFormTarget] = useState<SubscriptionPlan | null>(null);
 
   const q = useSubscriptionPlans({ pageNumber, pageSize: PAGE_SIZE });
@@ -165,6 +166,15 @@ export function AdminSubscriptionsPage() {
             </Can>
           </div>
         )}
+
+        {currentTab === "providers" && (
+          <Can permission="plans.create">
+            <Button type="button" onClick={() => setIsGrantOpen(true)}>
+              <Plus className="size-4" />
+              {t("superAdmin.subscriptions.grant.open")}
+            </Button>
+          </Can>
+        )}
       </div>
 
       <div className="flex w-fit rounded-full bg-[var(--color-surface-2)] p-1">
@@ -186,20 +196,7 @@ export function AdminSubscriptionsPage() {
       </div>
 
       {currentTab === "providers" ? (
-        <div
-          className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-divider)] bg-[var(--color-surface)] px-6 py-16 text-center shadow-[var(--shadow-1)]"
-          role="status"
-        >
-          <span className="rounded-full bg-[var(--color-surface-2)] px-3 py-1 text-xs font-semibold text-[var(--color-muted)]">
-            {t("superAdmin.subscriptions.stage3.badge")}
-          </span>
-          <h2 className="text-base font-semibold text-[var(--color-ink-body)]">
-            {t("superAdmin.subscriptions.stage3.title")}
-          </h2>
-          <p className="max-w-sm text-sm text-[var(--color-muted)]">
-            {t("superAdmin.subscriptions.stage3.description")}
-          </p>
-        </div>
+        <ProviderSubscriptionsPanel />
       ) : isEmpty ? (
         <PlansEmptyState onCreate={openCreate} />
       ) : viewMode === "cards" ? (
@@ -261,6 +258,7 @@ export function AdminSubscriptionsPage() {
         </Pagination>
       )}
 
+      {isGrantOpen && <GrantSubscriptionDialog onClose={() => setIsGrantOpen(false)} />}
       {isFormOpen && (
         <PlanFormDialog plan={formTarget} open={isFormOpen} onOpenChange={setIsFormOpen} />
       )}

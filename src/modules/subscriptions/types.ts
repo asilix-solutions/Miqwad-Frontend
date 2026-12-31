@@ -10,8 +10,10 @@
  *   - GET/PUT          /api/SubscriptionPlans/{id}
  *   - PATCH            /api/SubscriptionPlans/{id}/activate
  *   - PATCH            /api/SubscriptionPlans/{id}/deactivate
- *   - GET              /api/ProviderSubscriptions        (read-only for us)
+ *   - GET              /api/ProviderSubscriptions
+ *   - POST             /api/ProviderSubscriptions        (admin grant)
  *   - GET              /api/ProviderSubscriptions/{id}
+ *   - GET              /api/ProviderSubscriptions/active/{userId}
  *
  * There is NO DELETE for plans and NO cancel/update for provider
  * subscriptions on the real backend — do not model them.
@@ -20,26 +22,6 @@
 // =============================================================================
 // Enum wire types + isolated mappings
 // =============================================================================
-
-/**
- * `billingCycle` is a raw int on the wire (values [1, 2]), never a string.
- *
- * TODO: confirm enum mapping with backend team (write-probe could not prove
- * it — the backend does not validate the range or expose varnames; this is
- * convention only). Flip in this ONE place if it turns out reversed.
- */
-export const BILLING_CYCLE = {
-  monthly: 1,
-  yearly: 2,
-} as const;
-
-export type BillingCycleValue = (typeof BILLING_CYCLE)[keyof typeof BILLING_CYCLE];
-
-/** Reverse lookup: wire int -> stable key (for i18n / display). */
-export const BILLING_CYCLE_LABEL_KEY: Record<number, "monthly" | "yearly"> = {
-  [BILLING_CYCLE.monthly]: "monthly",
-  [BILLING_CYCLE.yearly]: "yearly",
-};
 
 /**
  * `status` on ProviderSubscription is a raw int enum (values [1, 2]).
@@ -75,10 +57,13 @@ export interface SubscriptionPlan {
   id: number;
   name: string;
   description: string | null;
-  /** TRUE decimal (99.50 preserved) — not int-bound. */
+  /** Before VAT. TRUE decimal (99.50 preserved) — not int-bound. */
   price: number;
-  /** Raw int enum [1, 2] — never a string. See {@link BILLING_CYCLE}. */
-  billingCycle: number;
+  /** VAT on `price`, and the amount the provider pays. */
+  taxAmount: number;
+  totalPrice: number;
+  /** Plan length. Replaced the old `billingCycle`; 0 on a leftover test row. */
+  durationInDays: number;
   isActive: boolean;
   /** ISO string, normalised to UTC by the api layer. */
   createdAt: string;
@@ -88,24 +73,24 @@ export interface SubscriptionPlan {
 
 /**
  * Create/Update payload for `POST /api/SubscriptionPlans` and
- * `PUT /api/SubscriptionPlans/{id}`. Send ONLY these — the backend silently
- * ignores extras.
+ * `PUT /api/SubscriptionPlans/{id}`. `durationInDays` is required (≥ 1): the
+ * older `billingCycle` body is refused with 400.
  */
 export interface SubscriptionPlanWritePayload {
   name: string;
   description?: string | null;
-  price?: number;
-  billingCycle: number;
+  price: number;
+  durationInDays: number;
 }
 
 // =============================================================================
-// ProviderSubscription — read-only
+// ProviderSubscription
 // =============================================================================
 
 /**
  * Exhaustive response DTO for `GET /api/ProviderSubscriptions[/{id}]`.
- * Real fields ONLY — there is no `providerType`, `price`, or `billingCycle`
- * on this DTO (those live on SubscriptionPlan and would need a join).
+ * Real fields ONLY — there is no `providerType` or `price` on
+ * this DTO (those live on SubscriptionPlan and would need a join).
  */
 export interface ProviderSubscription {
   id: number;
@@ -149,4 +134,24 @@ export interface ProviderPlanDetails {
   taxAmount: number | null;
   totalPrice: number | null;
   durationInDays: number | null;
+}
+
+// =============================================================================
+// Admin grant
+// =============================================================================
+
+/** Payload for `POST /api/ProviderSubscriptions` (admin only). Dates are UTC. */
+export interface GrantSubscriptionPayload {
+  userId: number;
+  subscriptionPlanId: number;
+  startDate: string;
+  endDate: string;
+}
+
+/** A workshop owner or salvage specialist the admin can grant a plan to. */
+export interface SubscriberOption {
+  id: number;
+  fullName: string | null;
+  phoneNumber: string | null;
+  roleId: number;
 }
