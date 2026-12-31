@@ -5,14 +5,13 @@
  * on the admin's page for that dealer; it stays until the rate is assigned
  * and the data is refetched.
  *
- * The dealer cannot open admin pages, so the action differs per audience:
- * the admin goes to the dealers list ("الموردين - التجار"), the dealer to
- * their profile, where the rate card shows the current state.
+ * The admin gets the full box with a link to the dealers list ("الموردين -
+ * التجار"); the dealer, who cannot act on it, gets a short notice.
  */
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@shared/lib/utils";
 import { useDealerCommercialRate } from "../hooks/useDealerCommercialRate";
@@ -20,15 +19,8 @@ import { useSuppliersSummaryQuery } from "../hooks/useSuppliersQueries";
 import { formatFinanceCount } from "../lib/financeFormat";
 import type { FinanceScope } from "../types";
 
-type CommissionSetupAudience = FinanceScope["kind"];
-
 /** Suppliers - Dealers, filtered to suppliers without an active rate. */
 const WITHOUT_RATE_LIST = "/admin/transactions?rate=notset";
-
-const ACTION_TARGET: Record<CommissionSetupAudience, string> = {
-  admin: WITHOUT_RATE_LIST,
-  dealer: "/provider/dealer/profile",
-};
 
 interface CommissionSetupAlertProps {
   scope: FinanceScope;
@@ -39,16 +31,45 @@ export function CommissionSetupAlert({ scope, className }: CommissionSetupAlertP
   const { t } = useTranslation();
   const { status } = useDealerCommercialRate(scope);
   if (status !== "missing") return null;
+  if (scope.kind === "dealer") return <DealerRateNotice className={className} />;
 
-  const keyBase = `dealerFinance.commissionSetup.${scope.kind}`;
   return (
     <CommissionAlertBox
-      message={t(`${keyBase}.message`)}
-      productsHidden={t(`${keyBase}.productsHidden`)}
-      actionLabel={t(`${keyBase}.action`)}
-      to={ACTION_TARGET[scope.kind]}
+      message={t("dealerFinance.commissionSetup.admin.message")}
+      productsHidden={t("dealerFinance.commissionSetup.admin.productsHidden")}
+      actionLabel={t("dealerFinance.commissionSetup.admin.action")}
+      to={WITHOUT_RATE_LIST}
       className={className}
     />
+  );
+}
+
+/** One short strip, no action: only Miqwad can set the rate. */
+function DealerRateNotice({ className }: { className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      className={cn(
+        "border-warning-500/30 bg-warning-50 flex items-center gap-3 rounded-[var(--radius-lg)] border px-4 py-3",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="bg-warning-500/15 text-warning-500 flex size-9 shrink-0 items-center justify-center rounded-full"
+      >
+        <Percent className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-[var(--color-ink-body)]">
+          {t("dealerFinance.commissionSetup.dealer.title")}
+        </p>
+        <p className="text-ink-700 text-xs leading-relaxed">
+          {t("dealerFinance.commissionSetup.dealer.message")}
+        </p>
+      </div>
+    </div>
   );
 }
 

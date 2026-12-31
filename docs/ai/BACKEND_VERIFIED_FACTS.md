@@ -360,16 +360,19 @@ Do not send partial fields casually without checking the endpoint’s replacemen
 
 ---
 
-### 4.3 Dealer Miqwad percentage on the profile (owner-provided, 2026-12-10 — NOT live-probed)
+### 4.3 A dealer's own Miqwad percentage (live GETs, dealer tokens, 2026-12-31)
 
-- Backend entity: `decimal? MiqwadPercentage` on the dealer. Expected on
-  `GET /api/profile` as `miqwadPercentage` for a Dealer token; `null` = not
-  assigned (products hidden from the storefront), `0` is a valid rate.
-- Local `swagger.json` (Sep 2026) `ProfileResponseDto` does not list it. The
-  adapter keeps `undefined` when the key is absent and the frontend then falls
-  back to `/financial-accounts/me/summary` → `currentCommercialRate`.
+| GET (dealer token)                                             | No rate set       | Rate set (9%)         |
+| -------------------------------------------------------------- | ----------------- | --------------------- |
+| `/api/CommercialRates/dealer/{own id}`                         | 200, `data: null` | record with `rate: 9` |
+| `/api/profile/dealer` → `miqwadPercentage`                     | `null`            | `9`                   |
+| `/api/financial-accounts/me/summary` → `currentCommercialRate` | `0`               | `9`                   |
+| `/api/profile`                                                 | field not sent    | field not sent        |
 
-**Re-verification trigger:** first live `GET /api/profile` with a dealer token.
+- The summary cannot tell "no rate" from a real 0%, so never use it for that.
+  `useDealerCommercialRate` reads the CommercialRates record for both audiences.
+- An explicit `0` is a valid rate (backend docs v2.0.2). An inactive rate hides
+  the dealer's products like no rate; `isActive: false` was not seen live.
 
 ---
 

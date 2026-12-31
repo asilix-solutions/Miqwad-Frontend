@@ -244,15 +244,12 @@ async function test(name, fn) {
     assert.equal(form.rateInputDefault(null), "");
   });
   await test("admin status: null record → missing; inactive record → still set", () => {
-    const read = (data) => ({
-      hasData: data !== undefined,
-      rate: data === undefined ? undefined : (data?.rate ?? null),
-      isError: false,
-    });
-    assert.equal(resolveCommercialRate(null, read(null)).status, "missing");
-    assert.equal(resolveCommercialRate(null, read({ ...record, isActive: false })).status, "set");
-    assert.equal(resolveCommercialRate(null, read({ ...record, rate: 0 })).status, "set");
-    assert.equal(resolveCommercialRate(null, read(undefined)).status, "loading");
+    const status = (value) =>
+      resolveCommercialRate({ record: value, isError: false }, "admin").status;
+    assert.equal(status(null), "missing");
+    assert.equal(status({ ...record, isActive: false }), "set");
+    assert.equal(status({ ...record, rate: 0 }), "set");
+    assert.equal(status(undefined), "loading");
   });
   await test("editor pre-fills the current isActive; card badges every state", () => {
     const dir = path.join(root, "src/modules/dealer-finance/components");

@@ -314,9 +314,8 @@ export const dealerFinanceAr = {
       count: "عدد الموردين بدون نسبة مقود: {{formatted}}",
     },
     dealer: {
-      message: "لضمان عمل حسابك بشكل صحيح، يجب على مدير النظام تحديد نسبة عمولة مقود لحسابك.",
-      productsHidden: "لن تظهر المنتجات التي تضيفها في المتجر حتى يتم تحديد نسبة العمولة.",
-      action: "عرض الملف الشخصي",
+      title: "نسبتك لدى مقود لم تُحدَّد بعد",
+      message: "ستظهر منتجاتك للعملاء بعد أن تحدّدها إدارة مقود.",
     },
   },
   commercialRate: {
@@ -842,11 +841,8 @@ export const dealerFinanceEn: typeof dealerFinanceAr = {
       count: "Suppliers without a Miqwad percentage: {{formatted}}",
     },
     dealer: {
-      message:
-        "To ensure your account operates correctly, the system administrator must assign a Miqwad commission percentage to your account.",
-      productsHidden:
-        "Products you add will not appear in the storefront until a commission percentage has been assigned.",
-      action: "View profile",
+      title: "Your Miqwad rate has not been set yet",
+      message: "Your products will be shown to customers once Miqwad sets it.",
     },
   },
   commercialRate: {
