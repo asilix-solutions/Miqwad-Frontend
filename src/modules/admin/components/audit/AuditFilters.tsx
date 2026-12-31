@@ -57,13 +57,10 @@ export function AuditFilters({
         <ProviderSelect
           dir={i18n.dir()}
           id={`${uid}-table`}
-          label={t("superAdmin.audit.columns.table")}
+          label={t("superAdmin.audit.columns.itemType")}
           value={filter?.by === "EntityName" ? filter.value : ALL}
           onValueChange={pick("EntityName")}
-          options={[
-            { value: ALL, label: t("superAdmin.audit.filters.allTables") },
-            ...tableOptions,
-          ]}
+          options={[{ value: ALL, label: t("superAdmin.audit.filters.allTypes") }, ...tableOptions]}
         />
         <ProviderSelect
           dir={i18n.dir()}

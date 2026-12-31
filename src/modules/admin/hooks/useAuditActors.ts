@@ -6,8 +6,9 @@ import type { AuditLogEntry } from "@modules/audit/types";
 const ACTOR_STALE_MS = 10 * 60 * 1000;
 
 export interface AuditActors {
-  /** Email of who made the change; without one, the name, then the user number. */
-  labelOf: (actorId: string | null) => string;
+  /** Name of who made the change, or the user number when the account can't be read. */
+  nameOf: (actorId: string | null) => string;
+  emailOf: (actorId: string | null) => string;
   isPending: (actorId: string | null) => boolean;
   isAnyPending: boolean;
 }
@@ -30,11 +31,9 @@ export function useAuditActors(entries: AuditLogEntry[]): AuditActors {
   const byId = new Map(ids.map((id, index) => [id, results[index]]));
 
   return {
-    labelOf: (actorId) => {
-      if (!actorId) return "—";
-      const user = byId.get(actorId)?.data;
-      return user?.email?.trim() || user?.fullName?.trim() || `#${actorId}`;
-    },
+    nameOf: (actorId) =>
+      actorId ? byId.get(actorId)?.data?.fullName?.trim() || `#${actorId}` : "—",
+    emailOf: (actorId) => (actorId && byId.get(actorId)?.data?.email?.trim()) || "—",
     isPending: (actorId) => Boolean(actorId && byId.get(actorId)?.isPending),
     isAnyPending: results.some((result) => result.isPending),
   };

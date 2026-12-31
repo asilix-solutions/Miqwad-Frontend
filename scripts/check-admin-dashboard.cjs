@@ -115,9 +115,7 @@ test("dashboard figures are live and coming-soon sections stay out of quick acce
     assert.ok(!open.includes(key), key);
 });
 
-const { auditEntityLabel, auditTableLabel, auditTableTechnicalName } = load(
-  "src/modules/admin/lib/auditEntityLabel.ts",
-);
+const { auditEntityLabel, auditTableLabel } = load("src/modules/admin/lib/auditEntityLabel.ts");
 const entities = {
   other: "Record",
   linkedData: "Linked data",
@@ -139,9 +137,6 @@ test("the log's plural table names find their singular labels", () => {
   assert.equal(auditEntityLabel("Categories", translate), "Category");
   assert.equal(auditEntityLabel("Addresses", translate), "Address");
   assert.equal(auditTableLabel("SomethingNew", translate), "SomethingNew");
-  assert.equal(auditTableTechnicalName("Categories", translate), "Categories");
-  assert.equal(auditTableTechnicalName("SomethingNew", translate), null);
-  assert.equal(auditTableTechnicalName("Dictionary`2", translate), null);
 });
 
 // Entities of the backend's data model, read from Swagger on 2026-12-31, plus the

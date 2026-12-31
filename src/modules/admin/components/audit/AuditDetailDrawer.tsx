@@ -16,13 +16,19 @@ const DATE_AND_TIME: Intl.DateTimeFormatOptions = {
 
 export interface AuditDetailDrawerProps {
   entry: AuditLogEntry | null;
-  /** Email of who made the change. */
-  actorLabel: string;
+  actorName: string;
+  actorEmail: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function AuditDetailDrawer({ entry, actorLabel, open, onOpenChange }: AuditDetailDrawerProps) {
+export function AuditDetailDrawer({
+  entry,
+  actorName,
+  actorEmail,
+  open,
+  onOpenChange,
+}: AuditDetailDrawerProps) {
   const { t, i18n } = useTranslation();
 
   return (
@@ -43,17 +49,25 @@ export function AuditDetailDrawer({ entry, actorLabel, open, onOpenChange }: Aud
 
             <div className="grid grid-cols-1 gap-3 py-4 text-start">
               <div>
-                <div className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.columns.actor")}</div>
+                <div className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.columns.actorName")}</div>
                 <div className="text-sm text-[var(--color-ink-body)]">
-                  <bdi>{actorLabel}</bdi>
+                  <bdi>{actorName}</bdi>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.columns.actorEmail")}</div>
+                <div className="text-sm text-[var(--color-ink-body)]">
+                  <bdi>{actorEmail}</bdi>
                 </div>
               </div>
 
               {(entry.entityType || entry.entityId) && (
                 <div>
-                  <div className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.columns.table")}</div>
+                  <div className="text-xs text-[var(--color-muted)]">{t("superAdmin.audit.columns.itemType")}</div>
                   <div className="text-sm text-[var(--color-ink-body)]">
-                    <bdi dir="ltr">
+                    {auditTableLabel(entry.entityType, t)}{" "}
+                    <bdi dir="ltr" className="text-xs text-[var(--color-muted)]">
                       {entry.entityType} {entry.entityId ? `#${entry.entityId}` : ""}
                     </bdi>
                   </div>

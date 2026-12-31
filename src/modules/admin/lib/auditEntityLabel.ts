@@ -37,15 +37,6 @@ export function auditTableLabel(entityName: string | undefined, t: TFunction): s
   return knownLabel(entityName, t) ?? entityName ?? t("superAdmin.audit.entities.other");
 }
 
-/** The server's own table name, or null when it only repeats the label or says nothing. */
-export function auditTableTechnicalName(
-  entityName: string | undefined,
-  t: TFunction,
-): string | null {
-  if (!entityName || JOIN_TABLE.test(entityName)) return null;
-  return auditTableLabel(entityName, t) === entityName ? null : entityName;
-}
-
 /** One line such as "Update Subscription plan #5". */
 export function auditSummary(
   entry: Pick<AuditLogEntry, "action" | "entityType" | "entityId">,
