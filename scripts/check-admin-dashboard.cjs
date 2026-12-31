@@ -144,4 +144,25 @@ test("the log's plural table names find their singular labels", () => {
   assert.equal(auditTableTechnicalName("Dictionary`2", translate), null);
 });
 
+// Entities of the backend's data model, read from Swagger on 2026-12-31, plus the
+// product link tables seen in the live log. Add new ones here and in i18n.ts.
+const BACKEND_TABLES =
+  "Addresses Advertisements Attachments BasketItems BlockedUsers Brands Categories Cities CommercialRates Conversations Coupons DealerPayoutAllocations DealerPayouts DeliveryCompanies DiscountItems Discounts Favorites IntercityTowTruckDetails InvoiceItems Invoices Messages Models Notifications OrderItems Orders PaymentAttempts Payments ProviderServiceBrands ProviderServiceModels ProviderServiceYears ProviderServices ProviderSubscriptions Ratings RequestQuotations Roads Roles Services SubscriptionPlans SystemSettings TowTruckTrips Transactions UserDevices Users Vehicles".split(
+    " ",
+  );
+
+test("every known backend table has an Arabic and an English name", () => {
+  const source = fs.readFileSync(path.join(root, "src/app/i18n.ts"), "utf8");
+  const blocks = [...source.matchAll(/^ {6}entities: \{\n {8}other:[\s\S]*?^ {6}\},/gm)];
+  assert.equal(blocks.length, 2);
+  for (const [block] of blocks) {
+    const labels = Object.fromEntries(
+      [...block.matchAll(/^ {8}(\w+): "(.+)",$/gm)].map((match) => [match[1], match[2]]),
+    );
+    const t = (key, options) => labels[key.split(".").pop()] ?? options?.defaultValue ?? key;
+    for (const table of BACKEND_TABLES)
+      assert.notEqual(auditTableLabel(table, t), table, `${table} has no name`);
+  }
+});
+
 console.log(`${passed} admin dashboard checks passed.`);
