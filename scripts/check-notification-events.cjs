@@ -4,7 +4,7 @@
  * event → dashboard decision (src/modules/notifications/lib/notificationEvents.ts),
  * text selection (lib/notificationText.ts), duplicate handling
  * (store/notificationsSlice.ts) and ar/en key parity (i18n.ts).
- * Contract: backend docs "Notifications reference" (docs site snapshot 2026-12-22).
+ * Contract: backend docs "Notifications reference" (docs site v2.0.2, 2026-12-31).
  * Real project TypeScript transpiled in-memory; no network.
  */
 const fs = require("node:fs");
@@ -49,7 +49,7 @@ function load(file) {
   return module.exports;
 }
 
-const { decideNotification, normalizeEventName } = load(
+const { HUB_EVENTS, decideNotification, normalizeEventName } = load(
   "src/modules/notifications/lib/notificationEvents.ts",
 );
 const { notificationText } = load("src/modules/notifications/lib/notificationText.ts");
@@ -332,6 +332,37 @@ const t = (key, params = {}) => {
   return node.replace(/\{\{(\w+)\}\}/g, (_, k) => params[k] ?? "");
 };
 
+check("ServiceUpdated (§2.17): every provider is told, linked to their own products", () => {
+  const rename = (oldValue, newValue) => ({
+    serviceId: 114,
+    serviceName: newValue,
+    title: "تم تحديث خدمة",
+    body: `تم تعديل الخدمة '${oldValue}' التي تقدمها:\nالاسم: من '${oldValue}' إلى '${newValue}'`,
+    changes: [{ field: "name", oldValue, newValue }],
+  });
+  for (const [audience, href] of [
+    ["dealer", "/provider/dealer/products"],
+    ["scrap", "/provider/scrap/parts"],
+    ["workshop", undefined],
+    ["admin", "/admin/names"],
+  ]) {
+    const d = decideNotification(audience, "ServiceUpdated", rename("أ", "ب"));
+    assert.equal(d.action, "notify", audience);
+    assert.equal(d.item.kind, "catalogNameUpdated");
+    assert.equal(d.item.href, href);
+    assert.equal(d.scope, "catalogName");
+    // All lines of the server body survive.
+    assert.equal(notificationText(d.item, t).body.split("\n").length, 2);
+  }
+  // The hub must subscribe to it, or nothing above ever runs.
+  assert.ok(HUB_EVENTS.includes("ServiceUpdated"));
+  const key = (from, to) =>
+    decideNotification("dealer", "ServiceUpdated", rename(from, to)).item.dedupeKey;
+  assert.equal(key("أ", "ب"), key("أ", "ب"));
+  assert.notEqual(key("أ", "ب"), key("ب", "أ"));
+  assert.equal(decideNotification("dealer", "ServiceUpdated", {}).action, "ignore");
+});
+
 check("text: server title/body win; local text otherwise, with/without number", () => {
   const base = { id: "x", sentAt: "", isRead: false, dedupeKey: "k", event: "OrderPaid" };
   const server = notificationText(
@@ -382,6 +413,7 @@ check("text: server title/body win; local text otherwise, with/without number", 
     "accountDeactivated",
     "passwordChanged",
     "phoneChanged",
+    "catalogNameUpdated",
     "test",
   ]) {
     notificationText(
@@ -396,6 +428,7 @@ check("text: server title/body win; local text otherwise, with/without number", 
         rating: 4,
         personName: "P",
         note: "N",
+        catalogName: "C",
       },
       t,
     );

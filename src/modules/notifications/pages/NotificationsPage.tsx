@@ -65,7 +65,9 @@ function NotificationRow({ item }: { item: NotificationItem }) {
             {formatRelativeTime(item.sentAt, i18n.language)}
           </span>
         </span>
-        <span className="mt-1 block text-sm text-[var(--color-muted)]">{body}</span>
+        <span className="mt-1 block text-sm break-words whitespace-pre-line text-[var(--color-muted)]">
+          {body}
+        </span>
       </span>
       {item.href && (
         <ChevronLeft

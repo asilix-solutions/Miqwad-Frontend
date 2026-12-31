@@ -13,6 +13,7 @@ import {
   PackagePlus,
   ShieldAlert,
   Star,
+  Tag,
   Trash2,
   Truck,
   TriangleAlert,
@@ -64,6 +65,7 @@ const KIND_ICON: Partial<Record<NotificationKind, LucideIcon>> = {
   accountDeactivated: UserX,
   passwordChanged: ShieldAlert,
   phoneChanged: ShieldAlert,
+  catalogNameUpdated: Tag,
 };
 
 interface NotificationIconProps {

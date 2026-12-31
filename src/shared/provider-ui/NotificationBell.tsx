@@ -77,7 +77,10 @@ function NotificationRow({ item }: { item: NotificationItem }) {
             />
           )}
         </span>
-        <span className="mt-0.5 line-clamp-2 text-xs text-[var(--color-muted)]">{body}</span>
+        {/* Some server bodies hold one line per change (ServiceUpdated). */}
+        <span className="mt-0.5 line-clamp-6 text-xs break-words whitespace-pre-line text-[var(--color-muted)]">
+          {body}
+        </span>
         <span className="mt-1 block text-[11px] text-[var(--color-muted)]">
           {formatRelativeTime(item.sentAt, i18n.language)}
         </span>

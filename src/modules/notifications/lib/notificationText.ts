@@ -120,6 +120,13 @@ export function notificationText(item: NotificationItem, t: TFunction): Notifica
           ? t(k(`${item.kind}Body`), { name: item.personName })
           : t(k(`${item.kind}BodyShort`)),
       };
+    case "catalogNameUpdated":
+      return {
+        title: t(k("catalogNameUpdatedTitle")),
+        body: item.catalogName
+          ? t(k("catalogNameUpdatedBody"), { name: item.catalogName })
+          : t(k("catalogNameUpdatedBodyShort")),
+      };
     case "accountDeactivated":
       return {
         title: t(k("accountDeactivatedTitle")),

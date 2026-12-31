@@ -107,7 +107,7 @@ export function NotificationToastHost({ viewAllHref }: NotificationToastHostProp
               <ToastPrimitive.Title className="truncate text-sm font-semibold text-[var(--color-ink-body)]">
                 {title}
               </ToastPrimitive.Title>
-              <ToastPrimitive.Description className="mt-0.5 line-clamp-2 text-xs text-[var(--color-muted)]">
+              <ToastPrimitive.Description className="mt-0.5 line-clamp-6 text-xs break-words whitespace-pre-line text-[var(--color-muted)]">
                 {body}
               </ToastPrimitive.Description>
             </button>
