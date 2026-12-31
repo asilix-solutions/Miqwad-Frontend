@@ -13,7 +13,6 @@ import { tryDiscoveryMock } from "./handlers/discovery.handlers";
 import { tryAdminMock } from "./handlers/admin.handlers";
 
 import { tryAdminNotificationsMock } from "./handlers/admin.notifications.handlers";
-import { tryAdminSettingsMock } from "./handlers/admin.settings.handlers";
 import { tryAdminComplaintsMock } from "./handlers/admin.complaints.handlers";
 import { tryDealerMock } from "./handlers/dealer.handlers";
 import { tryWorkshopMock } from "./handlers/workshop.handlers";
@@ -26,7 +25,6 @@ const catalogHandlers: Handler[] = [
   tryAdminMock,
   tryAdminComplaintsMock,
   tryAdminNotificationsMock,
-  tryAdminSettingsMock,
   tryProvidersMock,
   tryVehiclesMock,
   tryDealerMock,

@@ -10,7 +10,6 @@ import type { City } from "../types";
 import { useBrandsQuery, useModelsQuery, brandKeys } from "@modules/vehicles/hooks/useBrandsModels";
 import { brandsApi } from "@modules/vehicles/api/brandsApi";
 import type { NotificationTemplate, SentNotification } from "@modules/notifications/types";
-import type { SettingsSection } from "@modules/settings/types";
 import type { AuditLogQuery } from "@modules/audit/types";
 import type { ComplaintsQuery, ComplaintStatus } from "@modules/complaints/types";
 import { useToast } from "@shared/components/ui/toastContext";
@@ -35,7 +34,6 @@ export const adminKeys = {
   templates: (params?: { isActive?: boolean }) => [...adminKeys.all, "templates", params] as const,
   template: (id: string) => [...adminKeys.all, "template", id] as const,
   notifications: (params: { page: number; pageSize: number; status?: string }) => [...adminKeys.all, "notifications", params] as const,
-  settings: () => [...adminKeys.all, "settings"] as const,
   auditLogs: (params?: Partial<AuditLogQuery>) => [...adminKeys.all, "audit", params] as const,
   complaints: (params: ComplaintsQuery) => [...adminKeys.all, "complaints", params] as const,
 };
@@ -516,26 +514,6 @@ export function useSentNotificationsQuery(params: { page: number; pageSize: numb
     queryKey: adminKeys.notifications(params),
     queryFn: () => adminApi.getSentNotifications(params),
     placeholderData: keepPreviousData,
-  });
-}
-
-// ── System Settings ────────────────────────────────────────────────────────
-
-export function useSettingsQuery() {
-  return useQuery({
-    queryKey: adminKeys.settings(),
-    queryFn: () => adminApi.getSettings(),
-  });
-}
-
-export function useUpdateSettingsSectionMutation() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ section, payload }: { section: SettingsSection; payload: unknown }) =>
-      adminApi.updateSettingsSection(section, payload),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: adminKeys.settings() });
-    },
   });
 }
 

@@ -1580,3 +1580,14 @@ still absent.
   one for lists + quotations. An expired subscription keeps status Active —
   use `endDate`. Checkout needs company name + VAT that only dealers can set →
   400 for workshop/scrap until the backend fixes it.
+
+## 34. System settings (`/api/system-settings`) — 2026-12-31 (public GETs LIVE-PROBED; admin GET/PUT SWAGGER- and docs-checked)
+
+- Public GETs answer without a token: names, `brandImageUrl` (null today) and
+  `supportEmail`; `/privacy-policy`, `/terms`, `/website-conditions` return `contentAr`/`contentEn`.
+  Today only the privacy policy has text (HTML); the other two are null.
+- `GET /admin` (Admin) returns everything with raw placeholders; 401 without a token.
+- `PUT` (Admin, multipart) replaces every text; one left out is cleared. Without
+  `BrandImageFile` the logo stays; there is no way to remove a logo. An empty privacy
+  policy falls back to a built-in text. Names and email are required, max 150. The logo size limit is not documented.
+- No fields for support phone, social links, currency, language, timezone or feature flags.

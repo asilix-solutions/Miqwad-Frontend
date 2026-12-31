@@ -35,7 +35,7 @@ export const adminFeatureCapabilities = {
   ads: "LIVE",
   complaints: "MOCK_ONLY",
   audit: "LIVE",
-  settings: "MOCK_ONLY",
+  settings: "LIVE",
   profile: "LIVE",
 } as const satisfies Record<string, FeatureStatus>;
 
@@ -123,11 +123,7 @@ export const adminRoutes = {
     unavailableBehavior: "COMING_SOON",
   },
   audit: { feature: "audit", permission: "audit.view" },
-  settings: {
-    feature: "settings",
-    permission: "settings.view",
-    unavailableBehavior: "COMING_SOON",
-  },
+  settings: { feature: "settings", permission: "settings.view" },
   profile: { feature: "profile" },
   // Old path of the removed section; redirects to /admin/names.
   "dealer-products": { feature: "serviceNames", permission: "services.view" },

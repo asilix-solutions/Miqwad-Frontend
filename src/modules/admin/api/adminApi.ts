@@ -17,7 +17,6 @@ export type CreateCategoryPayload =
   Pick<ServiceCategory, "nameAr" | "nameEn" | "iconUrl" | "colorHint"> &
   Partial<Pick<ServiceCategory, "parentId" | "level" | "providerTypeScope" | "isActive" | "sortOrder">>;
 import type { NotificationTemplate, SentNotification } from "@modules/notifications/types";
-import type { SystemSettings, SettingsSection } from "@modules/settings/types";
 import type { AuditLogEntry, AuditLogQuery } from "@modules/audit/types";
 import type { Complaint, ComplaintStatus, ComplaintsQuery } from "@modules/complaints/types";
 import type { UserFormValues } from "../schemas/userSchema";
@@ -382,18 +381,6 @@ export const adminApi = {
 
   getSentNotifications: async (params: { page: number; pageSize: number; status?: string }): Promise<PaginatedResponse<SentNotification>> => {
     const { data } = await apiClient.get<PaginatedResponse<SentNotification>>("/admin/notifications", { params });
-    return data;
-  },
-
-  // ── System Settings ────────────────────────────────────────────────────────
-
-  getSettings: async (): Promise<SystemSettings> => {
-    const { data } = await apiClient.get<SystemSettings>("/admin/settings");
-    return data;
-  },
-
-  updateSettingsSection: async <T>(section: SettingsSection, payload: T): Promise<SystemSettings> => {
-    const { data } = await apiClient.put<SystemSettings>(`/admin/settings/${section}`, payload);
     return data;
   },
 
