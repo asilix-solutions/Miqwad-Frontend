@@ -60,14 +60,3 @@ export function buildSettingsForm(current: SettingsTexts, changes: SettingsChang
   if (changes.logo) form.append("BrandImageFile", changes.logo);
   return form;
 }
-
-/** Fills the documented placeholders the way public readers see them. */
-export function fillPlaceholders(
-  content: string,
-  values: { websiteName: string; supportEmail: string; lastUpdated: string },
-): string {
-  return content
-    .replaceAll("{{WebsiteName}}", values.websiteName)
-    .replaceAll("{{SupportEmail}}", values.supportEmail)
-    .replaceAll("{{LastUpdated}}", values.lastUpdated);
-}

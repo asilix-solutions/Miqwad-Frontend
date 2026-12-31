@@ -29,6 +29,7 @@ function load(file, mocks = {}) {
 }
 
 const lib = load("src/modules/settings/lib/systemSettings.ts");
+const legal = load("src/modules/settings/lib/legalHtml.ts");
 const types = load("src/shared/types/api.ts");
 const confirmed = load("src/shared/lib/confirmedMutation.ts", { "@shared/types/api": types });
 const { systemSettingsSchema } = load("src/modules/settings/schemas/systemSettings.schema.ts");
@@ -146,13 +147,38 @@ const checks = {
     ])
       assert.equal(systemSettingsSchema.safeParse({ ...texts, ...bad }).success, false);
   },
-  "placeholders are filled in the preview": () => {
-    const filled = lib.fillPlaceholders("{{WebsiteName}} {{SupportEmail}} {{LastUpdated}}", {
-      websiteName: "$& Miqwad",
-      supportEmail: "a@b.c",
-      lastUpdated: "May 2026",
-    });
-    assert.ok(filled.endsWith("a@b.c May 2026"));
+  "placeholders become chips in text, stay put in link addresses, and come back": () => {
+    const stored =
+      '<p>{{WebsiteName}} <a href="mailto:{{SupportEmail}}">{{SupportEmail}}</a> {{Other}}</p>';
+    const edited = legal.toEditorHtml(stored);
+    assert.match(edited, /<p><span data-variable="WebsiteName">/);
+    assert.match(edited, /href="mailto:\{\{SupportEmail\}\}"/);
+    assert.equal(legal.fromEditorHtml(edited), stored);
+  },
+  "list items keep their stored shape": () => {
+    assert.equal(
+      legal.fromEditorHtml("<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>"),
+      "<ul><li>a<ul><li>b</li></ul></li></ul>",
+    );
+    const two = "<ul><li><p>a</p><p>b</p></li></ul>";
+    assert.equal(legal.fromEditorHtml(two), two);
+  },
+  "a split section does not repeat its id and an empty page is empty": () => {
+    assert.equal(
+      legal.fromEditorHtml('<section id="x"><p>1</p></section><section id="x"><p>2</p></section>'),
+      '<section id="x"><p>1</p></section><section><p>2</p></section>',
+    );
+    assert.equal(legal.fromEditorHtml("<p></p>"), "");
+  },
+  "plain stored text becomes paragraphs": () => {
+    assert.equal(legal.toEditorHtml("a & b\n\nc < d"), "<p>a &amp; b</p><p>c &lt; d</p>");
+  },
+  "link addresses are completed, and unsafe ones refused": () => {
+    assert.equal(legal.toLinkAddress("help@miqwad.com"), "mailto:help@miqwad.com");
+    assert.equal(legal.toLinkAddress("miqwad.com/a"), "https://miqwad.com/a");
+    assert.equal(legal.toLinkAddress("https://miqwad.com"), "https://miqwad.com");
+    for (const bad of ["", "hello", "a b.com", "javascript:alert(1)//a.b"])
+      assert.equal(legal.toLinkAddress(bad), null);
   },
 };
 
