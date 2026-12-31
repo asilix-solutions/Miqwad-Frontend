@@ -1,9 +1,11 @@
 /**
  * @file Admin «الإعدادات»: platform identity and legal documents on
- * `/api/system-settings`. One form across the tabs, because the server
- * replaces every text in a single update.
+ * `/api/system-settings`, and the tow cancellation fee rates. The settings share
+ * one form across their tabs, because the server replaces every text in a single
+ * update. The rates have their own endpoint, so their tab sits outside that form
+ * and works even when the settings cannot be read.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -28,6 +30,9 @@ import {
 import { changedTexts } from "@modules/settings/lib/systemSettings";
 import { systemSettingsSchema } from "@modules/settings/schemas/systemSettings.schema";
 import type { SettingsTexts, SystemSettings } from "@modules/settings/types";
+import { TowTruckFeeRulesEditor } from "@modules/tow-truck/components/TowTruckFeeRulesEditor";
+import { TowTruckFeeRulesList } from "@modules/tow-truck/components/TowTruckFeeRulesList";
+import { useCanManageFeeRules } from "@modules/tow-truck/hooks/useCancellationFeeRules";
 import { usePermissions } from "@shared/auth/usePermissions";
 import { ErrorState } from "@shared/components/feedback/ErrorState";
 import { PageLoader } from "@shared/components/feedback/PageLoader";
@@ -37,7 +42,8 @@ import { GeneralSettingsPanel } from "../components/settings/GeneralSettingsPane
 import { LegalDocumentPanel } from "../components/settings/LegalDocumentPanel";
 
 const DOCUMENTS = ["privacyPolicy", "termsAndConditions", "websiteConditions"] as const;
-const TABS = ["general", ...DOCUMENTS] as const;
+const FEES_TAB = "cancellationFees";
+const TABS = ["general", ...DOCUMENTS, FEES_TAB] as const;
 type SettingsTab = (typeof TABS)[number];
 
 /** `resetOptions` below also applies to manual resets unless overridden. */
@@ -52,17 +58,20 @@ function refusalReason(error: unknown): string | null {
   return error.message.startsWith("Request failed") ? null : error.message;
 }
 
-function SettingsForm({ settings }: { settings: SystemSettings }) {
-  const { t, i18n } = useTranslation();
+interface SettingsFormProps {
+  settings: SystemSettings;
+  tab: SettingsTab;
+  onOpenTab: (tab: SettingsTab) => void;
+  onUnsavedChange: (key: string, unsaved: boolean) => void;
+}
+
+function SettingsForm({ settings, tab, onOpenTab, onUnsavedChange }: SettingsFormProps) {
+  const { t } = useTranslation();
   const toast = useToast();
   const canEdit = usePermissions().can("settings.edit");
   const { mutateAsync, isPending } = useUpdateSystemSettingsMutation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [logo, setLogo] = useState<File | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  const tab: SettingsTab = TABS.find((value) => value === searchParams.get("tab")) ?? "general";
-  const openTab = (value: string) => setSearchParams({ tab: value }, { replace: true });
 
   const form = useForm<SettingsTexts>({
     resolver: zodResolver(systemSettingsSchema),
@@ -75,18 +84,11 @@ function SettingsForm({ settings }: { settings: SystemSettings }) {
   const hasChanges = isDirty || logo !== null;
   const locked = isPending || !canEdit;
 
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      (hasChanges || isPending) && currentLocation.pathname !== nextLocation.pathname,
-  );
-  useBeforeUnload(
-    useCallback(
-      (event) => {
-        if (hasChanges || isPending) event.preventDefault();
-      },
-      [hasChanges, isPending],
-    ),
-  );
+  const leaveWarning = hasChanges || isPending;
+  useEffect(() => {
+    onUnsavedChange("settings", leaveWarning);
+    return () => onUnsavedChange("settings", false);
+  }, [leaveWarning, onUnsavedChange]);
 
   const discard = () => {
     // No values: back to the last saved texts, even if the refresh after a save failed.
@@ -104,78 +106,154 @@ function SettingsForm({ settings }: { settings: SystemSettings }) {
         setLogo(null);
         toast.success(t("superAdmin.settings.saved"));
       } catch (error) {
-        setSaveError(refusalReason(error) ?? t("superAdmin.settings.saveUnconfirmed"));
+        const reason = refusalReason(error) ?? t("superAdmin.settings.saveUnconfirmed");
+        setSaveError(reason);
+        // The message in the form is hidden if the admin moved to the fees tab.
+        toast.error(reason);
       }
     },
     // Only the general fields have rules; show them if they are on a hidden tab.
-    () => openTab("general"),
+    () => onOpenTab("general"),
   );
 
   return (
-    <>
-      <Form {...form}>
-        <form onSubmit={save} noValidate>
-          <Tabs dir={i18n.dir()} value={tab} onValueChange={openTab} className="gap-5">
-            <div className="overflow-x-auto pb-1">
-              <TabsList className="bg-[var(--color-divider)]">
-                {TABS.map((value) => (
-                  <TabsTrigger key={value} value={value} className="px-4">
-                    {t(`superAdmin.settings.tabs.${value}`)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-            <Card className="p-4 sm:p-6">
-              <TabsContent value="general">
-                <GeneralSettingsPanel
-                  control={form.control}
-                  logoUrl={settings.logoUrl}
-                  logo={logo}
-                  onLogoChange={setLogo}
-                  disabled={locked}
-                />
-              </TabsContent>
-              {DOCUMENTS.map((document) => (
-                <TabsContent key={document} value={document}>
-                  <LegalDocumentPanel
-                    control={form.control}
-                    document={document}
-                    disabled={locked}
-                  />
-                </TabsContent>
-              ))}
-              {saveError && (
-                <p role="alert" className="text-sm text-[var(--color-danger-500)]">
-                  {saveError}
-                </p>
-              )}
-              {canEdit && (
-                <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-divider)] pt-4">
-                  {hasChanges && (
-                    <>
-                      <p className="me-auto text-sm text-[var(--color-muted)]">
-                        {t("superAdmin.settings.unsaved")}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={discard}
-                        disabled={isPending}
-                      >
-                        {t("superAdmin.settings.discard")}
-                      </Button>
-                    </>
-                  )}
-                  <Button type="submit" disabled={!hasChanges || isPending}>
-                    {isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
-                    {t("common.save")}
+    <Form {...form}>
+      {/* Hidden, not removed, on the fees tab: unsaved edits must survive. */}
+      <form onSubmit={save} noValidate hidden={tab === FEES_TAB}>
+        <Card className="p-4 sm:p-6">
+          <TabsContent value="general">
+            <GeneralSettingsPanel
+              control={form.control}
+              logoUrl={settings.logoUrl}
+              logo={logo}
+              onLogoChange={setLogo}
+              disabled={locked}
+            />
+          </TabsContent>
+          {DOCUMENTS.map((document) => (
+            <TabsContent key={document} value={document}>
+              <LegalDocumentPanel control={form.control} document={document} disabled={locked} />
+            </TabsContent>
+          ))}
+          {saveError && (
+            <p role="alert" className="text-sm text-[var(--color-danger-500)]">
+              {saveError}
+            </p>
+          )}
+          {canEdit && (
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--color-divider)] pt-4">
+              {hasChanges && (
+                <>
+                  <p className="me-auto text-sm text-[var(--color-muted)]">
+                    {t("superAdmin.settings.unsaved")}
+                  </p>
+                  <Button type="button" variant="outline" onClick={discard} disabled={isPending}>
+                    {t("superAdmin.settings.discard")}
                   </Button>
-                </div>
+                </>
               )}
+              <Button type="submit" disabled={!hasChanges || isPending}>
+                {isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                {t("common.save")}
+              </Button>
+            </div>
+          )}
+        </Card>
+      </form>
+    </Form>
+  );
+}
+
+export function AdminSettingsHubPage() {
+  const { t, i18n } = useTranslation();
+  const { data, isPending, refetch } = useSystemSettingsQuery();
+  const canEdit = usePermissions().can("settings.edit");
+  const canManageFees = useCanManageFeeRules();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [unsaved, setUnsaved] = useState<Record<string, boolean>>({});
+
+  const tabs = TABS.filter((value) => value !== FEES_TAB || canManageFees);
+  const tab: SettingsTab = tabs.find((value) => value === searchParams.get("tab")) ?? "general";
+  const openTab = (value: string) => setSearchParams({ tab: value }, { replace: true });
+
+  // On a phone the strip scrolls, and a direct link may open a tab that is out of view.
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabStrip.current
+      ?.querySelector('[role="tab"][data-state="active"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab]);
+
+  const reportUnsaved = useCallback(
+    (key: string, value: boolean) =>
+      setUnsaved((current) =>
+        (current[key] ?? false) === value ? current : { ...current, [key]: value },
+      ),
+    [],
+  );
+  const hasUnsaved = Object.values(unsaved).some(Boolean);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      hasUnsaved && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload(
+    useCallback(
+      (event) => {
+        if (hasUnsaved) event.preventDefault();
+      },
+      [hasUnsaved],
+    ),
+  );
+
+  return (
+    <div className="min-w-0 space-y-5">
+      <header>
+        <h1 className="text-xl font-bold">{t("superAdmin.settings.title")}</h1>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          {t("superAdmin.settings.subtitle")}
+        </p>
+      </header>
+      <Tabs dir={i18n.dir()} value={tab} onValueChange={openTab} className="gap-5">
+        <div ref={tabStrip} className="overflow-x-auto pb-1">
+          <TabsList className="bg-[var(--color-divider)]">
+            {tabs.map((value) => (
+              <TabsTrigger key={value} value={value} className="px-4">
+                {t(`superAdmin.settings.tabs.${value}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {data ? (
+          <SettingsForm
+            settings={data}
+            tab={tab}
+            onOpenTab={openTab}
+            onUnsavedChange={reportUnsaved}
+          />
+        ) : tab === FEES_TAB ? null : isPending ? (
+          <PageLoader />
+        ) : (
+          <ErrorState onRetry={() => void refetch()} />
+        )}
+        {canManageFees && (
+          // Kept mounted so typed rates survive a look at another tab.
+          <TabsContent value={FEES_TAB} forceMount className="data-[state=inactive]:hidden">
+            <Card className="gap-2 p-4 sm:p-6">
+              <h2 className="font-bold">{t("towTruck.feeRulesTitle")}</h2>
+              <p className="text-sm text-[var(--color-muted)]">
+                {t("towTruck.feeRulesDescription")}
+              </p>
+              <div className="max-w-3xl">
+                {canEdit ? (
+                  <TowTruckFeeRulesEditor onUnsavedChange={reportUnsaved} />
+                ) : (
+                  <TowTruckFeeRulesList />
+                )}
+              </div>
             </Card>
-          </Tabs>
-        </form>
-      </Form>
+          </TabsContent>
+        )}
+      </Tabs>
 
       <Dialog
         open={blocker.state === "blocked"}
@@ -194,29 +272,6 @@ function SettingsForm({ settings }: { settings: SystemSettings }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
-  );
-}
-
-export function AdminSettingsHubPage() {
-  const { t } = useTranslation();
-  const { data, isPending, refetch } = useSystemSettingsQuery();
-
-  return (
-    <div className="min-w-0 space-y-5">
-      <header>
-        <h1 className="text-xl font-bold">{t("superAdmin.settings.title")}</h1>
-        <p className="mt-1 text-sm text-[var(--color-muted)]">
-          {t("superAdmin.settings.subtitle")}
-        </p>
-      </header>
-      {data ? (
-        <SettingsForm settings={data} />
-      ) : isPending ? (
-        <PageLoader />
-      ) : (
-        <ErrorState onRetry={() => void refetch()} />
-      )}
     </div>
   );
 }

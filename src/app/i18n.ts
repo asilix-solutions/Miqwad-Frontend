@@ -2723,12 +2723,13 @@ const ar = {
 
     settings: {
       title: "الإعدادات",
-      subtitle: "اسم المنصّة وشعارها وبريد الدعم، ونصوص الخصوصية والشروط",
+      subtitle: "اسم المنصّة وشعارها وبريد الدعم، ونصوص الخصوصية والشروط، ورسوم الإلغاء",
       tabs: {
         general: "عام",
         privacyPolicy: "سياسة الخصوصية",
         termsAndConditions: "الشروط والأحكام",
         websiteConditions: "شروط الموقع",
+        cancellationFees: "رسوم الإلغاء",
       },
       fields: {
         websiteNameAr: "اسم المنصّة (عربي)",
@@ -6550,12 +6551,14 @@ const en: typeof ar = {
 
     settings: {
       title: "Settings",
-      subtitle: "Platform name, logo and support email, and the privacy and terms texts",
+      subtitle:
+        "Platform name, logo and support email, the privacy and terms texts, and cancellation fees",
       tabs: {
         general: "General",
         privacyPolicy: "Privacy policy",
         termsAndConditions: "Terms and conditions",
         websiteConditions: "Website conditions",
+        cancellationFees: "Cancellation fees",
       },
       fields: {
         websiteNameAr: "Platform name (Arabic)",
