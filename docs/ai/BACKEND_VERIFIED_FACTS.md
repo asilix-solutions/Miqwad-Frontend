@@ -1013,6 +1013,14 @@ still says backend `a3eb13d`, so whether all of it is deployed on the test
 server is unconfirmed. Still one hub only (`/hubs/notifications`; `chat` and
 `tracking` are separate hubs, probed 2026-12-21) and no notification history.
 
+**Update 2026-12-31 (docs v2.0.2 §2.17, not live-verified):** `ServiceUpdated` is sent when an
+admin changes a catalogue name, its parent or its categories (also from `POST /api/sync/service`
+and the category link endpoints). Recipients: every active user with an offering for that service,
+even an inactive offering; nobody else. Payload `serviceId, serviceName, changes[]` plus localised
+`title`/`body`; `body` has one line per change (`\n`). Saving without a real change sends nothing.
+**There is no event for adding a name** (`POST /api/Services`), so providers are not told about new
+names. Requested from the backend team.
+
 A production notification implementation requires re-verification of:
 
 - authenticated hub connection,

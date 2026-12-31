@@ -6,8 +6,8 @@
  * and checked offline by scripts/check-notification-events.cjs.
  *
  * Contract: backend docs "Notifications" + "Frontend: Notifications
- * reference" (docs site /en/v1/notifications, snapshot 2026-12-22, which the
- * owner made the reference for every backend change). Web recipients:
+ * reference" (docs site, v2.0.2 read 2026-12-31, which the owner made the
+ * reference for every backend change). Web recipients:
  *  - Admins: tow-truck lifecycle (§2.1–2.6), spare-parts NewOrder (§2.9),
  *    RefundFailed (§2.11), OrderWaitingForDriver (§2.12), AccountRegistered (§2.13).
  *  - Dealers: spare-parts NewOrder / OrderCancelled (§2.9), DealerInvoiceIssued
@@ -15,6 +15,8 @@
  *  - Salvage specialists (scrap): salvage NewOrder (§2.1), subscriptions.
  *  - Workshops: subscriptions (§2.12, §2.15), RatingReceived (§2.15).
  *  - Everyone: NewChatMessage (§2.10), own-account events (§2.13), TestNotification.
+ *  - Whoever offers a catalogue name (mostly dealers and scrap): ServiceUpdated
+ *    (§2.17). Editing only: the backend sends nothing when a name is added.
  * Rules applied here (reference §1.3, §1.4, §3):
  *  1. The quote event has two names: SignalR "OrderWaiting", push
  *     data.event "OrderQuoteReady" → normalised to one name. Customer-only.
@@ -73,6 +75,7 @@ export const HUB_EVENTS = [
   "AccountDeactivated",
   "PasswordChanged",
   "PhoneNumberChanged",
+  "ServiceUpdated",
 ] as const;
 
 export type HubEventName = (typeof HUB_EVENTS)[number];
@@ -94,6 +97,7 @@ export type RefreshScope =
   | "subscription"
   | "rating"
   | "registration"
+  | "catalogName"
   | "none";
 
 type NotifyItem = Omit<NotificationItem, "id" | "isRead" | "sentAt">;
@@ -500,7 +504,14 @@ const CHAT_PAGES: Partial<Record<LiveNotificationAudience, string>> = {
   scrap: "/provider/scrap/conversations",
 };
 
-/** Events every signed-in user can receive (§2.10, §2.13). */
+/** Where each dashboard shows the items that carry a catalogue name. */
+const CATALOG_NAME_PAGES: Partial<Record<LiveNotificationAudience, string>> = {
+  dealer: "/provider/dealer/products",
+  scrap: "/provider/scrap/parts",
+  admin: "/admin/names",
+};
+
+/** Events every signed-in user can receive (§2.10, §2.13, §2.17). */
 function decideForAnyone(
   audience: LiveNotificationAudience,
   event: string,
@@ -541,6 +552,23 @@ function decideForAnyone(
           dedupeKey: [event, text(p.changedAt) ?? ""].join(":"),
         },
         "none",
+      );
+    }
+    case "ServiceUpdated": {
+      // The body already lists every change, one per line. `changes` is part of
+      // the key so two different edits of one name are both shown.
+      const serviceId = idText(p.serviceId);
+      if (!serviceId) return IGNORE;
+      return notify(
+        {
+          ...common(event, p),
+          kind: "catalogNameUpdated",
+          tone: "info",
+          catalogName: text(p.serviceName),
+          href: CATALOG_NAME_PAGES[audience],
+          dedupeKey: [event, serviceId, JSON.stringify(p.changes ?? "")].join(":"),
+        },
+        "catalogName",
       );
     }
     case "AccountDeactivated":

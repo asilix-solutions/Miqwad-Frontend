@@ -95,6 +95,7 @@ export type NotificationKind =
   | "accountDeactivated"
   | "passwordChanged"
   | "phoneChanged"
+  | "catalogNameUpdated"
   | "test";
 
 /** Visual tone of a notification (icon colour in toast / bell / page). */
@@ -118,6 +119,8 @@ export interface NotificationItem {
   rating?: number;
   /** Chat sender or newly registered user's name. */
   personName?: string;
+  /** Current catalogue name after an admin edit (ServiceUpdated). */
+  catalogName?: string;
   /** Admin's text shown word for word: deactivation note, payout void reason. */
   note?: string;
   /** NewChatMessage conversation id (the message text is never sent). */

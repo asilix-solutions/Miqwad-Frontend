@@ -15,7 +15,9 @@ import { dealerInvoiceKeys } from "@modules/invoices/hooks/useDealerInvoicesQuer
 import { orderKeys } from "@modules/orders/hooks/useOrdersQueries";
 import { profileKeys } from "@modules/profile/hooks/useProfileQueries";
 import { salvageOrderKeys } from "@modules/scrap/hooks/useSalvageOrders";
+import { scrapPartsKeys } from "@modules/scrap/hooks/useScrapPartsQueries";
 import { scrapKeys } from "@modules/scrap/hooks/useScrapQueries";
+import { serviceEntityKeys } from "@modules/services/hooks/useServicesAdminQueries";
 import { myProviderSubscriptionKeys } from "@modules/subscriptions/hooks/useSubscriptionQueries";
 import type { LiveNotificationAudience, NotificationKind } from "../types";
 import { DRIVER_CHANGING_KINDS, type RefreshScope } from "./notificationEvents";
@@ -26,6 +28,13 @@ const PROVIDER_LISTS: QueryKey = [...adminKeys.all, "providers"];
 /** useDealerDashboardQuery keys: ["dealer", "dashboard", …]. */
 const DEALER_DASHBOARD: QueryKey = [...dealerKeys.all, "dashboard"];
 const DEALER_ORDER_LISTS: QueryKey = [...dealerKeys.orders.all(), "list"];
+
+/** Screens that show a catalogue name: own products, discounts and the name picker. */
+const DEALER_NAMES: QueryKey[] = [
+  dealerKeys.products.all(),
+  dealerKeys.offers.all(),
+  dealerKeys.serviceCatalog(),
+];
 
 /** Keys to refresh after one event of `scope`. */
 export function keysForEvent(
@@ -62,6 +71,8 @@ export function keysForEvent(
       return [profileKeys.all];
     case "registration":
       return [DRIVER_LISTS, PROVIDER_LISTS, adminKeys.dashboardStats()];
+    case "catalogName":
+      return [...DEALER_NAMES, scrapPartsKeys.all, serviceEntityKeys.all];
     case "none":
       return [];
   }
@@ -78,9 +89,15 @@ export function keysAfterReconnect(audience: LiveNotificationAudience): QueryKey
         DEALER_DASHBOARD,
         dealerInvoiceKeys.all,
         dealerFinanceKeys.all,
+        ...DEALER_NAMES,
       ];
     case "scrap":
-      return [salvageOrderKeys.all, scrapKeys.stats(), myProviderSubscriptionKeys.all];
+      return [
+        salvageOrderKeys.all,
+        scrapKeys.stats(),
+        scrapPartsKeys.all,
+        myProviderSubscriptionKeys.all,
+      ];
     case "workshop":
       return [myProviderSubscriptionKeys.all];
   }
