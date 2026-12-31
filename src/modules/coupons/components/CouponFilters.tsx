@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { defaultCouponFilters, type CouponFiltersValue } from "../lib/couponFilters";
 
 const selectClass =
-  "h-10 w-full min-w-0 rounded-md border border-[var(--color-divider)] bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)]";
+  "h-[var(--size-input-h)] w-full min-w-0 rounded-[var(--radius-md)] border border-input bg-[var(--color-surface)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--color-brand-blue)]";
 export function CouponFilters({
   value,
   onApply,

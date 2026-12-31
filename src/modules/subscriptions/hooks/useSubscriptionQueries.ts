@@ -5,8 +5,8 @@
  * no Redux slice. Hooks are silent (no toasts; UI shows feedback).
  *
  * Plans: read + create + update + activate/deactivate. There is NO delete
- * (no backend endpoint). Provider subscriptions: READ ONLY (no cancel/update
- * endpoint exists on the backend).
+ * (no backend endpoint). Provider subscriptions: read + admin grant (no
+ * cancel/update endpoint exists on the backend).
  */
 import {
   useMutation,
@@ -17,7 +17,11 @@ import {
 } from "@tanstack/react-query";
 import type { PaginatedResponse } from "@shared/types/api";
 import { subscriptionsApi, type SubscriptionListParams } from "../api/subscriptionsApi";
-import type { SubscriptionPlan, SubscriptionPlanWritePayload } from "../types";
+import type {
+  GrantSubscriptionPayload,
+  SubscriptionPlan,
+  SubscriptionPlanWritePayload,
+} from "../types";
 
 export const subscriptionKeys = {
   all: ["subscriptions"] as const,
@@ -33,6 +37,9 @@ export const subscriptionKeys = {
     [...subscriptionKeys.providerSubscriptions(), "list", params] as const,
   providerSubscription: (id: number) =>
     [...subscriptionKeys.providerSubscriptions(), "detail", id] as const,
+  userActive: (userId: number) =>
+    [...subscriptionKeys.providerSubscriptions(), "active", userId] as const,
+  subscribers: () => [...subscriptionKeys.all, "subscribers"] as const,
 };
 
 // ── Subscription Plans ──────────────────────────────────────────────────────
@@ -144,7 +151,7 @@ export function useTogglePlanActive() {
   });
 }
 
-// ── Provider Subscriptions (READ ONLY) ──────────────────────────────────────
+// ── Provider Subscriptions (admin) ──────────────────────────────────────
 
 export function useProviderSubscriptions(params: SubscriptionListParams = {}) {
   return useQuery({
@@ -159,6 +166,34 @@ export function useProviderSubscription(id: number) {
     queryKey: subscriptionKeys.providerSubscription(id),
     queryFn: () => subscriptionsApi.getProviderSubscription(id),
     enabled: Number.isFinite(id) && id > 0,
+  });
+}
+
+/** Workshops and salvage specialists for the grant dialog. */
+export function useSubscribers() {
+  return useQuery({
+    queryKey: subscriptionKeys.subscribers(),
+    queryFn: subscriptionsApi.listSubscribers,
+  });
+}
+
+/** Active subscription of the picked provider; `null` = none. */
+export function useUserActiveSubscription(userId: number | null) {
+  return useQuery({
+    queryKey: subscriptionKeys.userActive(userId ?? 0),
+    queryFn: () => subscriptionsApi.getUserActiveSubscription(userId ?? 0),
+    enabled: userId !== null,
+    retry: false,
+  });
+}
+
+export function useGrantSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: GrantSubscriptionPayload) => subscriptionsApi.grantSubscription(payload),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: subscriptionKeys.providerSubscriptions() });
+    },
   });
 }
 

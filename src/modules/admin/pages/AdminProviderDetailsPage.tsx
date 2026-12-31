@@ -594,9 +594,7 @@ function SubscriptionCard({ subscription }: { subscription?: ProviderSubscriptio
               <dd className="text-sm font-medium">{subscription.subscriptionPlanName ?? t("common.none")}</dd>
             </div>
             {/*
-              Stage-1 note: the live ProviderSubscription DTO has no billingCycle
-              field (it lives on SubscriptionPlan) — the cycle row is dropped
-              until Stage 2 decides whether to join. `status` is now a numeric
+              `status` is a numeric
               enum, mapped via the isolated SUBSCRIPTION_STATUS_LABEL_KEY map.
             */}
             <div className="flex items-center justify-between">

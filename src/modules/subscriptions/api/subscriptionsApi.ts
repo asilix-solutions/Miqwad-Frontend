@@ -11,7 +11,7 @@
  * it leaves the api layer (isolated in `asUtcTimestamp`).
  *
  * Plans: full CRUD except DELETE (no such endpoint). Activate/deactivate are
- * dedicated PATCH routes. Provider subscriptions: READ ONLY.
+ * dedicated PATCH routes. Provider subscriptions: read + admin grant.
  */
 import { apiClient } from "@shared/lib/axios";
 import { asUtcTimestamp } from "@shared/lib/utcTimestamp";
@@ -22,6 +22,8 @@ import type {
   SubscriptionPlanWritePayload,
   ProviderSubscription,
   ProviderPlanDetails,
+  GrantSubscriptionPayload,
+  SubscriberOption,
 } from "../types";
 
 interface RawPage<T> {
@@ -38,6 +40,9 @@ export interface SubscriptionListParams {
 }
 
 const DEFAULT_PAGE_SIZE = 100;
+
+export const WORKSHOP_ROLE_ID = 3;
+export const SALVAGE_ROLE_ID = 4;
 
 function unwrap<T>(envelope: ApiEnvelope<T>): T {
   if (!envelope.success) throw new Error(envelope.message || "Request failed");
@@ -151,7 +156,7 @@ export const subscriptionsApi = {
     await apiClient.patch(`/SubscriptionPlans/${id}/deactivate`);
   },
 
-  // ── Provider Subscriptions (READ ONLY) ────────────────────────────────────
+  // ── Provider Subscriptions (admin) ────────────────────────────────────────
 
   listProviderSubscriptions: async (
     params: SubscriptionListParams = {},
@@ -173,6 +178,47 @@ export const subscriptionsApi = {
       `/ProviderSubscriptions/${id}`,
     );
     return adaptProviderSubscription(unwrap(data));
+  },
+
+  /** `POST /api/ProviderSubscriptions` — active, but not paid (no invoice). */
+  grantSubscription: async (payload: GrantSubscriptionPayload): Promise<void> => {
+    const { data } = await apiClient.post<ApiEnvelope<unknown>>("/ProviderSubscriptions", payload);
+    unwrap(data);
+  },
+
+  /** One user's active subscription for the admin; 404 = none. */
+  getUserActiveSubscription: async (userId: number): Promise<ProviderSubscription | null> => {
+    try {
+      const { data } = await apiClient.get<ApiEnvelope<ProviderSubscription | null>>(
+        `/ProviderSubscriptions/active/${userId}`,
+      );
+      const sub = unwrap(data);
+      return sub ? adaptProviderSubscription(sub) : null;
+    } catch (err) {
+      if (err instanceof AppError && err.status === 404) return null;
+      throw err;
+    }
+  },
+
+  /**
+   * Every workshop owner and salvage specialist, for the grant dialog's picker.
+   * `FilterValue` takes several values for non-text fields (docs, pagination §3).
+   */
+  listSubscribers: async (): Promise<SubscriberOption[]> => {
+    const subscribers: SubscriberOption[] = [];
+    for (let pageNumber = 1; ; pageNumber += 1) {
+      const { data } = await apiClient.get<ApiEnvelope<RawPage<SubscriberOption> | null>>("/Users", {
+        params: {
+          PageNumber: pageNumber,
+          PageSize: DEFAULT_PAGE_SIZE,
+          FilterBy: "roleId",
+          FilterValue: `${WORKSHOP_ROLE_ID},${SALVAGE_ROLE_ID}`,
+        },
+      });
+      const page = fromRawPage(unwrap(data));
+      subscribers.push(...page.items);
+      if (pageNumber >= page.totalPages) return subscribers;
+    }
   },
 
   // ── Provider self-service (current user's own subscription) ───────────────

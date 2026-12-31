@@ -1416,6 +1416,14 @@ record, then (with owner approval, test dealer only) one PUT.
   taxRate, taxAmount, totalPrice, durationInDays, isActive (no `billingCycle`).
 - Provider buy/renew = `POST /api/ProviderSubscriptions/checkout`
   {subscriptionPlanId, chargeId, paymentMethod} — needs a gateway charge.
+- LIVE-PROBED 2026-12-31 with a scrap token: checkout → 400 "Provider profile is incomplete.
+  Company name, VAT registration number, and address are required…", answered before the
+  payment is checked (the charge was unpaid). `/profile/dealer` → 403 for scrap. No documented
+  write lets workshops or scrap accounts set those fields.
+- `POST /Payments/create` works for a scrap token (sandbox `chargeId` + `checkoutUrl`);
+  `GET /Payments/verify?tap_id=` then returns `paid`.
+- Plan create/update body: `name`, `description?`, `price` (before VAT), `durationInDays` ≥ 1
+  (required). `billingCycle` is gone (Swagger 2026-12-31).
 - `/workshop/subscription` and `/scrap/subscription` do NOT exist (mock-only).
 
 ## 27. Provider-service vehicle fitment — 2026-12-21 (SWAGGER-CHECKED; catalog GET live-probed)
