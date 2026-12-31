@@ -173,7 +173,11 @@ async function test(name, fn) {
       "feeRulesOpen",
       "feeRulesTitle",
       "feeRulesDescription",
+      "feeRulesEdit",
       "feeRulesLoadFailed",
+      "feeRulePaused",
+      "feeRuleUnset",
+      "feeRuleTypedByHand",
       "feeRuleNotSet",
       "feeRuleInactive",
       "feeRuleActiveHint",
@@ -187,6 +191,27 @@ async function test(name, fn) {
     for (const key of keys) {
       assert.ok(towI18n.towTruckAr[key] && towI18n.towTruckEn[key], key);
     }
+  });
+
+  // 2026-12-31: the owner moved editing to Settings; the tow center only shows the rates.
+  await test("rates are edited in Settings only; the tow center links there", () => {
+    const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+    const tow = "src/modules/tow-truck/components";
+    const dialog = read(`${tow}/TowTruckCancellationFeesDialog.tsx`);
+    const list = read(`${tow}/TowTruckFeeRulesList.tsx`);
+    const settings = read("src/modules/admin/pages/AdminSettingsHubPage.tsx");
+    for (const source of [dialog, list])
+      assert.doesNotMatch(
+        source,
+        /useSetCancellationFeeRuleMutation|FeeRulesEditor|<input|<Switch/,
+      );
+    const tab = dialog.match(/to="\/admin\/settings\?tab=(\w+)"/);
+    assert.ok(tab, "dialog links to a settings tab");
+    assert.ok(settings.includes(`const FEES_TAB = "${tab[1]}"`), "the linked tab exists");
+    assert.match(dialog, /canEdit && \(/);
+    assert.match(settings, /canEdit \? \(\s*<TowTruckFeeRulesEditor/);
+    // The editor must stay outside the settings form, which saves every text at once.
+    assert.ok(settings.indexOf("<TowTruckFeeRulesEditor") > settings.lastIndexOf("</form>"));
   });
 
   console.log(`\n${passed} passed, ${failed} failed (offline; no live mutations, no browser)`);

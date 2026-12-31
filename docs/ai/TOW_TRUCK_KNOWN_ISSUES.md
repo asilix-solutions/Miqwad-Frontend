@@ -369,6 +369,11 @@ reference, 2026-12-22) + live Swagger. Owner approved via coordinator.
   is there and covers every switch in the dashboards. Measured in a local browser,
   ar/en, both sizes.
 
+- 2026-12-31 (owner request): the rates are a platform setting, so editing moved to
+  `/admin/settings?tab=cancellationFees` (`TowTruckFeeRulesEditor`). «رسوم الإلغاء» in the
+  tow center is now read-only, with «تعديل النسب» opening that tab. Same endpoints, same
+  per-row Save. Also fixed: a failed re-read no longer hides rates already on screen.
+
 ### T-19 Route map: one Google map per order (2026-12-24)
 
 - Every opening of the map dialog created a new Google map and a new Directions request,

@@ -3,6 +3,15 @@
 > Operational snapshot; repository history and verified runtime behavior take precedence.
 > Engineering rules: `/AGENTS.md`. Backend evidence: `BACKEND_VERIFIED_FACTS.md`.
 
+## Current work — Tow cancellation fee rates edited in Settings, 2026-12-31
+
+- New Settings tab «رسوم الإلغاء» holds the rate editor (T-18). The tow center dialog is
+  read-only and its «تعديل النسب» button opens that tab.
+- The tab is outside the settings form: it has its own endpoint, saves per status, and works
+  when `/system-settings` cannot be read. Leaving with unsaved edits in either warns once.
+- Checks: `check-tow-truck-cancel-fee-rules.cjs` (10); browser run with a mocked API
+  (ar/en, phone). No live save was made.
+
 ## Current work — Settings texts in a visual editor, 2026-12-31
 
 - Owner feedback on PR #181: admins must never see HTML. Privacy, terms and website
